@@ -161,6 +161,19 @@ test('그림을 안 만들 것은 셈에서 빼고 접는다', async () => {
   await finish(opened)
 })
 
+test('라이브러리를 안 고른 게임에는 고르라는 안내가 한 줄만 나온다', async () => {
+  const opened = await openMake(false)
+  const { app, page, planId } = opened
+  const link = { ...LINK, library: null }
+  await fakeGames(app, [], { ok: true, game: { ...lanternGame(planId), library: null, isInLibrary: false } })
+  await tell(app, IPC.gamesChanged, [{ link, name: '마지막 등불', plan: planId }])
+  await expect(page.getByRole('button', { name: '라이브러리 고르기' })).toBeVisible()
+  await expect(page.locator('.mk-trouble')).toHaveCount(1)
+  await card(page, '물때 거머리').click()
+  await expect(page.getByRole('button', { name: 'aixel에서 만들기' })).toBeDisabled()
+  await finish(opened)
+})
+
 test('방을 골라 빈 방으로 넘긴다', async () => {
   const opened = await openMake(true)
   const { app, page } = opened

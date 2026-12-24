@@ -21,8 +21,8 @@ interface LibraryReading {
 }
 
 export function readLibrary(root: string | null, gameId: string | null): LibraryReading {
-  const nothing = { root: null, knowsGame: false, assets: [] }
-  if (root === null) return { ...nothing, problems: ['이 게임의 aixel 라이브러리를 모릅니다. 골라 주면 만드는 중인 그림까지 보입니다.'] }
+  const nothing: LibraryReading = { root: null, knowsGame: false, assets: [], problems: [] }
+  if (root === null) return nothing
   const json = new JsonReader(root)
   if (!isAbsolute(root) || !json.read(join(root, 'library.json'), libraryFile)) return { ...nothing, problems: [`aixel 라이브러리가 아닙니다: ${root}`] }
   const assets = foldersIn(join(root, 'assets')).flatMap((folder) => {

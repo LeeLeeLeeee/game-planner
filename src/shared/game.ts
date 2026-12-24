@@ -56,7 +56,7 @@ export interface GameReading {
   folder: string
   name: string
   id: string | null
-  /** 읽은 aixel 라이브러리. 모르거나 못 읽으면 null이고 까닭은 problems에 있다. */
+  /** 읽은 aixel 라이브러리. 아직 안 골랐거나 못 읽으면 null이다. 못 읽은 까닭은 problems에 있다. */
   library: string | null
   /** 라이브러리가 이 게임을 안다. 그래야 새 에셋에 게임의 색과 크기가 저절로 들어간다. */
   isInLibrary: boolean

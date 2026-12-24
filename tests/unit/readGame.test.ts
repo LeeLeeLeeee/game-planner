@@ -109,13 +109,13 @@ describe('라이브러리 읽기', () => {
     ]))
   })
 
-  it('라이브러리가 없거나 아니면 게임만 읽고 까닭을 적는다', () => {
+  it('라이브러리를 안 골랐으면 게임만 읽고, 아닌 폴더면 까닭도 적는다', () => {
     const folder = makeGame()
-    for (const library of [null, tempFolder('not-library')]) {
+    for (const [library, problems] of [[null, 0], [tempFolder('not-library'), 1]] as const) {
       const game = read(folder, library)
       expect(game).toMatchObject({ library: null, isInLibrary: false })
       expect(game.assets).toHaveLength(2)
-      expect(game.problems).toHaveLength(1)
+      expect(game.problems).toHaveLength(problems)
     }
   })
 })

@@ -191,7 +191,7 @@ function Troubles() {
   return (
     <>
       {game.problems.map((text) => <p key={text} className="mk-trouble bad-text">{text}</p>)}
-      {!game.library && <div className="mk-trouble" onClick={(event) => event.stopPropagation()}>aixel 라이브러리를 고르면 여기서 aixel로 넘길 수 있습니다. <button className="btn sm" onClick={() => void pick()}>라이브러리 고르기</button></div>}
+      {!game.library && <div className="mk-trouble" onClick={(event) => event.stopPropagation()}>aixel 라이브러리를 고르면 aixel로 넘길 수 있고, 만드는 중인 그림도 보입니다. <button className="btn sm" onClick={() => void pick()}>라이브러리 고르기</button></div>}
       {game.library && !game.isInLibrary && <p className="mk-trouble">aixel 라이브러리가 아직 이 게임을 모릅니다. Workbench에서 이 게임에 라이브러리를 이으면, 새 에셋에 게임의 색과 크기가 저절로 들어갑니다.</p>}
     </>
   )
