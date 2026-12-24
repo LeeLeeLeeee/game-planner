@@ -168,7 +168,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       else asks.forget(ask.key)
       asks.close()
       select(put.id)
-      say(put.notice ?? '「짐작」으로 넣었습니다. 되돌리기로 뺄 수 있습니다')
+      say(put.notice ?? (idea.way ? '다르게 적었습니다. 되돌리기로 전 글을 되살릴 수 있습니다' : '「짐작」으로 넣었습니다. 되돌리기로 뺄 수 있습니다'))
     },
     decline: (ask, idea, why) => {
       edit((before) => declineIdea(before, ask.target, idea, why), 'AI 후보 거절')

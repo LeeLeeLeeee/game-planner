@@ -658,6 +658,9 @@ input::-webkit-inner-spin-button { display: none; }
 .ghost.editing > * { grid-column: 1 / -1; }
 .ghost.editing > .choice { grid-column: auto; }
 @media (max-width: 1060px) { .board:has(> .ai-dock) { height: auto; } }
+.ai-now { margin: 0; color: #fff; }
+.ai-now small { color: var(--fog); margin-right: 8px; }
+.ghost-way { font-size: 12px; color: var(--sky); }
 .ghost-name { font-weight: 700; color: #d3deea; }
 .ghost-choices { display: flex; flex-wrap: wrap; gap: 4px; }
 .ghost-choices small { border: 1px solid #3a5066; border-radius: 3px; padding: 0 5px; font-size: 11px; }

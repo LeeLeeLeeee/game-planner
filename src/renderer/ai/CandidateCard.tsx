@@ -17,13 +17,14 @@ export function CandidateCard({ idea, labelled, onPick, onDecline }: Props) {
   const choices = idea.parts.filter((part) => part.options)
   return (
     <article className="ghost">
+      {idea.way && <p className="ghost-way">{idea.way}</p>}
       {texts.map((one, at) => <p key={one.field} className={at === 0 ? 'ghost-name' : ''}>{labelled && <small>{one.label} </small>}{one.text}</p>)}
       {choices.length > 0 && <p className="ghost-choices">{choices.map((one) => <small key={one.field} title={one.label}>{one.text}</small>)}</p>}
       {mode === 'read' && (
         <>
           <dl>
-            <dt>기댄 것</dt><dd>{idea.basis}</dd>
-            <dt>포기</dt><dd>{idea.cost}</dd>
+            {idea.basis && <><dt>기댄 것</dt><dd>{idea.basis}</dd></>}
+            {idea.cost && <><dt>{idea.way ? '빠진 뜻' : '포기'}</dt><dd>{idea.cost}</dd></>}
           </dl>
           <div className="ghost-row">
             <button className="btn sm" onClick={() => onPick(idea)}>고르기</button>

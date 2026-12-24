@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ideaFields, INTRO_QUESTIONS, isTooEmpty, type IdeaTarget } from '../../shared/ideas'
+import { ideaFields, INTRO_QUESTIONS, isTooEmpty, rewriting, type IdeaTarget } from '../../shared/ideas'
 import { quoted } from '../../shared/korean'
 import { findPiece, pieceName } from '../../shared/pieces'
 import type { Plan } from '../../shared/plan'
@@ -19,19 +19,23 @@ function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
   return kind === 'unit' ? 'foot' : 'top'
 }
 
-function titleOf(plan: Plan, target: IdeaTarget, isReplacing: boolean): string {
-  if (target.do === 'intro') return '한 줄 소개'
-  if (target.do === 'pillar') return '지킬 것'
+function titleOf(plan: Plan, target: IdeaTarget, isRewrite: boolean, now: string): string {
+  const tail = isRewrite ? ' 다르게 적기' : ''
+  if (target.do === 'intro') return `한 줄 소개${tail}`
+  if (target.do === 'pillar') return `지킬 것${tail}`
   if (target.do === 'add') return `${('setId' in target && plan.sets.find((set) => set.id === target.setId)?.name) || kindLabel(plan, target.kind)} 더하기`
   const ref = findPiece(plan, target.piece)
   if (!ref) return ''
   const name = pieceName(ref)
-  return `${kindLabel(plan, ref.kind)}${name === '이름 없음' ? '' : ` 「${name}」`} ${isReplacing ? '바꾸기' : '채우기'}`
+  // 이름이 곧 지금 글이면(규칙 등) 아래 「지금 글」에 나오므로 되풀이하지 않는다.
+  const isShown = name !== '이름 없음' && !(isRewrite && now === name)
+  return `${kindLabel(plan, ref.kind)}${isShown ? ` 「${name}」` : ''}${tail || ' 채우기'}`
 }
 
-/** 고르면 바뀔 지금 글. 빈 칸만 채우면 빈 글이다. */
+/** 고르면 바뀔 지금 글. 빈 칸만 채우면 빈 글이다. 기다리는 동안에는 다르게 적을 글이다. */
 function textNow(plan: Plan, { target, cards }: Ask): string {
-  if (target.do === 'add' || !cards?.length) return ''
+  if (target.do === 'add') return ''
+  if (!cards?.length) return rewriting(plan, target).map((part) => part.text).join(' ')
   const values: object | undefined = target.do === 'fill' ? findPiece(plan, target.piece)?.piece : plan.intro
   const texts = new Map(Object.entries(values ?? {}))
   return cards[0].parts.map((part) => String(texts.get(part.field) ?? '').trim()).filter(Boolean).join(' ')
@@ -71,15 +75,17 @@ function Dock({ ask, at }: { ask: Ask; at: DockPlace }) {
   }, [])
   const count = ask.cards?.length ?? 0
   const now = textNow(plan, ask)
+  const isRewrite = count > 0 ? Boolean(ask.cards?.[0].way) : now !== ''
   return (
     <section ref={box} className={`ai-dock at-${at}`} aria-label="AI 후보" onClick={(event) => event.stopPropagation()}>
       <header>
         <b>AI 후보</b>
-        <span className="ai-title">{titleOf(plan, ask.target, now !== '')}</span>
-        {count > 0 && !ask.running && <span>{now ? `고르면 지금 글 ${quoted(now, '이', '가')} 바뀜` : '고르면 「짐작」으로 들어감'}</span>}
+        <span className="ai-title">{titleOf(plan, ask.target, isRewrite, now)}</span>
+        {count > 0 && !ask.running && <span>{isRewrite ? '고르면 글만 바뀜' : now ? `고르면 지금 글 ${quoted(now, '이', '가')} 바뀜` : '고르면 「짐작」으로 들어감'}</span>}
         {ask.cards && !ask.running && <button className="text-button" onClick={() => start(ask.key)}>다른 셋</button>}
         <button className="cross" aria-label="후보 닫기" title="닫아도 받은 후보는 남음" onClick={close}>✕</button>
       </header>
+      {isRewrite && now && <p className="ai-now"><small>지금 글</small>{now}</p>}
       <Body ask={ask} />
     </section>
   )
@@ -90,7 +96,7 @@ function Body({ ask }: { ask: Ask }) {
   const { told, agree, start, stop, pick, decline } = useAi()
   const { target } = ask
   if (!ideaFields(plan, target).length) return <p className="ai-line">채울 자리가 없어졌습니다. 서랍에 넣었다면 되살린 뒤 다시 누르세요.</p>
-  if (ask.running) return <Waiting since={ask.running.since} onStop={() => stop(ask.key)} />
+  if (ask.running) return <Waiting title={rewriting(plan, target).length ? '같은 뜻으로 다르게 적는 중' : '서로 다른 셋을 만드는 중'} since={ask.running.since} onStop={() => stop(ask.key)} />
   if (!ask.cards && !ask.error && isTooEmpty(plan)) return <Questions onDone={() => start(ask.key)} />
   if (!told) {
     return (
@@ -107,14 +113,14 @@ function Body({ ask }: { ask: Ask }) {
       {!ask.error && ask.cards?.length === 0 && <p className="ai-line">남은 후보가 없습니다. 「다른 셋」을 누르면 거절한 것을 피해서 다시 냅니다.</p>}
       {ask.cards && ask.cards.length > 0 && (
         <div className="ghosts">
-          {ask.cards.map((card) => <CandidateCard key={card.id} idea={card} labelled={target.do !== 'add'} onPick={(idea) => pick(ask, idea)} onDecline={(why) => decline(ask, card, why)} />)}
+          {ask.cards.map((card) => <CandidateCard key={card.id} idea={card} labelled={target.do !== 'add' && !(card.way && card.parts.length === 1)} onPick={(idea) => pick(ask, idea)} onDecline={(why) => decline(ask, card, why)} />)}
         </div>
       )}
     </>
   )
 }
 
-function Waiting({ since, onStop }: { since: number; onStop: () => void }) {
+function Waiting({ title, since, onStop }: { title: string; since: number; onStop: () => void }) {
   const [now, setNow] = useState(since)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
@@ -123,7 +129,7 @@ function Waiting({ since, onStop }: { since: number; onStop: () => void }) {
   const seconds = Math.max(0, Math.round((now - since) / 1000))
   return (
     <div className="ghosts waiting">
-      <article className="ghost" role="status"><b>서로 다른 셋을 만드는 중</b><p>기다리는 동안 판을 계속 고쳐도 됩니다. {seconds}초</p><div className="ghost-row"><button className="btn sm" onClick={onStop}>멈추기</button></div></article>
+      <article className="ghost" role="status"><b>{title}</b><p>기다리는 동안 판을 계속 고쳐도 됩니다. {seconds}초</p><div className="ghost-row"><button className="btn sm" onClick={onStop}>멈추기</button></div></article>
       <article className="ghost" aria-hidden="true" /><article className="ghost" aria-hidden="true" />
     </div>
   )
