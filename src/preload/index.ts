@@ -11,6 +11,8 @@ const api: PlannerApi = {
   undo: (folder, revision) => ipcRenderer.invoke(IPC.undo, folder, revision),
   redo: (folder, revision) => ipcRenderer.invoke(IPC.redo, folder, revision),
   picture: (folder, path) => ipcRenderer.invoke(IPC.picture, folder, path),
+  askIdeas: (request) => ipcRenderer.invoke(IPC.askIdeas, request),
+  stopIdeas: (id) => ipcRenderer.invoke(IPC.stopIdeas, id),
   onChanged: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, change: PlanChanged): void => listener(change)
     ipcRenderer.on(IPC.changed, handler)
