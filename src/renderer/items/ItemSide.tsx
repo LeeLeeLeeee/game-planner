@@ -5,9 +5,9 @@ import { moveGain } from '../../shared/level'
 import { active, findPiece } from '../../shared/pieces'
 import type { Axis, Item, ItemSet } from '../../shared/plan'
 import { GLYPHS } from '../art/glyphData'
-import { colorChoices } from '../detail/Detail'
-import { CheckField, ColorField, Field, GlyphField } from '../detail/fields'
+import { CheckField, ColorField, Field, GlyphField, pieceColors } from '../detail/fields'
 import { usePlan } from '../plan/context'
+import { LinkChips } from '../plan/LinkChips'
 import { Mark, PieceText } from '../plan/parts'
 
 const nameOf = (one: { name: string }): string => one.name || '이름 없음'
@@ -44,7 +44,7 @@ function ItemFields({ kind, item, set }: { kind: ItemSet['role']; item: Item; se
       {drawing && (
         <>
           <GlyphField names={Object.keys(GLYPHS)} value={item.icon} color={item.color} onChange={(icon) => change(kind, item.id, { icon, picture: '' })} />
-          <ColorField value={item.color} options={colorChoices(plan)} onChange={(color) => change(kind, item.id, { color })} />
+          <ColorField value={item.color} options={pieceColors(plan)} onChange={(color) => change(kind, item.id, { color })} />
         </>
       )}
       <Field label="무엇을 하나"><PieceText still kind={kind} piece={item} field="line" placeholder="한 줄로" /></Field>
@@ -77,15 +77,16 @@ function OneOf({ label, value, options, onPick }: { label: string; value: string
   )
 }
 
-/** 고른 것만 보이고 나머지는 접어 두는 여러 고르기. 고를 것이 마흔 개여도 자리를 덜 쓴다. */
+/** 고른 것만 칩으로 보이고 나머지는 접어 두는 여러 고르기. 고를 것이 마흔 개여도 자리를 덜 쓴다. */
 function Picks({ label, on, options, add, empty, onToggle }: { label: string; on: { id: string; name: string }[]; options: { id: string; name: string }[]; add: string; empty?: string; onToggle: (id: string) => void }): ReactNode {
+  const { plan } = usePlan()
   const left = options.filter((option) => !on.some((one) => one.id === option.id))
   if (!on.length && !left.length && !empty) return null
   return (
     <Field label={label}>
       <div className="chips">
+        {on.length > 0 && <LinkChips refs={on.flatMap((one) => findPiece(plan, one.id) ?? [])} onCut={onToggle} />}
         {!on.length && empty && <span className="dim-text">{empty}</span>}
-        {on.map((one) => <button key={one.id} className="chip on" aria-label={`${label}에서 ${nameOf(one)} 빼기`} title="누르면 빠짐" onClick={() => onToggle(one.id)}>{nameOf(one)} ✕</button>)}
         {left.length > 0 && (
           <select className="pick-more" aria-label={add} value="" onChange={(event) => onToggle(event.target.value)}>
             <option value="" disabled>{add}</option>

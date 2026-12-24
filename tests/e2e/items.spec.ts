@@ -76,6 +76,8 @@ test('빈 칸을 눌러 그 칸에 더하고, 이름 없이 그만두면 남지 
   await side.getByLabel('구간 정하기').selectOption({ index: 2 })
   await expect(side.getByLabel('다른 곳으로')).toBeVisible()
   await expect(page.locator('.lead-links')).toContainText('이어진 것 2')
+  await side.getByRole('button', { name: '물호스 끊기' }).click()
+  await expect(page.locator('.lead-links')).toContainText('이어진 것 1')
   await expect(card(empty, '제설기')).toContainText('대신 소리에 떼가 몰린다')
 
   await page.locator('.lead').getByRole('button', { name: '빼기' }).click()

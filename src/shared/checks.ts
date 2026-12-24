@@ -6,6 +6,7 @@ import { aboutWhen, endDate } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
 import { homeOf, type Screen } from './screens'
+import { seedNeeds } from './story'
 
 // 다시 볼 것: 지금 기획에서 서로 어긋난 곳. 막지 않고 알리기만 한다.
 
@@ -145,14 +146,13 @@ function storyGaps({ plan, pieces, order }: Facts): Finding[] {
       why: `이야기에서는 뒤인데, 레벨에서는 ${josa(order[index].name || word, '을', '를')} 먼저 지남`
     }))
   })
-  scenes.forEach((scene, i) => {
-    for (const seed of scene.needs) {
-      const planted = scenes.findIndex((other) => other.plants.includes(seed))
-      const text = pieces.get(seed)
-      if (planted <= i || !text) continue
+  const needs = seedNeeds(plan)
+  scenes.forEach((scene) => {
+    for (const { seed, state, planter } of needs.get(scene.id) ?? []) {
+      if (state !== 'late' || !planter) continue
       found.push(onHome('scene', {
-        id: `late:${scene.id}:${seed}`, piece: scenes[planted].id, fix: '심는 장면 앞당기기', what: `${quoted(scenes[planted].title, '이', '가')} 너무 늦음`,
-        why: `「${scene.title}」보다 앞에 있어야 ${quoted(pieceName(text), '을', '를')} 알고 봄`
+        id: `late:${scene.id}:${seed.id}`, piece: planter.id, fix: '심는 장면 앞당기기', what: `${quoted(planter.title, '이', '가')} 너무 늦음`,
+        why: `「${scene.title}」보다 앞에 있어야 ${quoted(seed.text || '이름 없음', '을', '를')} 알고 봄`
       }))
     }
   })

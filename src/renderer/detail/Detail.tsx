@@ -2,20 +2,17 @@ import type { ReactNode } from 'react'
 import { SCENE_KIND_LABELS, SYSTEM_KIND_LABELS, tensionLabel } from '../../shared/genres'
 import { activeUnits } from '../../shared/level'
 import { active, findPiece, itemsOf, type PieceRef } from '../../shared/pieces'
-import { SCENE_KINDS, SYSTEM_KINDS, type Item, type ItemSet, type Plan, type Scene, type Unit } from '../../shared/plan'
+import { SCENE_KINDS, SYSTEM_KINDS, type Item, type ItemSet, type Scene, type Unit } from '../../shared/plan'
 import { GLYPHS } from '../art/glyphData'
 import { PlaceArt } from '../art/Glyph'
 import { PLACES } from '../art/placeData'
 import { usePlan } from '../plan/context'
 import { kindLabel } from '../plan/kinds'
 import { ConfButton, PieceText } from '../plan/parts'
-import { CheckField, ChipsField, ColorField, Field, GlyphField, NumberField, SelectField, toggled } from './fields'
+import { CheckField, ChipsField, ColorField, Field, GlyphField, NumberField, pieceColors, SelectField, toggled } from './fields'
 import { ShapeFields } from './ShapeFields'
 
 const NOWHERE = { value: '', label: '아직 안 정함' }
-
-/** 조각에 고를 색. 게임의 두 색이 먼저다. */
-export const colorChoices = (plan: Plan): string[] => [...plan.look.colors, '#c9b8f0', '#a8d7b1', '#e58f78', '#e9c277', '#9aa4c9', '#f3e6d0']
 
 /** 고른 조각의 자세한 칸. 판에서는 조각 옆에, 레벨 화면에서는 오른쪽에 놓인다. */
 export function Detail() {
@@ -36,7 +33,7 @@ export function Detail() {
 
 function Fields(ref: PieceRef): ReactNode {
   const { plan, set } = usePlan()
-  const colors = colorChoices(plan)
+  const colors = pieceColors(plan)
   const units = [NOWHERE, ...activeUnits(plan).map((unit) => ({ value: unit.id, label: unit.name || '이름 없음' }))]
 
   switch (ref.kind) {

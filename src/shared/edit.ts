@@ -51,7 +51,10 @@ export function addPiece<K extends PieceKind>(plan: Plan, kind: K, values: Parti
     next.splice(ending < 0 ? next.length : ending, 0, piece as unknown as (typeof list)[number])
     return next
   })
-  return { plan: added, id }
+  // 이야기나 인물을 접어 둔 게임이라도 하나 적으면 편다.
+  const folded = kind === 'scene' ? 'story' : kind === 'person' ? 'people' : null
+  if (!folded || !added.folded.includes(folded)) return { plan: added, id }
+  return { plan: { ...added, folded: added.folded.filter((area) => area !== folded) }, id }
 }
 
 function addItem(plan: Plan, role: ItemSet['role'], id: string, values: object, setId?: string): Added {
@@ -105,10 +108,12 @@ export function putBack(plan: Plan, id: string): Plan {
 /** 이름도 적지 않고 그만둔 빈 조각을 지운다. 사람이 적은 조각은 takeOut으로 뺀다. */
 export function discard(plan: Plan, id: string): Plan {
   const gone = changeLists(plan, (_kind, list) => list.filter((piece) => piece.id !== id))
+  const without = (ids: string[]): string[] => ids.filter((one) => one !== id)
   const { level } = gone
   return {
     ...gone,
     links: gone.links.filter((link) => link.a !== id && link.b !== id),
+    story: { ...gone.story, scenes: gone.story.scenes.map((scene) => (scene.plants.includes(id) || scene.needs.includes(id) ? { ...scene, plants: without(scene.plants), needs: without(scene.needs) } : scene)) },
     level: { ...level, doors: level.doors.filter((door) => door.a !== id && door.b !== id), start: level.start === id ? null : level.start }
   }
 }
