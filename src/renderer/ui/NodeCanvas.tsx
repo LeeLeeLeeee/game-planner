@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { fitView, gapLine, type Card, type Spot } from '../level/view'
 import { PieceBox } from '../plan/parts'
 import { beginDrag, dropIdAt } from './drag'
+import { edgeScroll } from './edgeScroll'
 import { useSize } from './useSize'
 
 export interface CanvasNode extends Spot { id: string }
@@ -14,7 +15,7 @@ interface Props {
   /** 놓을 자리의 종류(`data-drop`). */
   drop: string
   className?: string
-  /** 판의 크기. 없으면 조각이 모두 보이게 맞춘다. */
+  /** 판의 크기. 줄이지 않고 그대로 그리므로 바깥이 스크롤한다. 없으면 조각이 모두 보이게 맞춘다. */
   field?: Card
   /** 차례대로 잇는 점선. */
   path?: string[]
@@ -25,7 +26,7 @@ interface Props {
   children: (id: string) => ReactNode
   /** 선 가운데에 놓는 것 */
   wireMark?: (id: string) => ReactNode
-  /** 선 가운데의 것이 글이면 그 크기. 선이 엇갈려도 겹치지 않게 선을 따라 비켜 놓는다. */
+  /** 선 가운데의 것이 글이면 그 크기. 선이 엇갈리거나 카드가 선 위에 있어도 겹치지 않게 선을 따라 비켜 놓는다. */
   markSize?: Card
 }
 
@@ -36,7 +37,7 @@ export function NodeCanvas({ nodes, wires, card, drop, className = '', field, pa
   const [wire, setWire] = useState<{ from: string; x: number; y: number; over: string | null } | null>(null)
 
   // 끄는 동안 판이 다시 맞춰지면 손에서 벗어나므로 저장된 자리로만 맞춘다.
-  const view = field ? { scale: Math.min(1, room.width / field.width, room.height / field.height), left: 0, top: 0 } : fitView(nodes, card, room)
+  const view = field ? { scale: 1, left: 0, top: 0 } : fitView(nodes, card, room)
   const shown = new Map(nodes.map(({ id, x, y }): [string, Spot] => [id, drag?.id === id ? { x: x + drag.dx / view.scale, y: y + drag.dy / view.scale } : { x, y }]))
   const between = (a: string, b: string) => {
     const from = shown.get(a)
@@ -44,24 +45,69 @@ export function NodeCanvas({ nodes, wires, card, drop, className = '', field, pa
     return from && to ? gapLine(from, to, card) : null
   }
 
-  const move = ({ id, x, y }: CanvasNode) => (event: React.PointerEvent): void => beginDrag(event, {
-    move: ({ dx, dy }) => setDrag({ id, dx, dy }),
-    cancel: () => setDrag(null),
-    end: ({ dx, dy }) => {
-      setDrag(null)
-      onMove(id, x + dx / view.scale, y + dy / view.scale)
+  // 스크롤하는 판에서는 끄는 동안 가장자리에서 판이 굴러가고, 굴러간 만큼도 움직인 거리에 넣는다.
+  const scroll = useRef<ReturnType<typeof edgeScroll> | null>(null)
+  const startScroll = (onScroll: () => void): void => {
+    if (field) scroll.current = edgeScroll(onScroll)
+  }
+  const stopScroll = (): void => {
+    scroll.current?.stop()
+    scroll.current = null
+  }
+  const corner = (): Spot => {
+    const at = box.current?.getBoundingClientRect()
+    return { x: at?.left ?? 0, y: at?.top ?? 0 }
+  }
+
+  const move = ({ id, x, y }: CanvasNode) => (event: React.PointerEvent): void => {
+    const from = corner()
+    let last = { dx: 0, dy: 0 }
+    const moved = (): { dx: number; dy: number } => {
+      const now = corner()
+      return { dx: last.dx + from.x - now.x, dy: last.dy + from.y - now.y }
     }
-  })
+    const show = (): void => setDrag({ id, ...moved() })
+    beginDrag(event, {
+      start: () => startScroll(show),
+      move: ({ dx, dy, x: left, y: top }) => {
+        last = { dx, dy }
+        scroll.current?.at(left, top)
+        show()
+      },
+      cancel: () => {
+        stopScroll()
+        setDrag(null)
+      },
+      end: ({ dx, dy }) => {
+        stopScroll()
+        last = { dx, dy }
+        const by = moved()
+        setDrag(null)
+        onMove(id, x + by.dx / view.scale, y + by.dy / view.scale)
+      }
+    })
+  }
   const link = (id: string) => (event: React.PointerEvent): void => {
     const read = (x: number, y: number) => {
-      const at = box.current?.getBoundingClientRect()
+      const at = corner()
       const over = dropIdAt(drop, x, y)
-      return { from: id, x: (x - (at?.left ?? 0) - view.left) / view.scale, y: (y - (at?.top ?? 0) - view.top) / view.scale, over: over === id ? null : over }
+      return { from: id, x: (x - at.x - view.left) / view.scale, y: (y - at.y - view.top) / view.scale, over: over === id ? null : over }
     }
+    let last = { x: event.clientX, y: event.clientY }
+    const show = (): void => setWire(read(last.x, last.y))
     beginDrag(event, {
-      move: ({ x, y }) => setWire(read(x, y)),
-      cancel: () => setWire(null),
+      start: () => startScroll(show),
+      move: ({ x, y }) => {
+        last = { x, y }
+        scroll.current?.at(x, y)
+        show()
+      },
+      cancel: () => {
+        stopScroll()
+        setWire(null)
+      },
       end: ({ x, y }) => {
+        stopScroll()
         const { over } = read(x, y)
         setWire(null)
         if (over) onLink?.(id, over)
@@ -75,11 +121,12 @@ export function NodeCanvas({ nodes, wires, card, drop, className = '', field, pa
     if (!line) continue
     const spots = (markSize ? [0.5, 0.3, 0.7, 0.15, 0.85] : [0.5]).map((part) => ({ x: line.x1 + (line.x2 - line.x1) * part, y: line.y1 + (line.y2 - line.y1) * part }))
     const isFree = (spot: Spot): boolean => !markSize || marks.every(({ at }) => Math.abs(at.x - spot.x) > markSize.width || Math.abs(at.y - spot.y) > markSize.height)
-    marks.push({ id, at: spots.find(isFree) ?? spots[0] })
+    const isClear = (spot: Spot): boolean => !markSize || nodes.every(({ x, y }) => Math.abs(x + card.width / 2 - spot.x) > (card.width + markSize.width) / 2 || Math.abs(y + card.height / 2 - spot.y) > (card.height + markSize.height) / 2)
+    marks.push({ id, at: spots.find((spot) => isFree(spot) && isClear(spot)) ?? spots.find(isFree) ?? spots[0] })
   }
   const wireFrom = wire && shown.get(wire.from)
   return (
-    <div className={`canvas ${className}`} ref={box}>
+    <div className={`canvas ${className}`} ref={box} style={field && { flex: 'none', width: field.width, height: field.height }}>
       {room.width > 0 && (
         <div className="canvas-world" style={{ transform: `translate(${view.left}px, ${view.top}px) scale(${view.scale})` }}>
           <svg className="wires" aria-hidden="true">
