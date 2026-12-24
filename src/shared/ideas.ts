@@ -1,5 +1,6 @@
 import { addPiece, addUnit } from './edit'
 import { SYSTEM_KIND_LABELS, tensionLabel } from './genres'
+import { knownCell, placeItem, type Cell } from './grid'
 import { josa } from './korean'
 import { addLink, connections } from './links'
 import { activePieces, updatePiece, type PieceKind, type PieceRef } from './pieces'
@@ -17,8 +18,8 @@ export type IntroField = 'who' | 'does' | 'but'
  */
 export type IdeaTarget =
   | { do: 'add'; kind: Exclude<AddableKind, 'item' | 'foe' | 'unit'> }
-  /** `setId`가 없으면 그 종류의 첫 목록. */
-  | { do: 'add'; kind: 'item' | 'foe'; setId?: string }
+  /** `setId`가 없으면 그 종류의 첫 목록. `at`은 격자에서 부른 칸이고, 후보는 모두 그 칸에 들어간다. */
+  | { do: 'add'; kind: 'item' | 'foe'; setId?: string; at?: Cell }
   /** `after` 다음에 놓는다. null이면 끝. `shape`는 보고 있는 모양. */
   | { do: 'add'; kind: 'unit'; after: string | null; shape: Shape }
   | { do: 'fill'; piece: string; fields?: string[] }
@@ -61,7 +62,8 @@ export function targetKey(target: IdeaTarget): string {
   if (target.do === 'intro') return ['intro', ...(target.fields ?? [])].join(':')
   if (target.do === 'pillar') return 'pillar'
   if (target.kind === 'unit') return `add:unit:${target.after ?? ''}`
-  return ['add', target.kind, ...('setId' in target && target.setId ? [target.setId] : [])].join(':')
+  if (target.kind !== 'item' && target.kind !== 'foe') return `add:${target.kind}`
+  return ['add', target.kind, ...(target.setId ? [target.setId] : []), ...Object.values(target.at ?? {}).sort()].join(':')
 }
 
 /** 한 줄 소개가 없으면 지어내지 않고 먼저 묻는다. 답은 그대로 소개의 세 칸에 들어간다. */
@@ -119,9 +121,9 @@ const MAIN_FIELDS: Partial<Record<PieceKind, string[]>> = {
 const AXIS = 'axis:'
 const targetSet = (plan: Plan, role: ItemSet['role'], setId?: string): ItemSet | undefined => plan.sets.find((set) => (setId ? set.id === setId : set.role === role))
 
-/** 목록의 기준마다 한 칸. 격자에서 후보의 뜻에 맞는 자리에 놓이게 한다. */
-function axisFields(set: ItemSet | undefined): IdeaField[] {
-  return (set?.axes ?? []).flatMap((axis) => {
+/** 목록의 기준마다 한 칸. 격자에서 후보의 뜻에 맞는 자리에 놓이게 한다. 부른 칸이 이미 정한 기준은 묻지 않는다. */
+function axisFields(set: ItemSet | undefined, asked: Cell = {}): IdeaField[] {
+  return (set?.axes ?? []).filter((axis) => !(axis.id in asked)).flatMap((axis) => {
     const options = axis.options.filter((option) => option.name.trim())
     if (options.length < 2) return []
     return [{ ...field(AXIS + axis.id, axis.name || '기준', '한 줄의 내용에 맞는 것'), values: Object.fromEntries(options.map((option) => [option.name, option.id])) }]
@@ -132,7 +134,7 @@ function addFields(plan: Plan, target: Extract<IdeaTarget, { do: 'add' }>): Idea
   const { kind } = target
   const wanted = ADD_FIELDS[kind]
   const fields = PIECE_FIELDS[kind].filter((one) => !wanted || wanted.includes(one.field))
-  if (kind === 'item' || kind === 'foe') return [...fields, ...axisFields(targetSet(plan, kind, target.setId))]
+  if (kind === 'item' || kind === 'foe') return [...fields, ...axisFields(targetSet(plan, kind, target.setId), target.at)]
   if (kind === 'system') return [...fields, { ...field('kind', '종류', '하는 일에 맞는 것. 「이김」과 「짐」은 판이나 게임이 끝나는 조건일 때만'), values: Object.fromEntries(SYSTEM_KINDS.map((one) => [SYSTEM_KIND_LABELS[one], one])) }]
   if (kind === 'unit') return [...fields, { ...field('tension', '긴장', '앞뒤와 견주어 알맞은 것'), values: Object.fromEntries([1, 2, 3, 4, 5].map((level) => [tensionLabel(plan, level), level])) }]
   return fields
@@ -203,8 +205,8 @@ export function applyIdea(plan: Plan, target: IdeaTarget, idea: Idea): Applied {
 
 function addIdea(plan: Plan, target: Extract<IdeaTarget, { do: 'add' }>, { parts, uses }: Idea, label: string): Applied {
   const { kind } = target
-  if ((kind === 'item' || kind === 'foe') && target.setId && !targetSet(plan, kind, target.setId)) return { ok: false, reason: '넣으려던 목록이 그사이 없어졌습니다.' }
   const values = valuesOf(plan, target, parts)
+  if (kind === 'item' || kind === 'foe') return addToSet(plan, target, values, uses, label)
   if (kind === 'unit') {
     const isGone = target.after !== null && !activePieces(plan).has(target.after)
     const shape = plan.level.shapes.includes(target.shape) ? target.shape : plan.level.shapes[0]
@@ -212,8 +214,19 @@ function addIdea(plan: Plan, target: Extract<IdeaTarget, { do: 'add' }>, { parts
     const notice = isGone ? `뒤에 놓으려던 ${josa(plan.words.unit, '이', '가')} 그사이 빠져서 끝에 넣었습니다.` : null
     return { ok: true, plan: linkUses(added.plan, added.id, uses), id: added.id, label, notice }
   }
-  const added = addPiece(plan, kind, values, 'setId' in target ? target.setId : undefined)
+  const added = addPiece(plan, kind, values)
   return { ok: true, plan: linkUses(added.plan, added.id, uses), id: added.id, label, notice: null }
+}
+
+/** 목록에 넣는다. 부른 칸이 그사이 없어졌으면 남은 기준의 자리에만 놓는다. */
+function addToSet(plan: Plan, { kind, setId, at = {} }: Extract<IdeaTarget, { kind: 'item' | 'foe' }>, values: Record<string, unknown>, uses: string[], label: string): Applied {
+  const set = targetSet(plan, kind, setId)
+  if (setId && !set) return { ok: false, reason: '넣으려던 목록이 그사이 없어졌습니다.' }
+  const cell = set ? knownCell(set, at) : {}
+  const isGone = Object.keys(cell).length < Object.keys(at).length
+  const added = addPiece(plan, kind, values, setId)
+  const placed = placeItem(added.plan, added.id, cell)
+  return { ok: true, plan: linkUses(placed, added.id, uses), id: added.id, label, notice: isGone ? '놓으려던 칸이 그사이 없어져서 「아직 자리 없음」에 넣었습니다.' : null }
 }
 
 /** 고르는 칸은 그 말에 맞는 값으로 바꾼다. 그사이 없어진 기준과 칸은 버린다. */

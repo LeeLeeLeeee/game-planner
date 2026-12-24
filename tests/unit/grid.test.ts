@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest'
+import { blankPlan } from '../../src/shared/blank'
+import { addPiece, putBack, takeOut } from '../../src/shared/edit'
+import {
+  addAxis, addOption, addSet, chooseAxis, firstHome, gridAxes, gridOf, homesOf, pairsOf, placeItem, removeAxis, removeEmptySet, removeOption,
+  setTested, toggleHome, togglePair, type Cell
+} from '../../src/shared/grid'
+import { ideaPrompt } from '../../src/shared/ideaPrompt'
+import { applyIdea, ideaFields, targetKey, type Idea, type IdeaTarget } from '../../src/shared/ideas'
+import { moveGain } from '../../src/shared/level'
+import { connections } from '../../src/shared/links'
+import { active, findPiece } from '../../src/shared/pieces'
+import { parsePlan, type Item, type ItemSet, type Plan } from '../../src/shared/plan'
+import { example, EXAMPLES } from './examples'
+
+const setOf = (plan: Plan, id = 'item'): ItemSet => plan.sets.find((set) => set.id === id)!
+const itemOf = (plan: Plan, id: string): Item => findPiece(plan, id)!.piece as Item
+const saved = (plan: Plan): boolean => parsePlan(JSON.parse(JSON.stringify(plan))).ok
+const countIn = (set: ItemSet): number => {
+  const grid = gridOf(set)!
+  return grid.rows.flat().reduce((sum, one) => sum + one.items.length, 0) + grid.unplaced.length
+}
+
+describe('격자', () => {
+  it.each(EXAMPLES)('%s: 목록의 모든 것이 칸이나 「아직 자리 없음」에 한 번씩 있다', (name) => {
+    for (const set of example(name).sets) expect(countIn(set)).toBe(active(set.items).length)
+  })
+
+  it('기준이 없으면 격자가 없고, 하나면 한 줄, 둘이면 격자다', () => {
+    const { plan, id } = addSet(example('hunt'), 'item', '모자')
+    expect(gridOf(setOf(plan, id))).toBeNull()
+    const one = addAxis(plan, id, '언제 쓰나', ['처음', '끝']).plan
+    expect(gridOf(setOf(one, id))).toMatchObject({ y: null, rows: [[{}, {}]] })
+    const two = addAxis(one, id, '값', ['싸다', '보통', '비싸다']).plan
+    expect(gridOf(setOf(two, id))!.rows.map((row) => row.length)).toEqual([2, 2, 2])
+    expect(gridAxes(setOf(two, id)).x?.name).toBe('언제 쓰나')
+    expect(saved(two)).toBe(true)
+  })
+
+  it('고른 기준이 파일에서 사라졌어도 남은 기준으로 보인다', () => {
+    const set = setOf(example('hunt'))
+    const axes = gridAxes({ ...set, x: 'gone', y: 'reach' })
+    expect([axes.x?.id, axes.y?.id]).toEqual(['form', 'reach'])
+    expect(gridAxes({ ...set, x: null, y: null }).y?.id).toBe('form')
+  })
+
+  it('새로 더한 것은 자리를 정할 때까지 「아직 자리 없음」에 있다', () => {
+    const { plan, id } = addPiece(example('hunt'), 'item', { name: '빗자루' })
+    expect(gridOf(setOf(plan))!.unplaced.map((item) => item.id)).toEqual([id])
+  })
+})
+
+describe('칸 옮기기', () => {
+  const plan = example('hunt')
+
+  it('보이는 두 기준만 바꾸고 나머지는 둔다', () => {
+    const moved = placeItem(plan, 't1', { reach: 'reach-2', form: 'form-1' })
+    expect(itemOf(moved, 't1')).toEqual({ ...itemOf(plan, 't1'), at: { reach: 'reach-2', form: 'form-1', when: 'when-0' } })
+    expect(itemOf(placeItem(plan, 't1', null), 't1').at).toEqual({ when: 'when-0' })
+  })
+
+  it('제자리에 놓으면 아무것도 바뀌지 않는다', () => {
+    expect(placeItem(plan, 't1', { reach: 'reach-0', form: 'form-0' })).toBe(plan)
+    expect(placeItem(plan, 'gone', { reach: 'reach-0' })).toBe(plan)
+  })
+})
+
+describe('기준과 칸 빼기', () => {
+  const plan = example('hunt')
+  const set = setOf(plan)
+
+  it('칸을 빼면 거기 있던 것만 자리가 없어지고, 서랍에 든 것도 되살리면 거기 모인다', () => {
+    const inCell = set.items.filter((item) => item.at.reach === 'reach-1').map((item) => item.id)
+    const drawn = takeOut(plan, inCell[0])
+    const after = removeOption(drawn, 'item', 'reach', 'reach-1')
+    expect(gridOf(setOf(after))!.unplaced.map((item) => item.id)).toEqual(inCell.slice(1))
+    expect(gridOf(setOf(putBack(after, inCell[0])))!.unplaced.map((item) => item.id)).toEqual(inCell)
+    expect(setOf(after).items).toHaveLength(set.items.length)
+  })
+
+  it('기준을 빼면 남은 기준으로 격자를 이루고, 모두 빼면 그냥 목록이 된다', () => {
+    let after = removeAxis(plan, 'item', 'reach')
+    expect([setOf(after).x, setOf(after).y].sort()).toEqual(['form', 'when'])
+    expect(countIn(setOf(after))).toBe(set.items.length)
+    after = removeAxis(removeAxis(after, 'item', 'form'), 'item', 'when')
+    expect(setOf(after)).toMatchObject({ x: null, y: null, axes: [] })
+    expect(gridOf(setOf(after))).toBeNull()
+    expect(setOf(after).items.map((item) => item.name)).toEqual(set.items.map((item) => item.name))
+  })
+
+  it('같은 기준을 다른 쪽에 고르면 둘이 맞바뀌고, 자리는 그대로다', () => {
+    const swapped = setOf(chooseAxis(plan, 'item', 'x', 'form'))
+    expect([swapped.x, swapped.y]).toEqual(['form', 'reach'])
+    expect(swapped.items).toEqual(set.items)
+    const other = setOf(chooseAxis(plan, 'item', 'y', 'when'))
+    expect([other.x, other.y]).toEqual(['reach', 'when'])
+  })
+
+  it('칸을 더하면 빈 줄이 생긴다', () => {
+    const { plan: after, id } = addOption(plan, 'item', 'form', '제자리')
+    expect(gridOf(setOf(after))!.rows.at(-1)).toMatchObject([{ cell: { form: id }, items: [] }, { items: [] }, { items: [] }])
+  })
+})
+
+describe('목록', () => {
+  it('더하면 만들 양에서도 세고, 빈 목록만 없앨 수 있다', () => {
+    const plan = example('hunt')
+    const { plan: added, id } = addSet(plan, 'foe', '손님')
+    expect(added.make.amounts.at(-1)).toMatchObject({ name: '손님', counts: id })
+    expect(removeEmptySet(added, id)).toEqual(plan)
+    expect(removeEmptySet(plan, 'item')).toBe(plan)
+    const used = addPiece(added, 'foe', {}, id)
+    const drawn = takeOut(used.plan, used.id)
+    expect(removeEmptySet(drawn, id)).toBe(drawn)
+  })
+})
+
+describe('짝과 나오는 곳', () => {
+  it('짝은 같은 목록 안에서만 세고, 다시 누르면 끊긴다', () => {
+    const plan = example('hunt')
+    const names = (now: Plan): string[] => pairsOf(setOf(now), 't1', connections(now)).map((item) => item.id)
+    const before = names(plan)
+    const free = setOf(plan).items.find((item) => item.id !== 't1' && !before.includes(item.id))!
+    const paired = togglePair(plan, 't1', free.id)
+    expect(names(paired).sort()).toEqual([...before, free.id].sort())
+    expect(names(togglePair(paired, free.id, 't1'))).toEqual(before)
+    expect(names(togglePair(plan, 't1', 'e1'))).toEqual(before)
+  })
+
+  it('처음 얻는 곳은 겪는 차례에서 가장 앞이다', () => {
+    const plan = example('hunt')
+    const [first, second] = plan.level.units
+    expect(firstHome(moveGain(plan, 't2', second.id), 't2')?.id).toBe(second.id)
+    const both = { ...plan, level: { ...plan.level, units: plan.level.units.map((unit) => ([first.id, second.id].includes(unit.id) ? { ...unit, gains: ['t2'] } : unit)) } }
+    expect(firstHome(both, 't2')?.id).toBe(first.id)
+    expect(firstHome(plan, 'gone')).toBeNull()
+  })
+
+  it('적이 나오는 곳을 켜고 끈다', () => {
+    const plan = example('hunt')
+    const [unit] = homesOf(plan, 'e1')
+    const without = toggleHome(plan, 'e1', unit.id)
+    expect(homesOf(without, 'e1').map((one) => one.id)).not.toContain(unit.id)
+    expect(homesOf(toggleHome(without, 'e1', unit.id), 'e1').map((one) => one.id)).toContain(unit.id)
+  })
+})
+
+describe('시험하는 행동', () => {
+  const plan = example('lantern')
+
+  it('칸의 이름이 행동과 같으면 옮길 때 함께 바뀌고, 행동을 바꾸면 칸도 따라간다', () => {
+    const moved = placeItem(plan, 'spear', { test: 'test-3', hard: 'hard-0' })
+    expect(itemOf(moved, 'spear').tests).toBe('wall')
+    expect(itemOf(setTested(plan, 'spear', 'lamp'), 'spear')).toMatchObject({ tests: 'lamp', at: { test: 'test-2', hard: 'hard-0' } })
+  })
+
+  it('맞는 칸이 없는 행동으로 바꾸면 자리가 없어지고, 행동과 상관없는 기준은 그대로다', () => {
+    expect(itemOf(setTested(plan, 'spear', 'roll'), 'spear')).toMatchObject({ tests: 'roll', at: { hard: 'hard-0' } })
+    const hunt = example('hunt')
+    expect(itemOf(setTested(hunt, 'e1', 'a2'), 'e1').at).toEqual(itemOf(hunt, 'e1').at)
+    expect(itemOf(placeItem(hunt, 'e1', { move: 'move-2', big: 'big-2' }), 'e1').tests).toBe(itemOf(hunt, 'e1').tests)
+  })
+})
+
+describe('빈 칸에서 부른 후보', () => {
+  const plan = example('hunt')
+  const cell: Cell = { reach: 'reach-1', form: 'form-0' }
+  const target: IdeaTarget = { do: 'add', kind: 'item', setId: 'item', at: cell }
+  const idea: Idea = { id: 'idea', basis: '', uses: [], cost: '', parts: [{ field: 'name', label: '이름', text: '빗자루' }, { field: 'axis:when', label: '언제 좋나', text: '큰 것 하나', options: [] }] }
+
+  it('정한 두 기준은 묻지 않고 글로 알리며, 나머지 기준만 묻는다', () => {
+    expect(ideaFields(plan, target).map((one) => one.field)).toEqual(['name', 'line', 'axis:when'])
+    const { text } = ideaPrompt(plan, target)
+    expect(text).toContain('셋 모두 「닿는 거리」 기준에서 「몇 걸음」이고 「나가는 모양」 기준에서 「둥글게」에 드는 것')
+    expect(ideaPrompt(plan, { do: 'add', kind: 'item', setId: 'item' }).text).not.toContain('셋 모두')
+  })
+
+  it('고르면 그 칸에 들어간다', () => {
+    const result = applyIdea(plan, target, idea)
+    if (!result.ok) throw new Error(result.reason)
+    expect(itemOf(result.plan, result.id!).at).toEqual({ ...cell, when: 'when-2' })
+    expect(result.notice).toBeNull()
+  })
+
+  it('그사이 칸이 없어졌으면 「아직 자리 없음」에 넣고 알린다', () => {
+    const result = applyIdea(removeOption(plan, 'item', 'form', 'form-0'), target, idea)
+    if (!result.ok) throw new Error(result.reason)
+    expect(gridOf(setOf(result.plan))!.unplaced.map((item) => item.id)).toContain(result.id)
+    expect(result.notice).toContain('아직 자리 없음')
+  })
+
+  it('칸마다 열쇠가 다르고, 기준의 차례는 상관없다', () => {
+    const keyOf = (at?: Cell): string => targetKey({ do: 'add', kind: 'item', setId: 'item', at })
+    expect(new Set([keyOf(), keyOf(cell), keyOf({ ...cell, form: 'form-1' })]).size).toBe(3)
+    expect(keyOf({ form: 'form-0', reach: 'reach-1' })).toBe(keyOf(cell))
+  })
+})
+
+it('빈 기획의 두 목록은 처음부터 격자다', () => {
+  for (const set of blankPlan({ first: 'play', text: '', genres: [] }, new Date(2026, 11, 24)).sets) expect(gridOf(set)!.rows).toHaveLength(3)
+})

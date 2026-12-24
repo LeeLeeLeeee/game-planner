@@ -35,7 +35,7 @@ const SCHEMAS = {
 }
 
 /**
- * 조각 하나를 더한다. 아이템과 적은 `setId`의 목록에, 없으면 그 종류의 첫 목록에 넣는다.
+ * 조각 하나를 더한다. 아이템과 적은 `setId`의 목록에, 없으면 그 종류의 첫 목록에 넣는다. 격자의 칸(at)은 정해 준 것만 적는다.
  * 레벨의 단위는 addUnit을 쓰면 지금 모양에 맞는 자리까지 잡는다.
  */
 export function addPiece<K extends PieceKind>(plan: Plan, kind: K, values: Partial<PieceTypes[K]> = {}, setId?: string): Added {
@@ -62,20 +62,9 @@ function addItem(plan: Plan, role: ItemSet['role'], id: string, values: object, 
   }
   const { length } = target.items
   const item = itemSchema.parse({
-    icon: pick(ICONS, length), color: pick([...plan.look.colors, ...COLORS], length), at: emptyCell(target), ...values, id
+    icon: pick(ICONS, length), color: pick([...plan.look.colors, ...COLORS], length), ...values, id
   })
   return { plan: { ...plan, sets: plan.sets.map((set) => (set === target ? { ...set, items: [...set.items, item] } : set)) }, id }
-}
-
-/** 격자에서 처음 나오는 빈칸. 다른 기준은 첫 칸으로 둔다. */
-function emptyCell(set: ItemSet): Record<string, string> {
-  const at = Object.fromEntries(set.axes.flatMap((axis) => (axis.options[0] ? [[axis.id, axis.options[0].id]] : [])))
-  const x = set.axes.find((axis) => axis.id === set.x)
-  const y = set.axes.find((axis) => axis.id === set.y)
-  if (!x || !y) return at
-  const cells = x.options.flatMap((across) => y.options.map((down) => ({ [x.id]: across.id, [y.id]: down.id })))
-  const free = cells.find((cell) => !active(set.items).some((item) => item.at[x.id] === cell[x.id] && item.at[y.id] === cell[y.id]))
-  return { ...at, ...free }
 }
 
 /**
