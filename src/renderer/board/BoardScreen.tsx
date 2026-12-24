@@ -236,7 +236,7 @@ function LookZone() {
   )
   return (
     <section className="zone">
-      <header className="zone-head"><h2>화면과 그림</h2><span className="screen-size"><button title="누르면 옆, 위, 비스듬히 차례로 바뀜" onClick={() => put({ view: nextView }, '보는 쪽')}>{VIEW_LABELS[look.view]}</button>{size('width', '화면 너비')}×{size('height', '화면 높이')}</span></header>
+      <header className="zone-head"><ZoneLink to="look">화면과 조작</ZoneLink><span className="screen-size"><button title="누르면 옆, 위, 비스듬히 차례로 바뀜" onClick={() => put({ view: nextView }, '보는 쪽')}>{VIEW_LABELS[look.view]}</button>{size('width', '화면 너비')}×{size('height', '화면 높이')}</span></header>
       {hasScene(look.art) && <div className="scene-frame"><SceneArt name={look.art} /></div>}
       {picked && <p className="dim-text">{picked.name}. {picked.line}</p>}
       {!picked && <p className="look-line"><EditableText value={look.line} placeholder="첫 장면을 말로 적기" onCommit={(line) => put({ line }, '첫 장면')} /></p>}
@@ -259,7 +259,7 @@ function RulesZone() {
   const steps = active(plan.rules.steps)
   return (
     <section className="zone">
-      <header className="zone-head"><h2>규칙과 성장</h2>{systems.length > 0 && <AiButton target={{ do: 'add', kind: 'system' }} name="규칙" />}<Plus label="규칙" onClick={() => add('system')} /></header>
+      <header className="zone-head"><ZoneLink to="rules">규칙과 성장</ZoneLink>{systems.length > 0 && <AiButton target={{ do: 'add', kind: 'system' }} name="규칙" />}<Plus label="규칙" onClick={() => add('system')} /></header>
       {!systems.length && <Empty kind="system" why="무엇이 늘고 무엇이 줄어드는지" action="규칙 하나 적기" onClick={() => add('system')} />}
       <PieceList kind="system" pieces={systems} limits={[7, 7, 7, 5, 3]} boxClass="system">
         {(system) => <><Glyph name={SYSTEM_GLYPHS[system.kind]} size={15} /><PieceText kind="system" piece={system} field="name" placeholder="규칙" /><small>{SYSTEM_KIND_LABELS[system.kind]}</small></>}

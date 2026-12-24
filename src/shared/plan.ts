@@ -30,6 +30,10 @@ export const FIRST_IDEAS = ['play', 'story', 'world', 'person', 'picture', 'simi
 export const AREAS = ['intro', 'world', 'story', 'people', 'rules', 'sets', 'level', 'look', 'make'] as const
 export const SCENE_KINDS = ['scene', 'plant', 'peak', 'ending'] as const
 export const SYSTEM_KINDS = ['fight', 'resource', 'time', 'growth', 'win', 'lose', 'keep', 'relation'] as const
+/** 재미의 고리 하나의 세 칸: 무엇을 하면, 무엇을 얻고, 무엇이 달라지나. */
+export const LOOP_PARTS = ['act', 'gain', 'change'] as const
+/** 화면에 늘 보이는 것의 모습: 막대, 수, 그림 여러 개, 글, 작은 지도. */
+export const HUD_SHAPES = ['bar', 'number', 'icons', 'text', 'map'] as const
 export const VIEWS = ['side', 'top', 'angled'] as const
 
 /** 모든 조각이 가진 칸. `out`은 서랍에 넣었다는 뜻이다. */
@@ -241,11 +245,15 @@ const levelSchema = z.looseObject({
 export const actionSchema = z.looseObject({
   ...piece,
   name: text,
+  /** 키보드나 마우스의 자리와, 패드의 자리. 부르는 이름은 look.ts에 있다. */
   key: z.string().nullable().default(null),
+  pad: z.string().nullable().default(null),
   /** 하다가 얻는 능력. 얻는 순서는 이 목록의 차례다. */
   ability: flag
 })
 export const musicSchema = z.looseObject({ ...named, tempo: z.number().default(90), unit: nullableId })
+/** 화면에 늘 보이는 것. 자리는 백분율이고 0과 100은 화면의 끝에 붙는다. */
+export const hudSchema = z.looseObject({ ...named, shape: z.enum(HUD_SHAPES).default('number'), x: z.number().default(0), y: z.number().default(0) })
 /** 첫 장면 그림에서 짚은 자리(640×360 칸 기준). */
 export const spotSchema = z.looseObject({
   id: z.string().min(1),
@@ -286,6 +294,7 @@ const lookSchema = z.looseObject({
   picked: nullableId,
   handedOver: flag,
   actions: z.array(actionSchema).default([]),
+  hud: z.array(hudSchema).default([]),
   music: z.array(musicSchema).default([])
 })
 
@@ -347,8 +356,8 @@ const genreMemorySchema = z.looseObject({
   center: introSchema.shape.center
 })
 
-/** 직접 이은 것. 방향이 있는 이음은 a에서 b로 간다. 인물끼리는 관계, 규칙끼리는 흐름, 같은 목록끼리는 어울리는 짝이다. */
-export const linkSchema = z.looseObject({ id: z.string().min(1), a: z.string(), b: z.string(), note: text })
+/** 직접 이은 것. 방향이 있는 이음은 a에서 b로 간다. 인물끼리는 관계, 규칙끼리는 흐름, 같은 목록끼리는 어울리는 짝이다. `part`는 재미의 고리에서 이은 칸이고, 없으면 고리 전체다. */
+export const linkSchema = z.looseObject({ id: z.string().min(1), a: z.string(), b: z.string(), note: text, part: z.enum(LOOP_PARTS).optional() })
 
 /** 고친 것 때문에 사람이 다시 볼 것. 가서 보면 지운다. */
 export const reviewSchema = z.looseObject({
@@ -398,7 +407,7 @@ export const planSchema = planShape.superRefine((plan, context) => {
     plan.rules.systems, plan.rules.steps,
     plan.sets, ...plan.sets.map((set) => set.items),
     plan.level.units, plan.level.doors, plan.level.seasons, plan.level.day,
-    plan.look.actions, plan.look.music, plan.make.work, plan.links
+    plan.look.actions, plan.look.hud, plan.look.music, plan.make.work, plan.links
   ]
   for (const { id } of lists.flat()) {
     if (seen.has(id)) context.addIssue({ code: 'custom', message: `id 「${id}」가 두 번 쓰였습니다` })
@@ -425,6 +434,7 @@ export type FirstIdea = (typeof FIRST_IDEAS)[number]
 export type Area = (typeof AREAS)[number]
 export type SceneKind = (typeof SCENE_KINDS)[number]
 export type SystemKind = (typeof SYSTEM_KINDS)[number]
+export type LoopPart = (typeof LOOP_PARTS)[number]
 export type View = (typeof VIEWS)[number]
 export type Loop = Known<z.infer<typeof loopSchema>>
 export type Similar = Known<z.infer<typeof similarSchema>>
@@ -446,6 +456,8 @@ export type Door = Known<z.infer<typeof doorSchema>>
 export type Season = Known<z.infer<typeof seasonSchema>>
 export type DayPart = Known<z.infer<typeof dayPartSchema>>
 export type Action = Known<z.infer<typeof actionSchema>>
+export type Hud = Known<z.infer<typeof hudSchema>>
+export type HudShape = (typeof HUD_SHAPES)[number]
 export type Music = Known<z.infer<typeof musicSchema>>
 export type Candidate = Known<z.infer<typeof candidateSchema>>
 export type Amount = Known<z.infer<typeof amountSchema>>

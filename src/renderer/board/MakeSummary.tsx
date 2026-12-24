@@ -3,7 +3,7 @@ import { aboutWhen, countOf, daysLeft, endDate } from '../../shared/make'
 import { active } from '../../shared/pieces'
 import type { Amount, Plan } from '../../shared/plan'
 import { usePlan } from '../plan/context'
-import { PieceText } from '../plan/parts'
+import { PieceText, ZoneLink } from '../plan/parts'
 import { NumberField } from '../detail/fields'
 import { Popover } from '../ui/Popover'
 
@@ -16,7 +16,7 @@ export function MakeSummary() {
   const most = Math.max(1, ...amounts.map((amount) => countOf(plan, amount)))
   return (
     <section className="make" onClick={(event) => event.stopPropagation()}>
-      <header className="zone-head"><h2>만들 양</h2><Popover className="make-menu" buttonClass="text-button" label="고치기">{() => <MakeEditor />}</Popover></header>
+      <header className="zone-head"><ZoneLink to="amount">만들 양</ZoneLink><Popover className="make-menu" buttonClass="text-button" label="고치기">{() => <MakeEditor />}</Popover></header>
       {activeUnits(plan).length
         ? <><b className={late ? 'bad-text' : ''}>{aboutWhen(end)}</b><small>이대로 만들면 끝나는 때 <em>짐작</em></small></>
         : <small>레벨을 적으면 끝나는 때를 짐작합니다</small>}

@@ -71,7 +71,7 @@ export function Tray({ target, carry, onJoin, onCut }: Props) {
   )
 }
 
-function Group({ name, refs, chip }: { name: string; refs: PieceRef[]; chip: (ref: PieceRef) => React.ReactNode }) {
+export function Group({ name, refs, chip }: { name: string; refs: PieceRef[]; chip: (ref: PieceRef) => React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const all = open || refs.length <= LIMIT + 1
   return (

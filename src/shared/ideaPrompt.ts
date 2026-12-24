@@ -71,6 +71,7 @@ const WAY_GUIDES = [
 
 /** 종류마다 무엇을 묻는지. */
 const ADD_ASKS: Record<Extract<IdeaTarget, { do: 'add' }>['kind'], string> = {
+  similar: '이 게임과 견줄 만한, 정말로 나와 있는 게임. 이름을 지어내지 않는다. 닮은 데가 저마다 달라야 한다.',
   law: '세계의 규칙에 더할 새 규칙. 그 규칙 때문에 플레이어가 하는 일이 하나 달라져야 한다.',
   place: '새 장소. 이미 있는 장소에서는 할 수 없는 일이 있어야 한다.',
   side: '새 세력. 이미 있는 세력과 원하는 것이 달라야 한다.',
@@ -78,6 +79,9 @@ const ADD_ASKS: Record<Extract<IdeaTarget, { do: 'add' }>['kind'], string> = {
   person: '새 인물. 원하는 것이 주인공이나 다른 인물의 것과 부딪히거나 얽혀야 한다.',
   scene: '이야기에 더할 새 장면. 플레이어가 보고만 있지 않고 하는 일이 있어야 한다.',
   system: '새 게임 규칙. 이미 있는 규칙 하나와 맞물려야 한다.',
+  action: '플레이어가 버튼 하나로 하는 새 행동. 이미 있는 행동으로는 못 하는 일이어야 한다.',
+  hud: '화면에 늘 보이게 둘 것. 그것을 보고 플레이어가 다음 할 일을 바꿔야 한다. 규칙과 자원 가운데 아직 화면에 없는 것에서 고른다.',
+  music: '새 음악. 이미 있는 음악과 나오는 때나 빠르기가 달라야 한다.',
   item: '이 목록에 더할 새것. 이미 있는 것보다 센 것이 아니라 쓰는 때가 다른 것이어야 한다.',
   foe: '이 목록에 더할 새것. 플레이어가 그때까지 하던 대로만 하면 곤란해져야 한다.',
   unit: '레벨에 더할 새것. 앞뒤와 하는 일이나 긴장이 달라야 한다.'
@@ -91,10 +95,10 @@ function asking(plan: Plan, target: IdeaTarget, ids: Map<number, string>, isRewr
     return `[${number}] 「${ref ? pieceName(ref) : ''}」`
   }
   if (isRewrite) {
-    const place = target.do === 'fill' ? `조각 ${nameOf(target.piece)}의 ` : target.do === 'intro' ? '한 줄 소개의 ' : ''
+    const place = target.do === 'fill' ? `조각 ${nameOf(target.piece)}의 ` : target.do === 'intro' ? '소개의 ' : ''
     return `${place}아래 칸에 이미 글이 있다. 다른 내용을 내지 말고, 같은 뜻을 더 낫게 다시 적은 ${count} 차례를 지킨다.\n${WAYS.map((way, i) => `${i + 1}. ${way}: ${WAY_GUIDES[i]}`).join('\n')}`
   }
-  if (target.do === 'intro') return `한 줄 소개의 아래 칸에 들어갈 ${count} 이미 적힌 칸의 말과 이어지게 쓴다.`
+  if (target.do === 'intro') return `소개의 아래 칸에 들어갈 ${count} 이미 적힌 칸의 말과 이어지게 쓴다.`
   if (target.do === 'pillar') return `이 게임의 「지킬 것」으로 삼을 ${count} 무엇을 넣고 뺄지 헷갈릴 때 이것 하나로 가를 수 있어야 한다.`
   if (target.do === 'fill') return `조각 ${nameOf(target.piece)}의 아래 칸에 들어갈 ${count} 그 조각에 이미 적힌 다른 칸과 어긋나지 않아야 한다.`
   const { kind } = target

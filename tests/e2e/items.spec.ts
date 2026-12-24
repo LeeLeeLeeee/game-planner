@@ -1,5 +1,6 @@
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { rmSync } from 'node:fs'
+import { SCREENS } from '../../src/shared/screens'
 import { fakeCalls } from '../fakeClaude'
 import { fakeDir, launch, makeRoot } from './launch'
 
@@ -29,7 +30,7 @@ async function openItems(title: string): Promise<{ app: ElectronApplication; pag
   await page.evaluate(() => localStorage.setItem('ai-told', '1'))
   await page.reload()
   await page.locator('.examples .plan', { hasText: title }).click()
-  await page.locator('.rail button').nth(3).click()
+  await page.locator('.rail button').nth(SCREENS.indexOf('items')).click()
   return { app, page, root }
 }
 async function finish(app: ElectronApplication, root: string): Promise<void> {
@@ -134,7 +135,7 @@ test('목록을 더하고, 다른 화면에 다녀와도 보던 목록에 머문
   await expect(page.locator('.segments .on')).toHaveText('간식 1')
   await page.locator('.lead').getByRole('button', { name: '닫기' }).click()
   await page.getByRole('button', { name: '레벨과 난이도', exact: true }).click()
-  await page.locator('.rail button').nth(3).click()
+  await page.locator('.rail button').nth(SCREENS.indexOf('items')).click()
   await expect(page.locator('.segments .on')).toHaveText('간식 1')
   await finish(app, root)
 })
@@ -199,7 +200,7 @@ test('장르 없는 빈 기획은 그냥 목록으로 시작하고, 셋을 적�
   await page.getByRole('button', { name: /^놀이/ }).click()
   await page.keyboard.type('우산으로 빗방울을 튕긴다')
   await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
-  await page.locator('.rail button').nth(3).click()
+  await page.locator('.rail button').nth(SCREENS.indexOf('items')).click()
   await expect(page.locator('.item-grid')).toHaveCount(0)
   await page.getByRole('button', { name: '첫 물건 적기' }).click()
   for (const [i, name] of ['우산', '장화', '양동이'].entries()) {

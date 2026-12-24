@@ -10,13 +10,14 @@ import type { Ask } from './asks'
 import { CandidateCard } from './CandidateCard'
 import { useAi } from './context'
 
-export type DockPlace = 'top' | 'trays' | 'foot' | 'level' | 'items' | 'world' | 'places' | 'sides' | 'story' | 'people'
+export type DockPlace = 'top' | 'trays' | 'foot' | 'level' | 'items' | 'world' | 'places' | 'sides' | 'story' | 'people' | 'intro' | 'rules' | 'look' | 'controls' | 'tempo' | 'amount'
 
 /** 띠가 끼어드는 자리. 부른 곳 가까이에 놓는다. */
 function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
   const kind = target.do === 'add' ? target.kind : target.do === 'fill' ? findPiece(plan, target.piece)?.kind : null
   if (screen === 'world') return kind === 'place' ? 'places' : kind === 'side' ? 'sides' : 'world'
   if (screen === 'story') return kind === 'person' ? 'people' : 'story'
+  if (screen === 'look') return kind === 'action' ? 'controls' : kind === 'music' ? 'tempo' : 'look'
   if (screen !== 'board' && screen !== 'make') return screen
   if (kind === 'item' || kind === 'foe') return 'trays'
   return kind === 'unit' ? 'foot' : 'top'
@@ -24,7 +25,7 @@ function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
 
 function titleOf(plan: Plan, target: IdeaTarget, isRewrite: boolean, now: string): string {
   const tail = isRewrite ? ' 다르게 적기' : ''
-  if (target.do === 'intro') return `한 줄 소개${tail}`
+  if (target.do === 'intro') return `${target.fields ? ideaFields(plan, target).map((one) => one.label).join(', ') : '한 줄 소개'}${tail}`
   if (target.do === 'pillar') return `지킬 것${tail}`
   if (target.do === 'add') {
     const set = 'setId' in target ? plan.sets.find((one) => one.id === target.setId) : undefined

@@ -3,7 +3,7 @@ import { activeUnits, floorOf } from './level'
 import { newPersonSpot } from './peoplePlace'
 import { active, changeLists, updatePiece, type PieceKind, type PieceTypes } from './pieces'
 import {
-  actionSchema, dayPartSchema, itemSchema, lawSchema, loopSchema, musicSchema, pastSchema, personSchema, placeSchema, sceneSchema, seedSchema,
+  actionSchema, dayPartSchema, hudSchema, itemSchema, lawSchema, loopSchema, musicSchema, pastSchema, personSchema, placeSchema, sceneSchema, seedSchema,
   setSchema, sideSchema, similarSchema, stepSchema, systemSchema, unitSchema, workSchema, type ItemSet, type Plan, type Review, type Shape, type Unit
 } from './plan'
 import { fillShapes, freeSpot, type PlacedShape } from './shapes'
@@ -32,7 +32,7 @@ function starting(plan: Plan, kind: PieceKind): Record<string, unknown> {
 const SCHEMAS = {
   loop: loopSchema, similar: similarSchema, law: lawSchema, place: placeSchema, side: sideSchema, past: pastSchema, scene: sceneSchema, seed: seedSchema,
   person: personSchema, system: systemSchema, step: stepSchema, item: itemSchema, foe: itemSchema, unit: unitSchema, day: dayPartSchema,
-  action: actionSchema, music: musicSchema, work: workSchema
+  action: actionSchema, hud: hudSchema, music: musicSchema, work: workSchema
 }
 
 /**

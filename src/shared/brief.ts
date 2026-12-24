@@ -48,7 +48,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     section('규칙과 성장', parts([
       ['규칙', active(rules.systems).filter((rule) => rule.name).map((rule) => sentence(`**${rule.name}** (${SYSTEM_KIND_LABELS[rule.kind]})`, rule.line))],
       ['성장(차례대로)', active(rules.steps).filter((step) => step.name).map((step) => sentence(`**${step.name}**`, step.line, noted('언제', step.at)))],
-      ['버튼으로 하는 일', active(look.actions).filter((action) => action.name).map((action) => `${action.name}${action.key ? ` (${action.key})` : ''}${action.ability ? ', 하다가 얻는 능력' : ''}`)]
+      ['버튼으로 하는 일', active(look.actions).filter((action) => action.name).map((action) => `${action.name}${action.key || action.pad ? ` (${[action.key, action.pad && `패드 ${action.pad}`].filter(Boolean).join(', ')})` : ''}${action.ability ? ', 하다가 얻는 능력' : ''}`)]
     ])),
     ...plan.sets.map((set) => section(set.name || words[set.role], list(active(set.items).map((item) =>
       sentence(`**${item.name || '이름 없음'}**${item.boss ? ' (보스)' : ''}`, item.line, noted('고르면 잃는 것', item.lose), noted('시험하는 행동', names([item.tests]))))))),
@@ -59,6 +59,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
       doors.length ? `### 이어진 문\n\n${list(doors)}` : ''
     ].filter(Boolean).join('\n\n')),
     section('이어진 것', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${names([link.a])} → ${names([link.b])}${link.note ? `: ${link.note}` : ''}`))),
+    section('화면에 늘 보이는 것', list(active(look.hud).filter((one) => one.name).map(named))),
     section('첫 장면', look.line),
     section('만들지 않기로 한 것', list(active(plan.make.work).filter((work) => work.when === 'never').map((work) => work.name))),
     linked ? section('지금 게임에 있는 것', gameText(linked.game, linked.view, pieces)) : ''
