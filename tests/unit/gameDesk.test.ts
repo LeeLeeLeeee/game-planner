@@ -22,6 +22,7 @@ describe('Workbench의 게임 목록', () => {
     write(game, '.workbench/planned.json', { version: 1, plan: 'plan-1', rooms: {} })
     const list = listOf(config({ id: 'w1', path: game, name: 'game', displayName: '등불', aixelLibrary: '/lib' }, { id: 'w2', path: '/없는/게임', name: 'x' }))
     expect(list.list()).toEqual([{ link: { folder: game, id: 'w1', library: '/lib' }, name: '등불', plan: 'plan-1' }])
+    expect([list.has(game), list.has('/없는/게임')]).toEqual([true, false])
   })
 
   it('목록이 없으면 비어 있다', () => {

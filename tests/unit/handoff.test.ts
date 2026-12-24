@@ -44,7 +44,13 @@ describe('Workbench에서 만들기', () => {
       ok: true, request: { screen: 'new-game', folder: '/games/등불', name: '마지막 등불', size: [960, 540], view: 'side', genre: 'side-action', plan: { id: plan.id } }
     })
     expect(newGameRequest(example('rpg'), '/g')).not.toHaveProperty('request.genre')
-    expect(newGameRequest({ ...plan, title: '' }, '/g').ok).toBe(false)
+  })
+
+  it('Workbench가 거절할 새 게임은 보내기 전에 알린다', () => {
+    expect(newGameRequest({ ...plan, title: ' ' }, '/g').ok).toBe(false)
+    expect(newGameRequest({ ...plan, title: '등'.repeat(81) }, '/g')).toMatchObject({ ok: false, reason: expect.stringContaining('80자') })
+    expect(newGameRequest({ ...plan, title: ' 마지막\n등불 ' }, '/g')).toMatchObject({ request: { name: '마지막 등불' } })
+    for (const width of [63, 4097]) expect(newGameRequest({ ...plan, look: { ...plan.look, width } }, '/g')).toMatchObject({ ok: false, reason: expect.stringContaining('64~4096') })
   })
 
   it('고른 방과 그 사이의 문만 보낸다', () => {

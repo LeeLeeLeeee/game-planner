@@ -33,6 +33,10 @@ export class GameList {
     return { ...link, id: link.id ?? known?.id ?? null, library: link.library ?? known?.library ?? null }
   }
 
+  has(folder: string): boolean {
+    return this.list().some((game) => realOf(game.link.folder) === realOf(folder))
+  }
+
   /** 사람이 고른 폴더. */
   linkTo(folder: string): GameLink {
     const id = new JsonReader(folder).read(join(folder, '.workbench/game-id.json'), identityFile)?.id ?? null

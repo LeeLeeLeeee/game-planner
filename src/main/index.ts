@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { IPC, type IdeaRequest, type NewPlan, type Picked, type PlanChanged, type SaveRequest } from '../shared/api'
-import type { AixelRequest, GameLink, GamePicture, WorkbenchRequest } from '../shared/game'
+import type { AixelRequest, GameLink, GamePicture, OpenAppResult, WorkbenchRequest } from '../shared/game'
 import { folderName, writeFileAtomic } from './files'
 import { GameDesk } from './game/desk'
 import { GameList } from './game/games'
@@ -90,7 +90,11 @@ function serveGames(): void {
   ipcMain.handle(IPC.gamePicture, (_event, link: GameLink, picture: GamePicture) => desk.picture(link, picture))
   ipcMain.handle(IPC.newGameFolder, (_event, title: string) => games.newFolder(title))
   ipcMain.handle(IPC.openAixel, (_event, request: AixelRequest) => opener.aixel(request))
-  ipcMain.handle(IPC.openWorkbench, (_event, request: WorkbenchRequest) => opener.workbench(request))
+  ipcMain.handle(IPC.openWorkbench, (_event, request: WorkbenchRequest): Promise<OpenAppResult> | OpenAppResult => {
+    // Workbench는 목록에 없는 게임을 열지 않는데, 그 거절은 여기로 돌아오지 않는다.
+    if (request.screen !== 'new-game' && !games.has(request.folder)) return { status: 'failed', reason: 'Workbench의 목록에 없는 게임입니다. Workbench에서 이 게임 폴더를 먼저 더해 주세요.' }
+    return opener.workbench(request)
+  })
   app.on('will-quit', () => desk.close())
 }
 
