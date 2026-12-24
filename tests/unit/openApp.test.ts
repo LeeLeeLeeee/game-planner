@@ -39,7 +39,7 @@ describe('다른 앱 열기', () => {
 
   it('떠 있는 앱이 없으면 요청을 담아 새로 띄운다', async () => {
     const { opener, got } = fakeApp({ handoff: 3 })
-    expect(await opener.aixel(request)).toMatchObject({ status: 'started' })
+    expect(await opener.aixel(request)).toEqual({ status: 'started', message: expect.stringContaining('aixel을 띄우는 중') })
     expect(JSON.parse(got('started'))).toEqual(request)
     expect(got('env')).not.toMatch(/ELECTRON_RENDERER_URL|AIXEL_OPEN_HANDOFF/)
   })

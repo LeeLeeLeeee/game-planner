@@ -3,7 +3,6 @@ import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync } f
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import type { AixelRequest, OpenAppResult, WorkbenchRequest } from '../shared/game'
-import { josa } from '../shared/korean'
 
 /**
  * aixel과 Workbench를 연다. 두 앱은 환경 변수에 담긴 요청(JSON)을 받는다.
@@ -13,6 +12,8 @@ import { josa } from '../shared/korean'
  */
 interface OtherApp {
   name: string
+  /** 「를」을 붙인 이름. 영어 이름은 글자만 보고 받침을 알 수 없다. */
+  object: string
   /** package.json의 이름. 다른 폴더를 앱으로 잘못 여는 것을 막는다. */
   packageName: string
   variable: string
@@ -21,8 +22,8 @@ interface OtherApp {
   /** 이 저장소와 나란히 있을 때의 자리. */
   beside: string
 }
-const AIXEL: OtherApp = { name: 'aixel', packageName: 'aixel', variable: 'AIXEL_OPEN', folderVariable: 'GAME_PLANNER_AIXEL', beside: 'aixel' }
-const WORKBENCH: OtherApp = { name: 'Workbench', packageName: 'game-workbench', variable: 'GW_OPEN', folderVariable: 'GAME_PLANNER_WORKBENCH', beside: 'game-workbench/app' }
+const AIXEL: OtherApp = { name: 'aixel', object: 'aixel을', packageName: 'aixel', variable: 'AIXEL_OPEN', folderVariable: 'GAME_PLANNER_AIXEL', beside: 'aixel' }
+const WORKBENCH: OtherApp = { name: 'Workbench', object: 'Workbench를', packageName: 'game-workbench', variable: 'GW_OPEN', folderVariable: 'GAME_PLANNER_WORKBENCH', beside: 'game-workbench/app' }
 
 const NOBODY = 3
 const HANDOFF_MS = 20_000
@@ -57,7 +58,7 @@ export class AppOpener {
       if (code !== NOBODY) console.warn(`${app.name}에 넘기지 못해 새로 띄웁니다. 끝 코드 ${code}`)
     }
     const problem = await start(app, root, env, join(this.logs, `${app.packageName}.log`))
-    return problem ? { status: 'failed', reason: problem } : { status: 'started', message: `${josa(app.name, '을', '를')} 띄우는 중입니다. 창이 뜨면 그 화면이 열립니다.` }
+    return problem ? { status: 'failed', reason: problem } : { status: 'started', message: `${app.object} 띄우는 중입니다. 창이 뜨면 그 화면이 열립니다.` }
   }
 
   private find(app: OtherApp): string | null {
@@ -121,10 +122,10 @@ function start(app: OtherApp, root: string, env: NodeJS.ProcessEnv, log: string)
     const poll = setInterval(() => { if (written().includes(STARTED)) finish(null) }, 300)
     // 아직 빌드하는 중일 수 있으므로 끄지 않고 띄우는 중이라고만 한다.
     const timer = setTimeout(() => finish(null), START_MS)
-    child.once('error', (error) => finish(`${josa(app.name, '을', '를')} 띄우지 못했습니다. ${error.message}`))
+    child.once('error', (error) => finish(`${app.object} 띄우지 못했습니다. ${error.message}`))
     child.once('exit', () => {
       if (written().includes(STARTED)) return finish(null)
-      finish(`${josa(app.name, '을', '를')} 띄우지 못했습니다. 까닭은 이 기록에 있습니다: ${log}`)
+      finish(`${app.object} 띄우지 못했습니다. 까닭은 이 기록에 있습니다: ${log}`)
     })
   })
 }

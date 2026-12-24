@@ -14,6 +14,7 @@ export type NewAssetKind = NewAssetRequest['kind']
 const ASSET_NAME_MAX = 40
 const REQUEST_MAX = 2000
 const GAME_NAME_MAX = 80
+const ROOM_NAME_MAX = 80
 const SCREEN_MIN = 64
 const SCREEN_MAX = 4096
 
@@ -61,6 +62,8 @@ export function newRoomsRequest(plan: Plan, game: GameReading, view: GameView, u
   const chosen = activeUnits(plan).filter((unit) => unitIds.includes(unit.id) && view.made.get(unit.id)?.state === 'none')
   if (!chosen.length) return { ok: false, reason: '새로 만들 방이 없습니다.' }
   if (game.planned && game.planned.plan !== plan.id) return { ok: false, reason: '이 게임의 방은 다른 기획에서 만들고 있어 여기서 더 만들 수 없습니다.' }
+  const long = chosen.find((unit) => oneLine(unit.name).length > ROOM_NAME_MAX)
+  if (long) return { ok: false, reason: `Workbench의 방 이름은 ${ROOM_NAME_MAX}자까지입니다. 이름을 줄여 주세요: ${long.name}` }
   const isNew = new Set(chosen.map((unit) => unit.id))
   const isKnown = (id: string): boolean => isNew.has(id) || !!view.made.get(id)?.room
   const doors = activeDoors(plan).filter((door) => door.a !== door.b && isKnown(door.a) && isKnown(door.b) && (isNew.has(door.a) || isNew.has(door.b)))
@@ -72,7 +75,7 @@ export function newRoomsRequest(plan: Plan, game: GameReading, view: GameView, u
     const at = placeOf(unit, game)
     const made = view.made.get(unit.id)
     const byHand = made?.by === 'hand' ? made.room?.folder : undefined
-    return { piece: unit.id, name: ref ? pieceName(ref) : unit.name, ...(at && { at }), ...(unit === start && { start: true }), ...(byHand && { room: byHand }) }
+    return { piece: unit.id, name: oneLine(ref ? pieceName(ref) : unit.name), ...(at && { at }), ...(unit === start && { start: true }), ...(byHand && { room: byHand }) }
   })
   return { ok: true, request: { screen: 'new-rooms', folder: game.folder, plan: { id: plan.id }, rooms, doors: doors.map(({ a, b }) => ({ a, b })) } }
 }

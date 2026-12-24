@@ -70,6 +70,13 @@ describe('Workbench에서 만들기', () => {
     expect(built.ok && built.request.doors).toEqual([{ a: 'ruin', b: 'tower' }, { a: 'tower', b: 'gate' }])
   })
 
+  it('이름이 너무 긴 방은 보내지 않고, 줄이 나뉜 이름은 한 줄로 보낸다', () => {
+    const named = (name: string): Plan => updatePiece(plan, 'unit', 'ruin', { name })
+    const send = (from: Plan) => newRoomsRequest(from, reading(), compareGame(from, reading()), ['ruin'])
+    expect(send(named('방'.repeat(81)))).toMatchObject({ ok: false, reason: expect.stringContaining('80자') })
+    expect(send(named(' 노을\n폐허 '))).toMatchObject({ request: { rooms: [{ name: '노을 폐허' }] } })
+  })
+
   it('만들 방이 없거나 다른 기획의 게임이면 보내지 않는다', () => {
     const made = reading({ rooms: [room({ folder: 'r1' })], planned: { plan: plan.id, rooms: { ruin: 'r1' } } })
     expect(newRoomsRequest(plan, made, compareGame(plan, made), ['ruin']).ok).toBe(false)
