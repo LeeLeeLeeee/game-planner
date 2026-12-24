@@ -19,14 +19,14 @@ function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
   return kind === 'unit' ? 'foot' : 'top'
 }
 
-function titleOf(plan: Plan, target: IdeaTarget): string {
+function titleOf(plan: Plan, target: IdeaTarget, isReplacing: boolean): string {
   if (target.do === 'intro') return '한 줄 소개'
   if (target.do === 'pillar') return '지킬 것'
   if (target.do === 'add') return `${('setId' in target && plan.sets.find((set) => set.id === target.setId)?.name) || kindLabel(plan, target.kind)} 더하기`
   const ref = findPiece(plan, target.piece)
   if (!ref) return ''
   const name = pieceName(ref)
-  return `${kindLabel(plan, ref.kind)}${name === '이름 없음' ? '' : ` 「${name}」`} 채우기`
+  return `${kindLabel(plan, ref.kind)}${name === '이름 없음' ? '' : ` 「${name}」`} ${isReplacing ? '바꾸기' : '채우기'}`
 }
 
 /** 고르면 바뀔 지금 글. 빈 칸만 채우면 빈 글이다. */
@@ -75,7 +75,7 @@ function Dock({ ask, at }: { ask: Ask; at: DockPlace }) {
     <section ref={box} className={`ai-dock at-${at}`} aria-label="AI 후보" onClick={(event) => event.stopPropagation()}>
       <header>
         <b>AI 후보</b>
-        <span className="ai-title">{titleOf(plan, ask.target)}</span>
+        <span className="ai-title">{titleOf(plan, ask.target, now !== '')}</span>
         {count > 0 && !ask.running && <span>{now ? `고르면 지금 글 ${quoted(now, '이', '가')} 바뀜` : '고르면 「짐작」으로 들어감'}</span>}
         {ask.cards && !ask.running && <button className="text-button" onClick={() => start(ask.key)}>다른 셋</button>}
         <button className="cross" aria-label="후보 닫기" title="닫아도 받은 후보는 남음" onClick={close}>✕</button>
