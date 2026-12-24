@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { nextStep } from '../../shared/checks'
 import { addPiece, addUnit, discard, takeOut } from '../../shared/edit'
+import { applyIdea, declineIdea, isTooEmpty, targetKey } from '../../shared/ideas'
 import { josa } from '../../shared/korean'
 import { addLink, connections, litBy, removeLink } from '../../shared/links'
 import { findPiece, pieceName, updatePiece, type PieceKind } from '../../shared/pieces'
 import type { Plan } from '../../shared/plan'
-import { Asks, keyOf } from '../ai/asks'
+import { Asks } from '../ai/asks'
 import { AiContext, type AiContextValue } from '../ai/context'
-import { isTooEmpty, putCandidate, stubAsker } from '../ai/stub'
 import { BoardScreen } from '../board/BoardScreen'
 import { LevelScreen } from '../level/LevelScreen'
 import { commitTyping } from '../ui/EditableText'
@@ -34,7 +34,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const [shapeIndex, setShapeAt] = useState(0)
   const [toast, setToast] = useState<{ text: string } | null>(null)
   const [told, setTold] = useState(() => localStorage.getItem(TOLD_KEY) !== null)
-  const [asks] = useState(() => new Asks(stubAsker, () => session.getView().plan))
+  const [asks] = useState(() => new Asks(window.planner, () => session.getView().plan))
   const askView = useSyncExternalStore(asks.subscribe, asks.getView)
   const [today] = useState(() => new Date())
 
@@ -144,7 +144,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const ai: AiContextValue = {
     view: askView, told, start: startAsk, stop: (key) => asks.stop(key), close: asks.close,
     press: (target) => {
-      if (askView.open === keyOf(target)) {
+      if (askView.open === targetKey(target)) {
         asks.close()
         return
       }
@@ -156,23 +156,23 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       setTold(true)
       void asks.start(key)
     },
-    pick: (ask, card, texts) => {
-      const put = putCandidate(session.getView().plan, ask.target, card, texts)
-      if (!put) {
-        say('넣을 자리가 없어졌습니다')
+    pick: (ask, idea) => {
+      const put = applyIdea(session.getView().plan, ask.target, idea)
+      if (!put.ok) {
+        say(put.reason)
         return
       }
-      const name = `「${texts[0]?.text ?? ''}」`
-      edit(() => put.plan, `AI 후보 ${name} 넣기`)
-      if (ask.target.do === 'add') asks.take(ask.key, card)
+      edit(() => put.plan, put.label)
+      // 더하기는 남은 후보도 쓸 수 있다. 채우기는 바탕이 된 글이 바뀌어 남은 것이 맞지 않는다.
+      if (ask.target.do === 'add') asks.take(ask.key, idea.id)
       else asks.forget(ask.key)
       asks.close()
       select(put.id)
-      say(`${name} 짐작으로 넣었습니다`)
+      say(put.notice ?? '「짐작」으로 넣었습니다. 되돌리기로 뺄 수 있습니다')
     },
-    decline: (ask, card, why) => {
-      edit((before) => ({ ...before, declined: [...before.declined, { kind: ask.key, text: card.texts.map((one) => one.text).join(': '), why }] }), '이건 아님')
-      asks.take(ask.key, card)
+    decline: (ask, idea, why) => {
+      edit((before) => declineIdea(before, ask.target, idea, why), 'AI 후보 거절')
+      asks.take(ask.key, idea.id)
     }
   }
 

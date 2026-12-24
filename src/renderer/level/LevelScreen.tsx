@@ -51,7 +51,7 @@ export function LevelScreen() {
           {units.length ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
           {shape === 'rooms' && units.length > 0 && <GainStrip reached={reached} onReach={setReached} />}
         </div>
-        {selectedRef && <aside className="side" onClick={(event) => event.stopPropagation()}><Detail /><AiButton target={{ do: 'fill', kind: selectedRef.kind, id: selectedRef.piece.id }} name={pieceName(selectedRef)} label="AI 후보" className="btn sm ai" /></aside>}
+        {selectedRef && <aside className="side" onClick={(event) => event.stopPropagation()}><AiButton target={{ do: 'fill', piece: selectedRef.piece.id }} name={pieceName(selectedRef)} label="AI 후보" className="btn sm ai" /><Detail /></aside>}
       </div>
       {units.length > 0 && <ScoreCurve shape={shape} lit={lit} />}
     </main>
