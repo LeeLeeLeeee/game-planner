@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameReading } from '../../src/shared/game'
-import { compareGame, fitToGame, gameLinkOf, leaveTodo, linkPiece, type Difference } from '../../src/shared/match'
+import { compareGame, fitToGame, gameLinkOf, leaveTodo, linkPiece, setNoArt, type Difference } from '../../src/shared/match'
 import { findPiece, updatePiece } from '../../src/shared/pieces'
 import type { Plan } from '../../src/shared/plan'
 import { takeOut } from '../../src/shared/edit'
@@ -40,8 +40,28 @@ describe('짝짓기', () => {
   it('사람이 이은 것이 표시보다 먼저다', () => {
     const game = reading({ assets: [asset({ name: '표시', plannedAs: mark('spear') }), asset({ name: '고른 것' })] })
     expect(madeOf(linkPiece(plan, 'spear', 'asset-고른 것'), game, 'spear')).toMatchObject({ by: 'hand', asset: { name: '고른 것' } })
-    // 다른 조각에 직접 이은 에셋은 표시가 가리키던 조각에서 빠진다.
-    expect(madeOf(linkPiece(plan, 'shield', 'asset-표시'), game, 'spear')?.state).toBe('none')
+  })
+
+  it('에셋 하나를 조각 둘이 함께 쓴다', () => {
+    const game = reading({ assets: [asset({ name: '등지기', plannedAs: mark('hunter') })] })
+    const both = linkPiece(plan, 'spear', 'asset-등지기')
+    const view = compareGame(both, game)
+    expect(view.made.get('hunter')).toMatchObject({ state: 'inGame', by: 'mark' })
+    expect(view.made.get('spear')).toMatchObject({ state: 'inGame', by: 'hand' })
+    expect(view.loose.assets).toEqual([])
+    // 하나를 끊어도 다른 하나는 그대로다.
+    const apart = compareGame(linkPiece(both, 'spear', null), game)
+    expect([apart.made.get('hunter')?.state, apart.made.get('spear')?.state]).toEqual(['inGame', 'none'])
+  })
+
+  it('그림 없이 쓰기로 한 조각은 아직에 넣지 않고, 되돌리면 돌아온다', () => {
+    const without = setNoArt(plan, ['spear', 'soot', 'ruin'], true)
+    const game = reading({ assets: [asset({ name: '그을음 떼' })] })
+    expect(madeOf(without, game, 'spear')?.state).toBe('noArt')
+    expect(madeOf(without, game, 'soot')).toMatchObject({ state: 'noArt', suggest: null })
+    expect(madeOf(without, game, 'ruin')?.state).toBe('none')
+    expect(madeOf(setNoArt(without, ['spear'], false), game, 'spear')?.state).toBe('none')
+    expect(madeOf(linkPiece(without, 'soot', 'asset-그을음 떼'), game, 'soot')?.state).toBe('inGame')
   })
 
   it('이었던 것이 없어지면 알린다', () => {
@@ -112,6 +132,11 @@ describe('다른 곳', () => {
     expect(left.make.work).toHaveLength(plan.make.work.length + 1)
     expect(gap(left, game, 'foes:ruin').isTodo).toBe(true)
     expect(fitToGame(left, one).make.work.at(-1)).toMatchObject({ gap: 'foes:ruin', out: true })
+  })
+
+  it('같은 에셋을 쓰는 적 둘은 하나만 놓여도 둘 다 있는 것이다', () => {
+    const both = updatePiece(linkPiece(plan, 'shield', 'asset-창병'), 'unit', 'ruin', { foes: ['spear', 'shield'] })
+    expect(ids(both, { ...game, rooms: [{ ...ruin, foes: [{ folder: '창병', count: 2 }] }] })).toEqual(['hero'])
   })
 
   it('화면 크기와 보는 방향은 기본값이면 기본값이라고 말한다', () => {

@@ -70,6 +70,7 @@ function gameText(game: GameReading, { made, differences }: GameView, pieces: Ma
     const ref = pieces.get(piece)
     const folder = room?.folder ?? asset?.folder
     if (!ref || state === 'none') return []
+    if (state === 'noArt') return [`${pieceName(ref)}: 그림 없이 씀`]
     const where = state === 'inGame' ? '게임에 있음' : '만드는 중'
     return [`${pieceName(ref)}: ${where}${folder ? `, ${room ? '방' : '에셋'} 폴더 \`${folder}\`` : ''}`]
   })
