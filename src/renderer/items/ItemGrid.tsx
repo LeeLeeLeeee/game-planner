@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { targetKey, type IdeaTarget } from '../../shared/ideas'
-import { addOption, cellName, removeOption, renameOption, type Cell, type Grid } from '../../shared/grid'
+import { addOption, cellName, removeOption, renameOption, stepFrom, type Cell, type Grid } from '../../shared/grid'
 import { active } from '../../shared/pieces'
 import type { Axis, ItemSet } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
@@ -16,9 +16,37 @@ import { useNaming } from './useNaming'
 /** 이보다 많이 든 칸은 이름만 보인다. 목록이 길면 한 화면에 더 들어오게 일찍 줄인다. */
 const roomFor = (count: number): number => (count > 24 ? 1 : 3)
 
-export function ItemGrid({ set, grid, carry }: { set: ItemSet; grid: Grid; carry: Carry }) {
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+interface Props {
+  set: ItemSet
+  grid: Grid
+  carry: Carry
+  onMove: (id: string, cell: Cell | null, group: string) => void
+}
+
+export function ItemGrid({ set, grid, carry, onMove }: Props) {
   const { x, y, rows, unplaced } = grid
   const naming = useNaming()
+  const box = useRef<HTMLDivElement>(null)
+  const moved = useRef<string | null>(null)
+  // 칸을 옮기면 카드가 새로 그려지므로, 이어서 옮길 수 있게 초점을 돌려준다.
+  useLayoutEffect(() => {
+    if (!moved.current) return
+    const card = box.current?.querySelector<HTMLElement>(`[data-piece="${CSS.escape(moved.current)}"]`)
+    moved.current = null
+    card?.focus()
+  }, [grid])
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const step = ARROWS[event.key]
+    const id = event.target instanceof HTMLElement ? event.target.dataset.piece : undefined
+    if (!step || !id) return
+    event.preventDefault()
+    const to = stepFrom(grid, id, ...step)
+    if (to === undefined) return
+    moved.current = id
+    onMove(id, to, `place:${id}`)
+  }
   const { edit } = usePlan()
   // CSSProperties에는 변수 이름이 없다.
   const size = { '--columns': x.options.length, '--rows': rows.length } as CSSProperties
@@ -35,7 +63,7 @@ export function ItemGrid({ set, grid, carry }: { set: ItemSet; grid: Grid; carry
   const isEmpty = !length
 
   return (
-    <div className="grid-side">
+    <div className="grid-side" ref={box} onKeyDown={onKeyDown}>
       {isEmpty && <FirstItem set={set} cell={rows[0]?.[0]?.cell} />}
       <div className="grid-scroll">
         <div className="item-grid" style={size}>

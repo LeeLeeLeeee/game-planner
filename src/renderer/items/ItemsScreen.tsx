@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { cellName, gridOf, placeItem } from '../../shared/grid'
+import { cellName, gridOf, placeItem, type Cell } from '../../shared/grid'
 import { quoted } from '../../shared/korean'
-import { findPiece, pieceName } from '../../shared/pieces'
+import { active, findPiece, pieceName } from '../../shared/pieces'
 import type { ItemSet } from '../../shared/plan'
 import { AiDock } from '../ai/AiDock'
 import { usePlan } from '../plan/context'
@@ -26,18 +26,19 @@ export function ItemsScreen() {
     if (shownId && shownId !== openSet) setOpenSet(shownId)
   }, [shownId, openSet, setOpenSet])
 
-  const carry = useCarry((id, spot) => {
+  /** 끌어 놓을 때와 방향키로 옮길 때 함께 쓴다. 방향키로 이어서 옮긴 것은 되돌리기 한 번으로 묶는다. */
+  const move = (id: string, cell: Cell | null, group?: string): void => {
     const ref = findPiece(plan, id)
     if (!ref?.set) return
-    const cell = cellFrom(spot.id)
     const label = cell ? `「${pieceName(ref)}」 옮기기: ${cellName(ref.set, cell)}` : `「${pieceName(ref)}」 자리 비우기`
-    edit((before) => placeItem(before, id, cell), label)
+    edit((before) => placeItem(before, id, cell), label, group)
     // 「시험하는 행동」으로 나눈 격자에서는 그 칸도 함께 바뀌므로 알린다.
     const after = findPiece(placeItem(plan, id, cell), id)
     if (ref.kind !== 'foe' || after?.kind !== 'foe' || after.piece.tests === ref.piece.tests) return
     const action = after.piece.tests ? findPiece(plan, after.piece.tests) : null
     if (action) say(`시험하는 행동도 ${quoted(pieceName(action), '으로', '로')} 바꿨습니다`)
-  })
+  }
+  const carry = useCarry((id, spot) => move(id, cellFrom(spot.id)))
 
   if (!set) {
     return (
@@ -52,7 +53,7 @@ export function ItemsScreen() {
       <SetHead set={set} grid={grid} />
       <AiDock at="items" />
       <div className="items-body">
-        {grid ? <ItemGrid key={set.id} set={set} grid={grid} carry={carry} /> : <PlainList set={set} />}
+        {grid ? <ItemGrid key={set.id} set={set} grid={grid} carry={carry} onMove={move} /> : <PlainList set={set} />}
         <aside className="side items-side" onClick={(event) => event.stopPropagation()}><ItemSide set={set} /></aside>
       </div>
       {carry.ghost}
@@ -60,21 +61,26 @@ export function ItemsScreen() {
   )
 }
 
+/** 이만큼 모이면 나눌 기준을 권한다. */
+const ENOUGH = 3
+
 /** 기준을 안 정한 목록. 격자로 보면 무엇이 좋은지 말하고 기준을 권한다. */
 function PlainList({ set }: { set: ItemSet }) {
-  const { add } = usePlan()
-  const items = set.items.filter((item) => !item.out)
+  const { add, plan } = usePlan()
+  const items = active(set.items)
   return (
     <div className="items-plain">
-      {items.length > 0 && (
+      {items.length >= ENOUGH && (
         <section className="axis-hint" onClick={(event) => event.stopPropagation()}>
           <b>기준 둘로 나누면 겹치는 것과 빈 곳이 보입니다</b>
           <AxisChoices set={set} />
         </section>
       )}
-      <div className="plain-cards">{items.map((item) => <ItemCard key={item.id} kind={set.role} item={item} />)}</div>
+      <div className="plain-cards">{items.map((item) => <ItemCard key={item.id} kind={set.role} item={item} />)}
+        {items.length > 0 && <button className="plain-add" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>+ 하나 더</button>}
+      </div>
       {!items.length && (
-        <div className="items-none"><p>떠오르는 것을 하나씩 적으세요. 몇 개 모이면 기준을 정해 나눕니다.</p><button className="btn pri" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>첫 번째 적기</button></div>
+        <div className="items-none"><p>떠오르는 것을 하나씩 적으세요. 몇 개 모이면 나눌 기준을 권합니다.</p><button className="btn pri" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>첫 {set.name || plan.words[set.role]} 적기</button></div>
       )}
     </div>
   )

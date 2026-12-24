@@ -1,26 +1,29 @@
 import { addAxis, chooseAxis, gridAxes, removeAxis, renameAxis, type Side } from '../../shared/grid'
+import { GENRE_AXES, type AxisIdea } from '../../shared/genres'
 import type { ItemSet } from '../../shared/plan'
 import { usePlan } from '../plan/context'
 import { EditableText } from '../ui/EditableText'
 import { Popover } from '../ui/Popover'
 
-/** 어느 게임에나 쓸 만한 기준. 칸의 이름은 더한 뒤에 고친다. */
-const USUAL: Record<ItemSet['role'], [string, string[]][]> = {
-  item: [['언제 쓰나', ['처음', '중간', '끝']], ['얼마나 자주 쓰나', ['늘', '가끔', '한 번만']], ['값', ['싸다', '보통', '비싸다']]],
-  foe: [['언제 나오나', ['처음', '중간', '끝']], ['얼마나 버거운가', ['가볍게', '반쯤', '겨우']], ['몇이 오나', ['하나', '두셋', '떼로']]]
+/** 어느 게임에나 쓸 만한 기준. 그 장르의 기준 뒤에 권한다. 칸의 이름은 더한 뒤에 고친다. */
+const USUAL: Record<ItemSet['role'], AxisIdea[]> = {
+  item: [['언제 쓰나', ['처음', '중간', '끝']], ['얼마나 자주 쓰나', ['늘', '가끔', '한 번만']], ['얼마나 귀한가', ['흔함', '가끔', '드묾']]],
+  foe: [['언제 나오나', ['처음', '중간', '끝']], ['얼마나 까다로운가', ['쉬움', '보통', '어려움']], ['얼마나 자주 나오나', ['늘', '가끔', '한 번만']]]
 }
 
 /** 새 기준을 고른다. 누르면 바로 격자에 놓인다. */
 export function AxisChoices({ set, onAdded }: { set: ItemSet; onAdded?: () => void }) {
-  const { edit } = usePlan()
+  const { edit, plan } = usePlan()
+  const [genre] = plan.genres
   const used = new Set(set.axes.map((axis) => axis.name))
+  const ideas = [...(genre ? GENRE_AXES[genre][set.role] : []), ...USUAL[set.role]].filter(([name]) => !used.has(name))
   const put = (name: string, options: string[]): void => {
     edit((before) => addAxis(before, set.id, name, options).plan, `기준 ${name ? `「${name}」 ` : ''}더하기`)
     onAdded?.()
   }
   return (
     <div className="chips">
-      {USUAL[set.role].filter(([name]) => !used.has(name)).map(([name, options]) => <button key={name} className="chip" title={options.join(', ')} onClick={() => put(name, options)}>{name}</button>)}
+      {ideas.map(([name, options]) => <button key={name} className="chip" title={options.join(', ')} onClick={() => put(name, options)}>{name}</button>)}
       <button className="chip" onClick={() => put('', ['적음', '중간', '많음'])}>내가 이름 짓기</button>
     </div>
   )

@@ -3,14 +3,16 @@ import { blankPlan } from '../../src/shared/blank'
 import { addPiece, putBack, takeOut } from '../../src/shared/edit'
 import {
   addAxis, addOption, addSet, chooseAxis, firstHome, gridAxes, gridOf, homesOf, pairsOf, placeItem, removeAxis, removeEmptySet, removeOption,
-  setTested, toggleHome, togglePair, type Cell
+  setTested, stepFrom, toggleHome, togglePair, type Cell
 } from '../../src/shared/grid'
+import { changeGenre } from '../../src/shared/genre'
+import { GENRE_AXES } from '../../src/shared/genres'
 import { ideaPrompt } from '../../src/shared/ideaPrompt'
 import { applyIdea, ideaFields, targetKey, type Idea, type IdeaTarget } from '../../src/shared/ideas'
 import { moveGain } from '../../src/shared/level'
 import { connections } from '../../src/shared/links'
 import { active, findPiece } from '../../src/shared/pieces'
-import { parsePlan, type Item, type ItemSet, type Plan } from '../../src/shared/plan'
+import { GENRES, parsePlan, type Genre, type Item, type ItemSet, type Plan } from '../../src/shared/plan'
 import { example, EXAMPLES } from './examples'
 
 const setOf = (plan: Plan, id = 'item'): ItemSet => plan.sets.find((set) => set.id === id)!
@@ -176,7 +178,9 @@ describe('빈 칸에서 부른 후보', () => {
   it('정한 두 기준은 묻지 않고 글로 알리며, 나머지 기준만 묻는다', () => {
     expect(ideaFields(plan, target).map((one) => one.field)).toEqual(['name', 'line', 'axis:when'])
     const { text } = ideaPrompt(plan, target)
-    expect(text).toContain('셋 모두 「닿는 거리」 기준에서 「몇 걸음」이고 「나가는 모양」 기준에서 「둥글게」에 드는 것')
+    expect(text).toContain('셋 모두 아래 자리에 놓인다')
+    expect(text).toContain('- 「닿는 거리」 기준에서 「몇 걸음」. 이미 여기 있는 것: 「물호스」')
+    expect(text).toContain('- 「나가는 모양」 기준에서 「둥글게」. 이미 여기 있는 것: 「대걸레」, 「안내 방송」')
     expect(ideaPrompt(plan, { do: 'add', kind: 'item', setId: 'item' }).text).not.toContain('셋 모두')
   })
 
@@ -201,6 +205,50 @@ describe('빈 칸에서 부른 후보', () => {
   })
 })
 
-it('빈 기획의 두 목록은 처음부터 격자다', () => {
-  for (const set of blankPlan({ first: 'play', text: '', genres: [] }, new Date(2026, 11, 24)).sets) expect(gridOf(set)!.rows).toHaveLength(3)
+describe('방향키로 옮기기', () => {
+  const grid = gridOf(setOf(example('hunt')))!
+  const step = (id: string, dx: number, dy: number) => stepFrom(grid, id, dx, dy)
+
+  it('옆 칸으로 가고, 가장자리에서는 멈춘다', () => {
+    expect(step('t1', 1, 0)).toEqual({ reach: 'reach-1', form: 'form-0' })
+    expect(step('t1', 0, 1)).toEqual({ reach: 'reach-0', form: 'form-1' })
+    expect(step('t1', -1, 0)).toBeUndefined()
+    expect(step('t1', 0, -1)).toBeUndefined()
+  })
+
+  it('맨 아래에서 더 내려가면 자리가 없어지고, 위로 올리면 격자로 돌아온다', () => {
+    const bottom = grid.rows[2].flatMap((one) => one.items)[0]
+    expect(step(bottom.id, 0, 1)).toBeNull()
+    const off = gridOf(setOf(placeItem(example('hunt'), bottom.id, null)))!
+    expect(stepFrom(off, bottom.id, 0, -1)).toEqual({ reach: 'reach-0', form: 'form-2' })
+    expect(stepFrom(off, bottom.id, 1, 0)).toBeUndefined()
+  })
+})
+
+describe('장르와 처음 기준', () => {
+  const blank = (genres: Genre[]): Plan => blankPlan({ first: 'play', text: '', genres }, new Date(2026, 11, 24))
+  const axesOf = (plan: Plan): string[][] => plan.sets.map((set) => set.axes.map((axis) => axis.name))
+
+  it('장르를 안 정하면 그냥 목록이고, 정하면 그 장르의 격자다', () => {
+    for (const set of blank([]).sets) expect(gridOf(set)).toBeNull()
+    for (const genre of GENRES) for (const set of blank([genre]).sets) {
+      expect(gridOf(set)!.rows).toHaveLength(3)
+      expect(set.axes.map((axis) => axis.name)).toEqual(GENRE_AXES[genre][set.role].map(([name]) => name))
+    }
+  })
+
+  it('빈 목록의 기준은 장르를 따라 바뀌고, 안 정함으로 돌아가면 없어진다', () => {
+    const puzzle = changeGenre(blank(['survivors']), 'puzzle')
+    expect(axesOf(puzzle)).toEqual(axesOf(blank(['puzzle'])))
+    expect(axesOf(changeGenre(puzzle, null))).toEqual([[], []])
+    expect(axesOf(changeGenre(changeGenre(puzzle, null), 'puzzle'))).toEqual(axesOf(puzzle))
+  })
+
+  it('적은 것이 있거나 기준을 고쳤으면 장르를 바꿔도 그대로다', () => {
+    const start = blank(['survivors'])
+    const [items, foes] = start.sets
+    const used = addPiece(removeOption(start, foes.id, foes.axes[0].id, foes.axes[0].options[0].id), 'item', { name: '우산' }).plan
+    expect(axesOf(changeGenre(used, 'puzzle'))).toEqual(axesOf(start))
+    expect(changeGenre(used, 'puzzle').sets[0].axes).toEqual(items.axes)
+  })
 })

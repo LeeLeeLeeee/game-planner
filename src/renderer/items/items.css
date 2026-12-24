@@ -75,3 +75,10 @@
 .axis-hint { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 12px; margin-bottom: 14px; border: 1px dashed var(--slate); border-radius: 7px; }
 .plain-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .plain-cards .item-card { cursor: pointer; }
+.plain-add { min-height: 44px; border: 1px dashed var(--slate); border-radius: 5px; color: var(--fog); }
+.plain-add:hover { color: #fff; border-color: #fff; }
+.side-name { display: flex; gap: 10px; align-items: center; }
+.side-name > button { flex: none; min-width: 38px; height: 38px; padding: 0 5px; display: grid; place-items: center; border: 1px solid var(--iron); border-radius: 6px; }
+.side-name > button:hover, .side-name > button[aria-expanded='true'] { border-color: #fff; }
+.side-name .ed { flex: 1; min-width: 0; }
+.side-place { border-top: 1px solid var(--line); padding-top: 9px; }

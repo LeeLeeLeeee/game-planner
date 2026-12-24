@@ -1,8 +1,9 @@
+import { GENRE_AXES, type AxisIdea } from './genres'
 import { newId } from './id'
 import { playOrder } from './level'
 import { addLink, connections, removeLink, type Connections } from './links'
 import { active, activePieces, updatePiece } from './pieces'
-import { amountSchema, setSchema, type Axis, type Item, type ItemSet, type Plan, type Unit } from './plan'
+import { amountSchema, setSchema, type Axis, type Genre, type Item, type ItemSet, type Plan, type Unit } from './plan'
 
 // 아이템과 적의 격자. 목록마다 기준 둘을 골라 가로와 세로로 놓는다. 기준이나 칸을 빼도 물건은 남고 「아직 자리 없음」에 모인다.
 
@@ -43,11 +44,11 @@ export const isIn = (item: Item, cell: Cell): boolean => Object.entries(cell).ev
 export const cellName = (set: ItemSet, cell: Cell): string => cellParts(set, cell).map(({ option }) => option).join(', ')
 
 /** 칸을 이루는 기준과 칸의 이름. 가로를 먼저 적는다. */
-export function cellParts(set: ItemSet, cell: Cell): { axis: string; option: string }[] {
+export function cellParts(set: ItemSet, cell: Cell): { id: string; axis: string; optionId: string; option: string }[] {
   const { x } = gridAxes(set)
   return set.axes.toSorted((a, b) => Number(b === x) - Number(a === x)).flatMap((axis) => axis.options
     .filter((option) => cell[axis.id] === option.id)
-    .map((option) => ({ axis: axis.name || '기준', option: option.name || '이름 없는 칸' })))
+    .map((option) => ({ id: axis.id, axis: axis.name || '기준', optionId: option.id, option: option.name || '이름 없는 칸' })))
 }
 
 /** 아직 있는 기준과 칸만 남긴다. */
@@ -112,12 +113,39 @@ export function setTested(plan: Plan, id: string, actionId: string | null): Plan
   return updatePiece(plan, 'foe', id, { tests: actionId, at })
 }
 
+/**
+ * 방향키로 옆 칸에 간다(dx, dy는 -1, 0, 1). 맨 아래 줄에서 더 내려가면 「아직 자리 없음」(null)이고, 거기서는 맨 아래 줄의 첫 칸으로 돌아온다.
+ * 더 갈 곳이 없으면 undefined.
+ */
+export function stepFrom({ rows }: Grid, id: string, dx: number, dy: number): Cell | null | undefined {
+  const row = rows.findIndex((cells) => cells.some((one) => one.items.some((item) => item.id === id)))
+  if (row < 0) return dy < 0 ? rows.at(-1)?.[0]?.cell : undefined
+  const column = rows[row].findIndex((one) => one.items.some((item) => item.id === id))
+  if (row + dy === rows.length) return null
+  return rows[row + dy]?.[column + dx]?.cell
+}
+
 // ── 기준과 칸 ──
+
+const newAxis = ([name, options]: AxisIdea): Axis => ({ id: newId('axis'), name, options: options.map((option) => ({ id: newId('option'), name: option })) })
+
+/** 그 장르의 새 목록이 처음에 갖는 기준. 장르를 안 정했으면 없다. */
+export function genreAxes(genre: Genre | null | undefined, role: ItemSet['role']): Pick<ItemSet, 'axes' | 'x' | 'y'> {
+  const axes = genre ? GENRE_AXES[genre][role].map(newAxis) : []
+  return { axes, x: axes[0]?.id ?? null, y: axes[1]?.id ?? null }
+}
+
+/** 장르를 바꿀 때: 아직 아무것도 안 적고 기준도 안 고친 목록이면 새 장르의 기준으로 바꾼다. */
+export function regenreAxes(set: ItemSet, from: Genre | null, to: Genre | null): ItemSet {
+  const namesOf = (axes: Axis[]): string => JSON.stringify(axes.map((axis): AxisIdea => [axis.name, axis.options.map((option) => option.name)]))
+  const isTouched = set.items.length > 0 || namesOf(set.axes) !== namesOf(genreAxes(from, set.role).axes)
+  return isTouched ? set : { ...set, ...genreAxes(to, set.role) }
+}
 
 /** 기준을 더해 격자에 놓는다. 빈 쪽이 없으면 가로에 놓는다. */
 export function addAxis(plan: Plan, setId: string, name: string, options: string[]): { plan: Plan; id: string } {
-  const id = newId('axis')
-  const axis: Axis = { id, name, options: options.map((option) => ({ id: newId('option'), name: option })) }
+  const axis = newAxis([name, options])
+  const { id } = axis
   const added = changeSet(plan, setId, (set) => {
     const { x, y } = gridAxes(set)
     if (x && !y) return { ...set, axes: [...set.axes, axis], x: x.id, y: id }
