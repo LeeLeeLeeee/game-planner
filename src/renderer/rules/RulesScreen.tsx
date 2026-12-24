@@ -4,7 +4,7 @@ import { quoted } from '../../shared/korean'
 import { addLink, removeLink } from '../../shared/links'
 import { active, findPiece, pieceName, type PieceRef } from '../../shared/pieces'
 import { SYSTEM_KINDS, type SystemKind } from '../../shared/plan'
-import { addFlow, flowTray, moveGain } from '../../shared/rules'
+import { addFlow, flowTray, moveOpening } from '../../shared/rules'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { Glyph } from '../art/Glyph'
@@ -39,7 +39,7 @@ export function RulesScreen() {
       add('system', undefined, { kind, x: at(pointer.current.x, field.left, field.width), y: at(pointer.current.y, field.top, field.height) })
       return
     }
-    if (group === 'column') return edit((before) => moveGain(before, id, to === 'none' ? null : to), '얻는 때 옮기기')
+    if (group === 'column') return edit((before) => moveOpening(before, id, to === 'none' ? null : to), '얻는 때 옮기기')
     if (group === 'flow-out') return edit((before) => addFlow(before, to, id), '나가는 것 잇기')
     if (group === 'flow-in') return edit((before) => addFlow(before, id, to), '들어오는 것 잇기')
     edit((before) => addLink(before, to, id), '규칙에 잇기')
