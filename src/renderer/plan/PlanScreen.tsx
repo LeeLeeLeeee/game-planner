@@ -10,8 +10,11 @@ import { SCREENS, type Screen } from '../../shared/screens'
 import { Asks } from '../ai/asks'
 import { AiContext, type AiContextValue } from '../ai/context'
 import { BoardScreen } from '../board/BoardScreen'
+import { GameContext } from '../game/context'
+import { useGameState } from '../game/useGameState'
 import { ItemsScreen } from '../items/ItemsScreen'
 import { LevelScreen } from '../level/LevelScreen'
+import { MakeScreen } from '../make/MakeScreen'
 import { StoryScreen } from '../story/StoryScreen'
 import { commitTyping } from '../ui/EditableText'
 import { Icon } from '../ui/Icon'
@@ -27,12 +30,12 @@ const TOLD_KEY = 'ai-told'
 /** 새 조각의 이름이 든 칸. */
 const NAME_FIELD: Partial<Record<PieceKind, string>> = { law: 'text', scene: 'title', loop: 'act', seed: 'text' }
 
-const VIEWS: Record<Screen, () => ReactNode> = { board: BoardScreen, world: WorldScreen, story: StoryScreen, items: ItemsScreen, level: LevelScreen }
+const VIEWS: Record<Screen, () => ReactNode> = { board: BoardScreen, world: WorldScreen, story: StoryScreen, items: ItemsScreen, level: LevelScreen, make: MakeScreen }
 
 /** 아이템과 적 화면은 기획의 목록 이름으로 부른다. */
 function screenLabel(plan: Plan, screen: Screen): string {
   if (screen === 'items') return plan.sets.map((set) => set.name).filter(Boolean).join(', ') || `${plan.words.item}, ${plan.words.foe}`
-  return { board: '기획 전체', world: '세계관', story: '이야기와 인물', level: '레벨과 난이도' }[screen]
+  return { board: '기획 전체', world: '세계관', story: '이야기와 인물', level: '레벨과 난이도', make: '만들기' }[screen]
 }
 
 export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: () => void }) {
@@ -73,6 +76,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const edit = useCallback((change: (before: Plan) => Plan, label: string, group?: string) => session.edit(change, label, group), [session])
   const focusOn = useCallback((key: string) => setFocus((before) => ({ key, token: before.token + 1 })), [])
   const say = useCallback((text: string) => setToast({ text }), [])
+  const game = useGameState(plan, say)
   const select = useCallback((id: string | null) => {
     setPicked(id)
     setLinking(false)
@@ -232,7 +236,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const colors = { '--g1': g1, '--g2': g2, '--p0': p0, '--p1': p1 } as CSSProperties
 
   return (
-    <PlanContext.Provider value={value}><AiContext.Provider value={ai}>
+    <PlanContext.Provider value={value}><GameContext.Provider value={game}><AiContext.Provider value={ai}>
       <div className="app" style={colors}>
         <TopBar view={view} onHome={() => void goHome()} onUndo={() => step('undo')} onRedo={() => step('redo')} />
         <SaveNotice session={session} view={view} />
@@ -247,7 +251,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
         </div>
         {toast && <div className="toast" role="status">{toast.text}</div>}
       </div>
-    </AiContext.Provider></PlanContext.Provider>
+    </AiContext.Provider></GameContext.Provider></PlanContext.Provider>
   )
 }
 

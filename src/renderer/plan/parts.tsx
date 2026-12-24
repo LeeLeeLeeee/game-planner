@@ -3,6 +3,8 @@ import { CONFIDENCE_LABELS } from '../../shared/genres'
 import type { PieceKind, PieceTypes } from '../../shared/pieces'
 import { CONFIDENCES, type Confidence, type Item, type Person } from '../../shared/plan'
 import { Glyph } from '../art/Glyph'
+import { useMade } from '../game/context'
+import { GameArt } from '../game/GameArt'
 import { EditableText } from '../ui/EditableText'
 import type { Screen } from '../../shared/screens'
 import { usePlan } from './context'
@@ -65,8 +67,17 @@ export function ConfButton({ kind, piece }: { kind: PieceKind; piece: { id: stri
   )
 }
 
-/** 아이템, 적, 인물의 작은 그림. */
-export function Mark({ piece, size }: { piece: Pick<Item | Person, 'icon' | 'color' | 'picture'>; size: number }) {
+interface MarkProps { piece: Pick<Item | Person, 'id' | 'icon' | 'color' | 'picture'>; size: number }
+
+/** 아이템, 적, 인물의 작은 그림. 게임이나 aixel에 진짜 그림이 있으면 그것을 보인다. */
+export function Mark({ piece, size }: MarkProps) {
+  const picture = useMade(piece.id)?.picture
+  const planned = <PlanMark piece={piece} size={size} />
+  return picture ? <GameArt picture={picture} height={size * 1.25} fallback={planned} /> : planned
+}
+
+/** 기획에 적힌 그림. */
+export function PlanMark({ piece, size }: MarkProps) {
   if (piece.picture) return <Picture path={piece.picture} height={size * 1.25} />
   return <Glyph name={piece.icon} color={piece.color || 'currentColor'} size={size} />
 }

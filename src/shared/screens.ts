@@ -1,7 +1,7 @@
 import type { PieceKind } from './pieces'
 
 /** 왼쪽 줄의 화면들. 기획 파일에는 적지 않는다. */
-export const SCREENS = ['board', 'world', 'story', 'items', 'level'] as const
+export const SCREENS = ['board', 'world', 'story', 'items', 'level', 'make'] as const
 export type Screen = (typeof SCREENS)[number]
 
 const HOMES: Partial<Record<PieceKind, Screen>> = {

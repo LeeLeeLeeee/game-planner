@@ -17,7 +17,7 @@ function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
   const kind = target.do === 'add' ? target.kind : target.do === 'fill' ? findPiece(plan, target.piece)?.kind : null
   if (screen === 'world') return kind === 'place' ? 'places' : kind === 'side' ? 'sides' : 'world'
   if (screen === 'story') return kind === 'person' ? 'people' : 'story'
-  if (screen !== 'board') return screen
+  if (screen !== 'board' && screen !== 'make') return screen
   if (kind === 'item' || kind === 'foe') return 'trays'
   return kind === 'unit' ? 'foot' : 'top'
 }

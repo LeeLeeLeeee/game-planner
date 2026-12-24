@@ -1,0 +1,175 @@
+import { useState } from 'react'
+import { VIEW_LABELS } from '../../shared/genres'
+import { newRoomsRequest } from '../../shared/handoff'
+import { quoted } from '../../shared/korean'
+import { activeUnits } from '../../shared/level'
+import { linkPiece, type GameView, type Made } from '../../shared/match'
+import { active, findPiece, pieceName, type PieceRef } from '../../shared/pieces'
+import type { Plan } from '../../shared/plan'
+import { useGame } from '../game/context'
+import { usePlan } from '../plan/context'
+import { Workspace } from '../plan/Workspace'
+import { Popover } from '../ui/Popover'
+import { useCarry } from '../ui/useCarry'
+import { Gaps } from './Gaps'
+import { GamePick } from './GamePick'
+import { Loose } from './Loose'
+import { MakeCard } from './MakeCard'
+import { MakeSide } from './MakeSide'
+import { StartGame } from './StartGame'
+import './make.css'
+
+/** 만들기: 기획한 것이 게임에 어디까지 있나. aixel과 Workbench에 넘기고, 기획과 게임이 다른 곳을 고른다. */
+export function MakeScreen() {
+  const { games, link, game, failed, view, reload, problem, setProblem } = useGame()
+  return (
+    <Workspace className="mk">
+      {problem && <div className="notice bad" role="alert" onClick={(event) => event.stopPropagation()}><span>{problem}</span><button className="cross" aria-label="닫기" onClick={() => setProblem(null)}>✕</button></div>}
+      {!link && games && <StartGame />}
+      {!link && !games && <p className="mk-wait">게임 목록을 읽는 중</p>}
+      {link && failed && (
+        <div className="mk-start" onClick={(event) => event.stopPropagation()}>
+          <h2>이은 게임을 읽지 못했습니다</h2>
+          <p className="bad-text">{failed}</p>
+          <p className="dim-text">{link.folder}</p>
+          <div className="mk-row"><button className="btn" onClick={reload}>다시 읽기</button><Popover className="mk-games" label="다른 게임 잇기">{(close) => <GamePick close={close} />}</Popover></div>
+        </div>
+      )}
+      {link && !failed && !view && <p className="mk-wait">게임을 읽는 중</p>}
+      {game && view && <Linked view={view} />}
+    </Workspace>
+  )
+}
+
+interface Group { key: string; name: string; refs: PieceRef[] }
+
+/** 시간이나 하루로 나눈 단위는 방이 아니므로, 방에 이은 적이 있을 때만 만들 것으로 센다. */
+function hasRooms(plan: Plan, view: GameView): boolean {
+  if (plan.level.shapes.some((shape) => shape !== 'time' && shape !== 'days')) return true
+  return activeUnits(plan).some((unit) => unit.room !== null || view.made.get(unit.id)?.room)
+}
+
+function groupsOf(plan: Plan): Group[] {
+  const refs = (list: { id: string }[]): PieceRef[] => list.flatMap(({ id }) => findPiece(plan, id) ?? [])
+  return [
+    { key: 'people', name: '인물', refs: refs(active(plan.story.people)) },
+    ...plan.sets.map((set) => ({ key: set.id, name: set.name || plan.words[set.role], refs: refs(active(set.items)) }))
+  ].filter((group) => group.refs.length)
+}
+
+const ORDER: Record<Made['state'], number> = { inGame: 0, making: 1, none: 2 }
+
+function Linked({ view }: { view: GameView }) {
+  const { plan, edit, say } = usePlan()
+  const { game, link, opening, openWorkbench, setProblem } = useGame()
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
+  const stateOf = (ref: PieceRef): Made['state'] => view.made.get(ref.piece.id)?.state ?? 'none'
+  const sorted = (refs: PieceRef[]): PieceRef[] => [...refs].sort((a, b) => ORDER[stateOf(a)] - ORDER[stateOf(b)])
+  const count = (refs: PieceRef[], state: Made['state']): number => refs.filter((ref) => stateOf(ref) === state).length
+
+  const carry = useCarry((id, spot) => {
+    const ref = findPiece(plan, spot.id)
+    if (!ref) return
+    edit((before) => linkPiece(before, spot.id, id), `「${pieceName(ref)}」 게임과 잇기`)
+    say(`${quoted(pieceName(ref), '을', '를')} 게임에 있는 것과 이었습니다`)
+  })
+  if (!game || !link) return null
+
+  const groups = groupsOf(plan)
+  const units: PieceRef[] = hasRooms(plan, view) ? activeUnits(plan).flatMap((unit) => findPiece(plan, unit.id) ?? []) : []
+  const all = [...groups.flatMap((group) => group.refs), ...units]
+  const free = units.filter((ref) => stateOf(ref) === 'none').map((ref) => ref.piece.id)
+  const picked = free.filter((id) => chosen.has(id))
+
+  const makeRooms = async (ids: string[]): Promise<void> => {
+    const built = newRoomsRequest(plan, game, view, ids)
+    if (!built.ok) {
+      setProblem(built.reason)
+      return
+    }
+    if (await openWorkbench(built.request)) setChosen(new Set())
+  }
+  const toggle = (id: string): void => setChosen((before) => {
+    const next = new Set(before)
+    if (!next.delete(id)) next.add(id)
+    return next
+  })
+
+  return (
+    <>
+      <header className="mk-head" onClick={(event) => event.stopPropagation()}>
+        <h2 title={game.folder}>{game.name}</h2>
+        <span className="spec">{game.screen.width}×{game.screen.height}, {VIEW_LABELS[game.view.value]}</span>
+        <span className="mk-counts">
+          <span><i className="made-dot inGame" />게임에 있음 <b>{count(all, 'inGame')}</b></span>
+          <span><i className="made-dot making" />만드는 중 <b>{count(all, 'making')}</b></span>
+          <span><i className="made-dot none" />아직 <b>{count(all, 'none')}</b></span>
+        </span>
+        <button className="btn sm" disabled={opening !== null} onClick={() => void openWorkbench({ screen: 'game', folder: game.folder })}>{opening === 'workbench' ? 'Workbench 여는 중' : 'Workbench에서 열기'}</button>
+        <Popover className="mk-games" buttonClass="btn sm" label="다른 게임 잇기">{(close) => <GamePick close={close} />}</Popover>
+      </header>
+      <Troubles />
+      <div className="mk-body">
+        <div className="mk-main">
+          <div className="mk-scroll">
+            {!all.length && <p className="mk-wait">기획에 인물, {plan.words.foe}, {plan.words.item}, {plan.words.unit}을 적으면 여기에 만들 것으로 나옵니다.</p>}
+            {groups.map((group) => (
+              <section key={group.key} className="mk-group" aria-label={group.name}>
+                <header><h3>{group.name}</h3><span>{count(group.refs, 'inGame')} / {group.refs.length}</span></header>
+                <div className="mk-cards">
+                  {sorted(group.refs).map((ref) => <MakeCard key={ref.piece.id} item={ref} made={view.made.get(ref.piece.id)} over={carry.isOver('asset', ref.piece.id)} />)}
+                </div>
+              </section>
+            ))}
+            {units.length > 0 && (
+              <section className="mk-group" aria-label={plan.words.unit}>
+                <header>
+                  <h3>{plan.words.unit}</h3><span>{count(units, 'inGame')} / {units.length}</span>
+                  {free.length > 0 && (
+                    <div className="mk-row" onClick={(event) => event.stopPropagation()}>
+                      <button className="text-button" onClick={() => setChosen(picked.length === free.length ? new Set() : new Set(free))}>{picked.length === free.length ? '고른 것 풀기' : '아직 없는 것 모두 고르기'}</button>
+                      <button className="btn sm pri" disabled={!picked.length || opening !== null} onClick={() => void makeRooms(picked)}>{picked.length ? `빈 방 ${picked.length}개 만들기` : '빈 방 만들기'}</button>
+                    </div>
+                  )}
+                </header>
+                <div className="mk-cards wide">
+                  {sorted(units).map((ref) => <MakeCard key={ref.piece.id} item={ref} made={view.made.get(ref.piece.id)} over={carry.isOver('room', ref.piece.id)} check={stateOf(ref) === 'none' ? { on: chosen.has(ref.piece.id), toggle: () => toggle(ref.piece.id) } : undefined} />)}
+                </div>
+              </section>
+            )}
+          </div>
+          <Loose loose={view.loose} carry={carry} />
+        </div>
+        <aside className="side mk-side" onClick={(event) => event.stopPropagation()}>
+          <MakeSide view={view} onMakeRoom={(id) => void makeRooms([id])} />
+          <Gaps view={view} />
+        </aside>
+      </div>
+      {carry.ghost}
+    </>
+  )
+}
+
+/** 이은 게임에서 못 읽은 것과, aixel에 넘기려면 먼저 할 일. */
+function Troubles() {
+  const { edit } = usePlan()
+  const { game, link, setProblem } = useGame()
+  if (!game || !link) return null
+  const pick = async (): Promise<void> => {
+    const answer = await window.planner.pickLibrary()
+    if (!answer) return
+    if (!answer.ok) {
+      setProblem(answer.reason)
+      return
+    }
+    edit((before) => ({ ...before, game: { ...before.game, ...link, library: answer.picked } }), 'aixel 라이브러리 고르기')
+  }
+  return (
+    <>
+      {game.problems.map((text) => <p key={text} className="mk-trouble bad-text">{text}</p>)}
+      {!game.library && <div className="mk-trouble" onClick={(event) => event.stopPropagation()}>aixel 라이브러리를 고르면 여기서 aixel로 넘길 수 있습니다. <button className="btn sm" onClick={() => void pick()}>라이브러리 고르기</button></div>}
+      {game.library && !game.isInLibrary && <p className="mk-trouble">aixel 라이브러리가 아직 이 게임을 모릅니다. Workbench에서 이 게임에 라이브러리를 이으면, 새 에셋에 게임의 색과 크기가 저절로 들어갑니다.</p>}
+    </>
+  )
+}
+

@@ -2,6 +2,7 @@ import { movePiece } from '../../shared/edit'
 import { playOrder } from '../../shared/level'
 import { activePieces, pieceName, type PieceRef } from '../../shared/pieces'
 import { Glyph } from '../art/Glyph'
+import { MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
 import { Mark, PieceBox, PieceText } from '../plan/parts'
 import { useReorder } from '../ui/useReorder'
@@ -33,7 +34,7 @@ export function StagesShape() {
         const { className, ...drag } = reorder(unit.id)
         return (
           <PieceBox key={unit.id} id={unit.id} className={`stage t${unit.tension} ${className}`} {...drag}>
-            <em>{index + 1}{unit.boss && <small>큰 고비</small>}</em>
+            <em>{index + 1}{unit.boss && <small>큰 고비</small>}<MadeTag id={unit.id} /></em>
             <b><PieceText kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} /></b>
             <p><PieceText kind="unit" piece={unit} field="line" placeholder="여기서 무슨 일이" /></p>
             <div className="stage-new">

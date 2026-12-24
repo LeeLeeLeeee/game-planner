@@ -7,6 +7,7 @@ import type { Scene, Shape, Unit } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
 import { Glyph } from '../art/Glyph'
 import { Mark, PieceText } from '../plan/parts'
+import { MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
 import { beginDrag } from '../ui/drag'
 import { columnsOf, hardRuns, tensionAt, tensionY, tickStep, type CurveBox } from './layout'
@@ -133,7 +134,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
               <span className="marks">
                 {foes.slice(0, Math.max(1, Math.floor((wide - 4) / 24))).map((foe) => <i key={foe.id} className={`${near(foe.id)} ${fresh.has(foe.id) ? 'new' : ''}`} title={fresh.has(foe.id) ? `${foe.name}, 처음 나옴` : foe.name}><Mark piece={foe} size={19} /></i>)}
               </span>
-              <PieceText className={`unit-name ${wide < 74 ? 'tiny' : ''}`} kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} />
+              <MadeTag dot id={unit.id} /><PieceText className={`unit-name ${wide < 74 ? 'tiny' : ''}`} kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} />
             </div>
             {gains.length > 0 && drag?.id !== unit.id && (
               <span className={`gain ${near(unit.id)}`} style={{ left: middle(index), top: y - (y - 26 < box.top - 14 ? -12 : 28) }} title={`여기서 얻음: ${gains.map(pieceName).join(', ')}`}>

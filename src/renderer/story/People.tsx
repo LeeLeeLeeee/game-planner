@@ -5,6 +5,7 @@ import { active, updatePiece } from '../../shared/pieces'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { Detail } from '../detail/Detail'
+import { MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
 import { Mark, PieceText } from '../plan/parts'
 import { EditableText } from '../ui/EditableText'
@@ -92,7 +93,7 @@ function PeopleMap() {
               return person && (
                 <div className="person-card">
                   <Mark piece={{ ...person, icon: person.icon || 'person' }} size={34} />
-                  <div><b><PieceText kind="person" piece={person} field="name" placeholder="이름" /></b><p><PieceText kind="person" piece={person} field="want" placeholder="무엇을 원하나" /></p></div>
+                  <div><b><PieceText kind="person" piece={person} field="name" placeholder="이름" /> <MadeTag id={person.id} /></b><p><PieceText kind="person" piece={person} field="want" placeholder="무엇을 원하나" /></p></div>
                 </div>
               )
             }}
