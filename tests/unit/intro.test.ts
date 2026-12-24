@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { joinCell, loopLinks, loopTray, placeOnStops, SESSION_STOPS, stopAt, swapCells, TOTAL_STOPS } from '../../src/shared/intro'
+import { nextStep } from '../../src/shared/checks'
+import { takeOut } from '../../src/shared/edit'
 import { connections } from '../../src/shared/links'
 import { example } from './examples'
 
@@ -28,6 +30,16 @@ describe('재미의 고리', () => {
     expect(swapped.intro.loops[0].act).toBe(plan.intro.loops[1].change)
     expect(loopLinks(swapped, connections(swapped), 'lp1').change.map((ref) => ref.piece.id)).toEqual(['u1'])
     expect(swapCells(swapped, a, b)).toEqual(plan)
+  })
+
+  it('뺀 고리의 빈칸은 다음에 정할 것으로 권하지 않는다', () => {
+    const plan = example('hunt')
+    const blank = { ...plan, intro: { ...plan.intro, loops: plan.intro.loops.map((loop, i) => (i === 0 ? { ...loop, gain: '' } : loop)) } }
+    const today = new Date('2026-12-24')
+    expect(nextStep(blank, today)?.piece).toBe('lp0')
+    expect(nextStep(takeOut(blank, 'lp0'), today)?.piece).not.toBe('lp0')
+    const allOut = blank.intro.loops.reduce((now, loop) => takeOut(now, loop.id), blank)
+    expect(nextStep(allOut, today)?.field ?? null).toBeNull()
   })
 
   it('고리에 이은 것은 이을 것의 목록에서 물러난다', () => {

@@ -33,6 +33,9 @@
 .whys { display: flex; flex-direction: column; gap: 6px; align-self: center; }
 .why { padding: 5px 9px 7px 12px; border-left: 3px solid var(--ring); border-radius: 0 5px 5px 0; }
 .why-top { display: flex; align-items: center; justify-content: space-between; color: var(--ring); }
+.why-top .text-button { margin-left: auto; margin-right: 10px; min-height: 0; opacity: 0; }
+.why:hover .text-button, .why.sel .text-button, .why-top .text-button:focus-visible { opacity: 1; }
+.no-loop { display: flex; align-items: center; justify-content: space-between; padding: 0 9px 0 12px; border-left: 3px dotted var(--slate); color: var(--fog); font-size: 12px; }
 .why p { line-height: 1.45; }
 .why .why-links { color: var(--fog); font-size: 11.5px; }
 .why-links button { margin-left: 6px; text-decoration: underline; text-decoration-color: var(--slate); text-underline-offset: 3px; }

@@ -83,6 +83,23 @@ test('빈 기획에서는 다음에 적을 칸 하나만 빛나고, 이 화면�
   rmSync(root, { recursive: true, force: true })
 })
 
+test('이 게임에 없는 고리는 빼 두고, 되살리면 적은 것과 이은 것이 돌아온다', async () => {
+  const root = makeRoot()
+  const { app, page } = await openIntro(root, '장마 세탁소')
+  const why = page.locator('.why', { hasText: '한 철' })
+  await why.hover()
+  await why.getByRole('button', { name: '이 게임엔 없음' }).click()
+  await expect(page.locator('.fun .ring')).toHaveCount(2)
+  await expect(page.locator('.no-loop')).toContainText('한 철')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/intro-no-loop.png`, scale: 'css' })
+  await page.locator('.no-loop').getByRole('button', { name: '되살리기' }).click()
+  await expect(page.locator('.fun .ring')).toHaveCount(3)
+  await expect(page.locator('.fun')).toContainText('장부를 덮는다')
+  await expect(why.locator('.why-links')).toBeVisible()
+  await app.close()
+  rmSync(root, { recursive: true, force: true })
+})
+
 test('네 장르의 보기에서 화면이 옆으로 넘치지 않는다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)

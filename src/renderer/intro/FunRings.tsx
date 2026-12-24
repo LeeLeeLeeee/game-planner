@@ -1,3 +1,4 @@
+import { putBack, takeOut } from '../../shared/edit'
 import { loopLinks, type LoopCell } from '../../shared/intro'
 import { removeLink } from '../../shared/links'
 import { active, pieceName, type PieceRef } from '../../shared/pieces'
@@ -91,19 +92,23 @@ function CellLinks({ loop, refs }: { loop: string; refs: PieceRef[] }) {
 
 /** 고리마다 해 봤는지와 또 하고 싶은 까닭. 그 아래에 아직 모르는 것을 해 보는 길. */
 function Whys({ loops }: { loops: Loop[] }) {
-  const { plan, connections, press } = usePlan()
+  const { plan, connections, press, edit, select } = usePlan()
+  const missing = plan.intro.loops.filter((loop) => loop.out)
   return (
     <div className="whys">
       {loops.map((loop, i) => {
         const { whole } = loopLinks(plan, connections, loop.id)
         return (
           <PieceBox key={loop.id} id={loop.id} className={`why r${i}`}>
-            <div className="why-top"><b><PieceText kind="loop" piece={loop} field="tag" placeholder="얼마마다" /></b><ConfButton kind="loop" piece={loop} /></div>
+            <div className="why-top"><b><PieceText kind="loop" piece={loop} field="tag" placeholder="얼마마다" /></b><button className="text-button" onClick={(event) => { event.stopPropagation(); select(null); edit((before) => takeOut(before, loop.id), `「${loop.tag}」 고리 빼기`) }}>이 게임엔 없음</button><ConfButton kind="loop" piece={loop} /></div>
             <p><PieceText kind="loop" piece={loop} field="why" placeholder="왜 또 하고 싶나" /></p>
             {whole.length > 0 && <p className="why-links">이어진 것 {whole.map((ref) => <button key={ref.piece.id} onClick={(event) => { event.stopPropagation(); press(ref.piece.id) }}>{pieceName(ref)}</button>)}</p>}
           </PieceBox>
         )
       })}
+      {missing.map((loop) => (
+        <p key={loop.id} className="no-loop"><span>「{loop.tag || '이름 없음'}」 고리는 이 게임에 없음</span><button className="text-button" onClick={(event) => { event.stopPropagation(); edit((before) => putBack(before, loop.id), `「${loop.tag}」 고리 되살리기`) }}>되살리기</button></p>
+      ))}
       <Trial />
     </div>
   )
