@@ -4,7 +4,8 @@ import { activeDoors, activeUnits, levelMinutes, playOrder, reachable, saidMinut
 import { connections, type Connections } from './links'
 import { aboutWhen, endDate } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
-import type { Plan, Review, Unit } from './plan'
+import type { Plan, Unit } from './plan'
+import { homeOf, type Screen } from './screens'
 
 // 다시 볼 것: 지금 기획에서 서로 어긋난 곳. 막지 않고 알리기만 한다.
 
@@ -16,7 +17,7 @@ export interface Finding {
   why: string
   /** 「다음에 정할 것」으로 권할 때의 말. */
   fix: string
-  screen: Review['screen']
+  screen: Screen
   /** 고칠 조각. */
   piece: string | null
   /** 사람이 가서 보면 지울 것(plan.reviews의 id). 계산으로 나온 것은 null. */
@@ -26,6 +27,7 @@ export interface Finding {
 type Found = Pick<Finding, 'id' | 'what' | 'why' | 'fix'> & Partial<Finding>
 const onLevel = (found: Found): Finding => ({ severe: false, piece: null, review: null, screen: 'level', ...found })
 const onBoard = (found: Found): Finding => ({ severe: false, piece: null, review: null, screen: 'board', ...found })
+const onHome = (kind: PieceRef['kind'], found: Found): Finding => ({ ...onBoard(found), screen: homeOf(kind) })
 
 interface Facts {
   plan: Plan
@@ -41,8 +43,11 @@ export function findings(plan: Plan, today: Date): Finding[] {
     ...stuckRooms(facts), ...timeGap(facts), ...untaught(facts), ...noRest(facts), ...storyGaps(facts),
     ...unusedPieces(facts), ...clashes(facts), ...tooLate(plan, today)
   ]
-  const reviews = plan.reviews.map(({ id, what, why, screen, piece }) =>
-    ({ id, severe: false, what, why, fix: what, screen, piece: piece && facts.pieces.has(piece) ? piece : null, review: id }))
+  const reviews = plan.reviews.map(({ id, what, why, screen, piece }): Finding => {
+    const ref = piece ? facts.pieces.get(piece) : undefined
+    // 파일에는 판과 레벨만 적혀 있다. 판이라고 적힌 것은 그 조각을 고치는 화면으로 보낸다.
+    return { id, severe: false, what, why, fix: what, screen: ref && screen === 'board' ? homeOf(ref.kind) : screen, piece: ref ? ref.piece.id : null, review: id }
+  })
   return [...found.filter((one) => one.severe), ...found.filter((one) => !one.severe), ...reviews]
 }
 
@@ -122,7 +127,7 @@ function storyGaps({ plan, pieces, order }: Facts): Finding[] {
     const isTakenOut = isHomeless && plan.level.units.some((unit) => unit.id === scene.unit)
     const isBig = scene.kind === 'peak' || scene.kind === 'ending'
     if (!isTakenOut && !(isHomeless && isBig)) continue
-    found.push(onBoard({
+    found.push(onHome('scene', {
       id: `homeless:${scene.id}`, piece: scene.id, fix: `${quoted(scene.title, '이', '가')} 일어날 곳 정하기`, what: `${quoted(scene.title, '이', '가')} 레벨 어디에도 없음`,
       why: isTakenOut ? `일어나던 ${josa(word, '이', '가')} 서랍에 들어감` : `${josa(SCENE_KIND_LABELS[scene.kind], '이', '가')} 일어날 ${josa(word, '을', '를')} 아직 안 정함`
     }))
@@ -134,7 +139,7 @@ function storyGaps({ plan, pieces, order }: Facts): Finding[] {
   placed.slice(1).forEach(({ scene, index }, i) => {
     const before = placed[i]
     if (before.index <= index) return
-    found.push(onBoard({
+    found.push(onHome('scene', {
       id: `order:${before.scene.id}`, piece: scene.id, fix: '이야기 차례 맞추기',
       what: `${quoted(scene.title, '이', '가')} 「${before.scene.title}」보다 먼저 나옴`,
       why: `이야기에서는 뒤인데, 레벨에서는 ${josa(order[index].name || word, '을', '를')} 먼저 지남`
@@ -145,7 +150,7 @@ function storyGaps({ plan, pieces, order }: Facts): Finding[] {
       const planted = scenes.findIndex((other) => other.plants.includes(seed))
       const text = pieces.get(seed)
       if (planted <= i || !text) continue
-      found.push(onBoard({
+      found.push(onHome('scene', {
         id: `late:${scene.id}:${seed}`, piece: scenes[planted].id, fix: '심는 장면 앞당기기', what: `${quoted(scenes[planted].title, '이', '가')} 너무 늦음`,
         why: `「${scene.title}」보다 앞에 있어야 ${quoted(pieceName(text), '을', '를')} 알고 봄`
       }))
@@ -159,18 +164,18 @@ function unusedPieces({ plan, pieces, links, order }: Facts): Finding[] {
   const touches = (id: string, except: PieceRef['kind'][]): boolean =>
     [...(links.get(id)?.keys() ?? [])].some((other) => !except.includes(pieces.get(other)?.kind ?? except[0]))
   const { unit: word } = plan.words
-  const laws = active(plan.world.laws).filter((law) => law.text && !touches(law.id, ['law', 'past'])).map((law) => onBoard({
+  const laws = active(plan.world.laws).filter((law) => law.text && !touches(law.id, ['law', 'past'])).map((law) => onHome('law', {
     id: `unused:${law.id}`, piece: law.id, fix: '세계의 규칙 하나를 놀이에 잇기',
     what: `규칙 ${quoted(law.text, '이', '가')} 놀이 어디에도 없음`, why: '이 규칙 때문에 달라지는 것을 하나 잇거나, 규칙을 뺌'
   }))
   const people = plan.folded.includes('people') ? [] : active(plan.story.people)
-  const idle = people.filter((person) => person.name && !touches(person.id, ['person'])).map((person) => onBoard({
+  const idle = people.filter((person) => person.name && !touches(person.id, ['person'])).map((person) => onHome('person', {
     id: `unused:${person.id}`, piece: person.id, fix: `${quoted(person.name, '이', '가')} 할 일 정하기`,
     what: `${quoted(person.name, '이', '가')} 하는 일이 없음`, why: '이야기, 규칙, 레벨 어디와도 이어지지 않음'
   }))
   if (order.length < 3) return [...laws, ...idle]
   const met = new Set(activeUnits(plan).flatMap((unit) => unit.foes))
-  const foes = itemsOf(plan, 'foe').filter((foe) => foe.name && !met.has(foe.id)).map((foe) => onLevel({
+  const foes = itemsOf(plan, 'foe').filter((foe) => foe.name && !met.has(foe.id)).map((foe) => onHome('foe', {
     id: `unused:${foe.id}`, piece: foe.id, fix: `${quoted(foe.name, '이', '가')} 나올 곳 정하기`,
     what: `${quoted(foe.name, '이', '가')} 나오는 ${josa(word, '이', '가')} 없음`, why: '만들어도 만날 일이 없음'
   }))
@@ -178,7 +183,7 @@ function unusedPieces({ plan, pieces, links, order }: Facts): Finding[] {
     const idleItems = active(set.items).filter((item) => item.name && !links.get(item.id)?.size)
     if (!idleItems.length) return []
     const names = idleItems.slice(0, 3).map((item) => item.name).join(', ')
-    return [onBoard({
+    return [onHome('item', {
       id: `unused:${set.id}`, piece: idleItems[0].id, fix: `「${idleItems[0].name}」 쓸 곳 정하기`,
       what: `아무 데도 안 이어진 ${josa(set.name, '이', '가')} ${idleItems.length}개 있음`, why: idleItems.length > 3 ? `${names} 등` : names
     })]
@@ -208,7 +213,7 @@ function tooLate(plan: Plan, today: Date): Finding[] {
 export interface NextStep {
   title: string
   why: string
-  screen: Review['screen']
+  screen: Screen
   piece: string | null
   /** 고칠 칸. 소개의 칸(who, does, but, pillar, totalMinutes)이나 `piece`가 가리키는 고리의 칸(act, gain, change). */
   field: 'who' | 'does' | 'but' | 'pillar' | 'totalMinutes' | 'act' | 'gain' | 'change' | null
@@ -231,6 +236,6 @@ export function nextStep(plan: Plan, today: Date): NextStep | null {
   const guess = allPieces(plan).find((ref) => !ref.piece.out && ref.piece.conf === 'guess' && ref.kind !== 'seed' && pieceName(ref) !== '이름 없음')
   if (!guess) return null
   return step(`${quoted(pieceName(guess), '을', '를')} 해 보기`, '아직 짐작입니다. 작게 해 보고 확신을 올리세요', {
-    piece: guess.piece.id, screen: guess.kind === 'unit' ? 'level' : 'board'
+    piece: guess.piece.id, screen: homeOf(guess.kind)
   })
 }

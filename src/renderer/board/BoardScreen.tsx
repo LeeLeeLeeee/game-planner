@@ -1,19 +1,21 @@
 import { useContext, useState, type MouseEvent, type ReactNode } from 'react'
-import { CONFIDENCE_LABELS, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, VIEW_LABELS } from '../../shared/genres'
+import { SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, VIEW_LABELS } from '../../shared/genres'
 import { movePiece } from '../../shared/edit'
 import type { AddableKind, IdeaTarget } from '../../shared/ideas'
 import { josa, minutesText } from '../../shared/korean'
 import { activeUnits, levelMinutes } from '../../shared/level'
-import { active, activePieces, findPiece, pieceName, type PieceKind, type PieceTypes } from '../../shared/pieces'
-import { CONFIDENCES, VIEWS, type Area, type ItemSet, type SystemKind } from '../../shared/plan'
+import { active, activePieces, type PieceKind, type PieceTypes } from '../../shared/pieces'
+import { VIEWS, type ItemSet, type SystemKind } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { Glyph, PlaceArt } from '../art/Glyph'
 import { hasScene, SceneArt } from '../art/SceneArt'
 import { BesideDetail } from '../detail/BesideDetail'
-import { ConfButton, ConfDot, Mark, PieceBox, PieceText } from '../plan/parts'
+import { Lead } from '../plan/Lead'
+import { ConfDot, FoldButton, Mark, PieceBox, PieceText, Plus, ZoneLink } from '../plan/parts'
 import { kindLabel } from '../plan/kinds'
 import { usePlan } from '../plan/context'
+import { useFold } from '../plan/useFold'
 import { ScoreCurve } from '../score/ScoreCurve'
 import { EditableText } from '../ui/EditableText'
 import { useReorder } from '../ui/useReorder'
@@ -25,7 +27,7 @@ const SYSTEM_GLYPHS: Record<SystemKind, string> = { fight: 'fight', resource: 'c
 
 /** 기획 전체: 가운데에 재미의 고리, 둘레에 정한 내용, 아래에 게임이 흘러가는 곡선. */
 export function BoardScreen() {
-  const { plan, selected, linking, select, go, addUnit, shape } = usePlan()
+  const { plan, selected, linking, select, addUnit, shape } = usePlan()
   const units = activeUnits(plan)
   const { shapes } = plan.level
   return (
@@ -50,7 +52,7 @@ export function BoardScreen() {
         <div className="board-foot">
           <section className="flow-band">
             <header className="zone-head">
-              <button className="zone-link" onClick={() => go('level', selected)}>레벨과 난이도 ›</button>
+              <ZoneLink to="level">레벨과 난이도</ZoneLink>
               <span className="spec">{shapes.map((one) => SHAPE_INFO[one].label).join(' + ')}{units.length > 0 && `, ${plan.words.unit} ${units.length}개, ${minutesText(levelMinutes(plan))}`}</span>
               {units.length > 0 && <><Plus label={plan.words.unit} onClick={() => addUnit(null)} /><AiButton target={{ do: 'add', kind: 'unit', after: null, shape: shapes[0] ?? shape }} name={plan.words.unit} /></>}
             </header>
@@ -64,49 +66,6 @@ export function BoardScreen() {
     </main>
   )
 }
-
-/** 맨 위 띠: 고른 것이 없으면 다음에 정할 것, 있으면 고른 것과 이어진 것. */
-function Lead() {
-  const { plan, next, selected, linking, setLinking, connections, press, select, remove, go } = usePlan()
-  const ref = selected ? findPiece(plan, selected) : null
-  if (!ref) {
-    return (
-      <div className="lead">
-        {next && (
-          <>
-            <small>다음에 정할 것</small>
-            <button className="next" onClick={(event) => { event.stopPropagation(); go(next.screen, next.piece, next.field) }}>{next.title}</button>
-          </>
-        )}
-        <p>{next?.why}</p>
-        <span className="conf-legend">{CONFIDENCES.map((conf) => <span key={conf}><ConfDot conf={conf} />{CONFIDENCE_LABELS[conf]}</span>)}</span>
-      </div>
-    )
-  }
-  const joined = [...(connections.get(ref.piece.id)?.keys() ?? [])].flatMap((id) => findPiece(plan, id) ?? [])
-  return (
-    <div className="lead on" onClick={(event) => event.stopPropagation()}>
-      <small>{ref.set?.name || kindLabel(plan, ref.kind)}</small>
-      <b className="lead-name">{pieceName(ref)}</b>
-      <ConfButton kind={ref.kind} piece={ref.piece} />
-      <div className="lead-links">
-        {linking && <p>이을 것을 누르세요. 직접 이은 것을 다시 누르면 끊깁니다.</p>}
-        {!linking && !joined.length && <span className="bad-text">아무것과도 안 이어짐</span>}
-        {!linking && joined.length > 0 && <span>이어진 것 {joined.length}</span>}
-        {!linking && joined.slice(0, 5).map((other) => <button key={other.piece.id} onClick={() => press(other.piece.id)}>{pieceName(other)}</button>)}
-        {!linking && joined.length > 5 && <em>+{joined.length - 5}</em>}
-      </div>
-      {!linking && <AiButton target={{ do: 'fill', piece: ref.piece.id }} name={pieceName(ref)} label="AI 후보" className="btn sm ai" />}
-      <button className={`btn sm ${linking ? 'on' : ''}`} aria-pressed={linking} onClick={() => setLinking(!linking)}>{linking ? '다 이음' : '잇기'}</button>
-      {ref.kind !== 'loop' && <button className="text-button" onClick={() => remove(ref.piece.id)}>빼기</button>}
-      <button className="text-button" onClick={() => select(null)}>닫기</button>
-    </div>
-  )
-}
-
-const Plus = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <button className="plus" aria-label={`${label} 더하기`} title={`${label} 더하기`} onClick={(event) => { event.stopPropagation(); onClick() }}>+</button>
-)
 
 interface PieceListProps<K extends PieceKind> {
   kind: K
@@ -157,18 +116,6 @@ function Empty({ kind, why, action, onClick }: { kind: Exclude<AddableKind, 'ite
   )
 }
 
-/** 장르에 없는 영역을 접고 편다. */
-function useFold(area: Area): [boolean, () => void] {
-  const { plan, edit } = usePlan()
-  const folded = plan.folded.includes(area)
-  const toggle = (): void => edit((before) => ({ ...before, folded: folded ? before.folded.filter((one) => one !== area) : [...before.folded, area] }), folded ? '영역 펴기' : '영역 접기')
-  return [folded, toggle]
-}
-
-const FoldButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <button className="text-button" onClick={(event) => { event.stopPropagation(); onClick() }}>{label}</button>
-)
-
 function WorldZone() {
   const { plan, add } = usePlan()
   const laws = active(plan.world.laws)
@@ -177,7 +124,7 @@ function WorldZone() {
   const past = active(plan.world.past)
   return (
     <section className="zone">
-      <header className="zone-head"><h2>세계관</h2>{laws.length > 0 && <AiButton target={{ do: 'add', kind: 'law' }} name="세계의 규칙" />}<Plus label="세계의 규칙" onClick={() => add('law')} /></header>
+      <header className="zone-head"><ZoneLink to="world">세계관</ZoneLink>{laws.length > 0 && <AiButton target={{ do: 'add', kind: 'law' }} name="세계의 규칙" />}<Plus label="세계의 규칙" onClick={() => add('law')} /></header>
       {!laws.length && <Empty kind="law" why="규칙 하나만 있어도 적과 레벨이 거기서 나옵니다" action="세계의 규칙 적기" onClick={() => add('law')} />}
       <PieceList kind="law" pieces={laws} limits={[4, 3, 3, 2, 2]} boxClass="law">
         {(law) => <><ConfDot conf={law.conf} /><PieceText kind="law" piece={law} field="text" placeholder="이 세계에서는" /></>}
@@ -234,10 +181,10 @@ function PeopleZone() {
   const { plan, add } = usePlan()
   const [folded, toggle] = useFold('people')
   const people = active(plan.story.people)
-  if (folded) return <section className="zone"><header className="zone-head"><h2>인물</h2><FoldButton label="펴기" onClick={toggle} /></header></section>
+  if (folded) return <section className="zone"><header className="zone-head"><ZoneLink to="story">인물</ZoneLink><FoldButton label="펴기" onClick={toggle} /></header></section>
   return (
     <section className="zone">
-      <header className="zone-head"><h2>인물</h2>{!people.length && <FoldButton label="접기" onClick={toggle} />}{people.length > 0 && <AiButton target={{ do: 'add', kind: 'person' }} name="인물" />}<Plus label="인물" onClick={() => add('person')} /></header>
+      <header className="zone-head"><ZoneLink to="story">인물</ZoneLink>{!people.length && <FoldButton label="접기" onClick={toggle} />}{people.length > 0 && <AiButton target={{ do: 'add', kind: 'person' }} name="인물" />}<Plus label="인물" onClick={() => add('person')} /></header>
       {!people.length && <Empty kind="person" why="인물이 없는 게임도 됩니다" action="인물 하나 적기" onClick={() => add('person')} />}
       <PieceList kind="person" pieces={people} limits={[4, 4, 3, 2, 1]} boxClass="person">
         {(person) => (
@@ -258,14 +205,14 @@ function StoryZone() {
   if (folded) {
     return (
       <section className="zone">
-        <header className="zone-head"><h2>배경 한 줄</h2><FoldButton label="이야기 펴기" onClick={toggle} /></header>
+        <header className="zone-head"><ZoneLink to="story">배경 한 줄</ZoneLink><FoldButton label="이야기 펴기" onClick={toggle} /></header>
         <p className="backdrop"><EditableText value={plan.story.backdrop} placeholder="이야기 대신 배경 한 줄" onCommit={(backdrop) => edit((before) => ({ ...before, story: { ...before.story, backdrop } }), '배경 한 줄')} /></p>
       </section>
     )
   }
   return (
     <section className="zone">
-      <header className="zone-head"><h2>이야기</h2><FoldButton label="접기" onClick={toggle} /><AiButton target={{ do: 'add', kind: 'scene' }} name="이야기" /><Plus label="이야기" onClick={() => add('scene')} /></header>
+      <header className="zone-head"><ZoneLink to="story">이야기</ZoneLink><FoldButton label="접기" onClick={toggle} /><AiButton target={{ do: 'add', kind: 'scene' }} name="이야기" /><Plus label="이야기" onClick={() => add('scene')} /></header>
       {!scenes.length && <p className="dim-text">결말이나 가장 큰 순간부터 적어도 됩니다.</p>}
       <PieceList kind="scene" pieces={scenes} limits={[6, 4, 2, 2, 1]} className="tags" boxClass="tag scene-tag">
         {(scene) => <>{(scene.kind === 'peak' || scene.kind === 'ending') && <small>{SCENE_KIND_LABELS[scene.kind]}</small>}<PieceText kind="scene" piece={scene} field="title" placeholder="무슨 일이 일어나나" /></>}
@@ -333,13 +280,13 @@ function Trays() {
 }
 
 function Tray({ itemSet }: { itemSet: ItemSet }) {
-  const { edit, add } = usePlan()
+  const { edit, add, go, setOpenSet } = usePlan()
   const items = active(itemSet.items)
   const reorder = useReorder(itemSet.id, items.map((item) => item.id), (id, before) => edit((plan) => movePiece(plan, id, before), '차례 바꾸기'))
   const rename = (name: string): void => edit((plan) => ({ ...plan, sets: plan.sets.map((set) => (set.id === itemSet.id ? { ...set, name } : set)) }), `목록 이름을 ${josa(name || '빈 글', '으로', '로')} 바꾸기`)
   return (
     <section className="tray">
-      <div className="tray-name"><EditableText value={itemSet.name} placeholder="목록 이름" onCommit={rename} /><b>{items.length}</b></div>
+      <div className="tray-name"><EditableText value={itemSet.name} placeholder="목록 이름" onCommit={rename} /><button title={`${itemSet.name} 자세히 짜기`} aria-label={`${itemSet.name} 자세히 짜기`} onClick={(event) => { event.stopPropagation(); setOpenSet(itemSet.id); go('items') }}>{items.length} ›</button></div>
       {items.length > 0 && <div className="tray-items">
         {items.map((item) => {
           const { className, ...drag } = reorder(item.id)
