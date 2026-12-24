@@ -1,0 +1,129 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { rmSync } from 'node:fs'
+import { launch, makeRoot } from './launch'
+
+/** 가운데를 잡아 끌어 놓는다. */
+async function drag(page: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
+  const box = await from.boundingBox()
+  if (!box) throw new Error('끌 것이 화면에 없음')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 8 })
+  await page.mouse.up()
+}
+const centerOf = async (target: Locator): Promise<{ x: number; y: number }> => {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('화면에 없음')
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+const saved = (page: Page): Promise<void> => expect(page.locator('.saved')).toHaveText('저장됨')
+const openLevel = (page: Page): Promise<void> => page.getByRole('button', { name: '레벨과 난이도', exact: true }).click()
+
+test('빈 기획에서 레벨 다섯을 적고 모양을 바꾼 뒤, 껐다 켜도 그대로이고 되돌릴 수 있다', async () => {
+  const root = makeRoot()
+  const first = await launch(root)
+  const { page } = first
+  await page.getByRole('button', { name: /^놀이/ }).click()
+  await page.keyboard.type('벽을 밀어 길을 낸다')
+  await page.getByRole('button', { name: '메트로배니아' }).click()
+  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await expect(page.locator('.board')).toContainText('벽을 밀어 길을 낸다')
+
+  await openLevel(page)
+  await page.locator('.no-units').getByRole('button', { name: /적기$/ }).click()
+  for (const name of ['입구', '우물', '다락', '종탑', '옥상']) {
+    await page.keyboard.type(name)
+    await page.keyboard.press('Enter')
+  }
+  // 이름 없이 Enter를 누르면 빈 조각이 남지 않는다.
+  await page.keyboard.press('Enter')
+  const names = page.locator('.score-unit .unit-name')
+  await expect(page.locator('.canvas-unit')).toHaveCount(5)
+  await expect(names).toHaveCount(5)
+
+  await page.getByRole('button', { name: '모양 바꾸기' }).click()
+  await page.locator('.shape-grid').getByRole('button', { name: /^단계/ }).click()
+  await expect(page.locator('.stage')).toHaveCount(5)
+  const point = page.locator('.point').first().locator('circle').nth(1)
+  const low = await centerOf(point)
+  await drag(page, page.locator('.point').first().locator('.grab'), { x: low.x, y: low.y - 60 })
+  await expect.poll(async () => (await centerOf(point)).y).toBeLessThan(low.y)
+  const high = await centerOf(point)
+  await saved(page)
+  await first.app.close()
+
+  const second = await launch(root)
+  await second.page.locator('.plan').first().click()
+  await openLevel(second.page)
+  await expect(second.page.locator('.stage')).toHaveCount(5)
+  await expect(second.page.locator('.stage').first()).toContainText('입구')
+  const again = second.page.locator('.point').first().locator('circle').nth(1)
+  expect((await centerOf(again)).y).toBeCloseTo(high.y, 0)
+  await second.page.getByRole('button', { name: '되돌리기' }).click()
+  await expect.poll(async () => (await centerOf(again)).y).toBeCloseTo(low.y, 0)
+  await second.page.getByRole('button', { name: '되돌리기' }).click()
+  await expect(second.page.locator('.canvas-unit')).toHaveCount(5)
+  await second.app.close()
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('판에서 더하고, 고치고, 잇고, 빼고, 되살리고, 차례를 바꾼다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  await page.locator('.examples .plan').first().click()
+  const laws = page.locator('.law .ed')
+  await expect(laws).toHaveCount(4)
+
+  await page.getByRole('button', { name: '세계의 규칙 더하기' }).click()
+  await page.keyboard.type('막차 뒤에는 시계가 멈춘다')
+  await page.keyboard.press('Enter')
+  await expect(laws.last()).toHaveText('막차 뒤에는 시계가 멈춘다')
+  await expect(page.locator('.lead')).toContainText('아무것과도 안 이어짐')
+
+  await page.getByRole('button', { name: '잇기', exact: true }).click()
+  await page.locator('.person').first().click()
+  await page.getByRole('button', { name: '다 이음' }).click()
+  await expect(page.locator('.lead-links')).toContainText('이어진 것 1')
+  await expect(page.locator('.person').first()).toHaveClass(/lit/)
+
+  await page.locator('.lead').getByRole('button', { name: '빼기' }).click()
+  await expect(laws).toHaveCount(4)
+  await page.getByRole('button', { name: /^서랍/ }).click()
+  await page.getByRole('button', { name: '되살리기' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: '1개 더' }).first()).toBeVisible()
+
+  const people = page.locator('.person')
+  const firstName = await people.first().locator('.ed').first().innerText()
+  await drag(page, people.first().locator('svg'), await centerOf(people.nth(1)))
+  await expect(people.nth(1)).toContainText(firstName)
+  await page.keyboard.press('Meta+z')
+  await expect(people.first()).toContainText(firstName)
+
+  await page.locator('.genre-button').click()
+  await page.locator('.genre-row').filter({ hasText: '메트로배니아' }).locator('button').first().click()
+  await expect(page.locator('.genre-button')).toContainText('메트로배니아')
+  await saved(page)
+  await app.close()
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('일곱 모양이 같은 단위를 보인다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.locator('.examples .plan').nth(1).click()
+  await openLevel(page)
+  const count = await page.locator('.score-unit').count()
+  const shapes: [RegExp, string][] = [[/^한 판의 시간/, '.segment'], [/^단계/, '.stage'], [/^갈림길/, '.fork-unit'], [/^지역/, '.canvas-unit'], [/^하루와/, '.day-unit'], [/^이어진 방/, '.canvas-unit'], [/^자유/, '.canvas-unit']]
+  for (const [name, unit] of shapes) {
+    await page.getByRole('button', { name: '모양 바꾸기' }).click()
+    await page.locator('.shape-grid').getByRole('button', { name }).click()
+    await expect(page.locator(unit)).toHaveCount(count)
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/shape-${unit.slice(1)}-${shapes.findIndex(([one]) => one === name)}.png`, scale: 'css' })
+  }
+  expect(errors).toEqual([])
+  await app.close()
+  rmSync(root, { recursive: true, force: true })
+})

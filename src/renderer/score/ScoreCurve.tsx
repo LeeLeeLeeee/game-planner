@@ -48,7 +48,8 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
   const all = [...order, ...stuck]
   const byTime = shape === 'time'
   const scenes = plan.folded.includes('story') ? [] : active(plan.story.scenes).filter((scene) => all.some((unit) => unit.id === scene.unit))
-  const box: CurveBox = { left: width < 900 ? 74 : 104, right: width - 12, top: scenes.length ? 46 : 26, bottom: height - FOOT }
+  const rows = Math.max(0, ...all.map((unit) => scenes.filter((scene) => scene.unit === unit.id).length))
+  const box: CurveBox = { left: width < 900 ? 74 : 104, right: width - 12, top: 26 + rows * 20, bottom: height - FOOT }
   const columns = columnsOf(all.map((unit) => unit.id), box, byTime ? all.map((unit) => unit.minutes) : undefined)
   const tensionOf = (unit: Unit): number => (drag?.id === unit.id ? drag.tension : unit.tension)
   const middle = (index: number): number => columns[index].x + columns[index].width / 2
@@ -139,7 +140,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
           </div>
         )
       })}
-      {stuck.length > 0 && <span className="stuck-label" style={{ left: columns[order.length].x + 8 }}>못 가는 {plan.words.unit}</span>}
+      {stuck.length > 0 && <span className="stuck-label" style={{ left: columns[order.length].x + 8, top: 2 + rows * 20 }}>못 가는 {plan.words.unit}</span>}
     </>
   )
 }
