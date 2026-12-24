@@ -16,6 +16,11 @@ npm start                # 고치면서 볼 때는 npm run dev
 - AI 에이전트가 파일을 직접 고쳐도 된다. 열린 화면이 다시 읽고, 화면에 저장하지 않은 것이 있으면 덮지 않고 알린다.
 - 되돌리기 기록은 폴더 안 `.history/`에 200개까지 쌓인다. 손으로 고치지 않는다.
 
+## AI 후보
+- 이 컴퓨터의 `claude`(Claude Code)를 한 번씩 불러 후보를 받는다. 사람이 눌렀을 때만 부르고, 로그인한 구독의 한도를 쓴다. 도구를 모두 빼서 파일을 읽거나 고치지 못한다.
+- 환경 변수: `GAME_PLANNER_CLAUDE`(실행 파일), `GAME_PLANNER_MODEL`, `GAME_PLANNER_EFFORT`.
+- 시험은 `tests/fake-claude.mjs`를 쓴다. 진짜 AI를 부르지 않는다.
+
 ## 구성
 - `src/shared`: 형식, 계산(순수 함수), 화면과 주 프로세스가 주고받는 모양(`api.ts`)
 - `src/main`: 파일 저장, 되돌리기 기록, 밖에서 바뀐 것 보기

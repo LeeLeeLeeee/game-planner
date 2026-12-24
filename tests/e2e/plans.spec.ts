@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { PlanChanged } from '../../src/shared/api'
-import { launch, makeRoot } from './launch'
+import { fakeCalls, nextAnswer } from '../fakeClaude'
+import { fakeDir, launch, makeRoot } from './launch'
 
 declare global {
   interface Window { heard: PlanChanged[] }
@@ -59,5 +60,25 @@ test('화면이 저장하느라 닫기를 한 번 멈춰도, 저장한 뒤 앱�
   const closed = app.waitForEvent('close', { timeout: 10_000 })
   await app.evaluate(({ app: main }) => main.quit())
   await closed
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('AI 후보를 받고, 만드는 중에 멈춘다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  const ask = (id: string) => page.evaluate(async (request) => {
+    const made = await window.planner.createExample('shop')
+    if (!made.ok) throw new Error(made.reason)
+    return window.planner.askIdeas({ id: request, plan: made.state.plan, target: { do: 'add', kind: 'law' }, shown: [] })
+  }, id)
+  const got = await ask('a')
+  expect(got.status === 'ok' && got.ideas.length).toBe(3)
+
+  nextAnswer(fakeDir(root), 'ok', 20_000)
+  const slow = ask('b')
+  await expect.poll(() => fakeCalls(fakeDir(root)).length).toBe(2)
+  await page.evaluate(() => window.planner.stopIdeas('b'))
+  expect(await slow).toEqual({ status: 'stopped' })
+  await app.close()
   rmSync(root, { recursive: true, force: true })
 })

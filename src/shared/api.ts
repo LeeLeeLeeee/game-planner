@@ -1,3 +1,4 @@
+import type { Idea, IdeaTarget } from './ideas'
 import type { FirstIdea, Genre, Plan, Shape } from './plan'
 
 // 화면과 주 프로세스가 주고받는 모양. preload가 읽으므로 여기서는 형식만 가져온다(zod를 싣지 않는다).
@@ -12,7 +13,9 @@ export const IPC = {
   undo: 'plans:undo',
   redo: 'plans:redo',
   picture: 'plans:picture',
-  changed: 'plans:changed'
+  changed: 'plans:changed',
+  askIdeas: 'ideas:ask',
+  stopIdeas: 'ideas:stop'
 } as const
 
 /** 시작 화면의 기획 하나. 못 읽는 파일도 까닭과 함께 보인다. */
@@ -91,6 +94,25 @@ export interface PlanChanged {
   result: OpenResult
 }
 
+export interface IdeaRequest {
+  /** 화면이 정한다. 멈출 때 쓴다. */
+  id: string
+  /** 부를 때 화면에 보이는 기획. 저장하지 않은 것까지 든다. */
+  plan: Plan
+  target: IdeaTarget
+  /** 앞서 보인 후보의 글(ideaText). 거절하지 않았어도 다시 내지 않는다. */
+  shown: string[]
+}
+
+/** 설치 안 됨, 로그인 안 됨, 한도에 닿음, 시간 초과, 인터넷, 이상한 답(쓸 만한 후보가 하나도 없음 포함), 그 밖. */
+export type IdeaProblem = 'missing' | 'login' | 'limit' | 'timeout' | 'network' | 'answer' | 'other'
+
+/** 후보는 보통 셋이고, 겹치거나 이상한 것을 걸러 하나나 둘일 수도 있다. `reason`은 화면에 그대로 보일 말. */
+export type IdeaResult =
+  | { status: 'ok'; ideas: Idea[] }
+  | { status: 'stopped' }
+  | { status: 'failed'; problem: IdeaProblem; reason: string }
+
 export interface PlannerApi {
   list(): Promise<PlanListing[]>
   create(input: NewPlan): Promise<OpenResult>
@@ -103,6 +125,10 @@ export interface PlannerApi {
   redo(folder: string, revision: string): Promise<WriteResult>
   /** 기획 폴더 안 그림의 data URL. 없으면 null. */
   picture(folder: string, path: string): Promise<string | null>
+  /** Claude에게 후보를 받는다. 사람이 눌렀을 때만 부른다. 여럿이 함께 돌 수 있다. */
+  askIdeas(request: IdeaRequest): Promise<IdeaResult>
+  /** 멈춘다. askIdeas는 곧바로 `stopped`로 끝난다. */
+  stopIdeas(id: string): Promise<void>
   /** 돌려받은 함수를 부르면 그만 듣는다. */
   onChanged(listener: (change: PlanChanged) => void): () => void
 }
