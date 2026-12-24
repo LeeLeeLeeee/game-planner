@@ -1,0 +1,1577 @@
+{
+  "format": 1,
+  "id": "example-shop",
+  "title": "장마 세탁소",
+  "genres": [
+    "management",
+    "farming"
+  ],
+  "words": {
+    "unit": "철",
+    "foe": "손님",
+    "item": "설비"
+  },
+  "tensionWords": "work",
+  "folded": [],
+  "intro": {
+    "who": "세탁소를 물려받은 보름이",
+    "does": "동네 빨래를 맡아 약속한 날에 돌려주는데",
+    "but": "비가 오면 아무것도 마르지 않는다",
+    "pillar": "날씨가 장부를 쓴다",
+    "audience": "퇴근하고 20분씩 돌보는 놀이를 찾는 사람",
+    "sessionMinutes": 20,
+    "totalMinutes": 180,
+    "center": "loop",
+    "unknown": "빨래가 마르기를 기다리는 시간이 지루하지 않고 조마조마한가?",
+    "test": "줄 하나, 빨래 다섯, 갑자기 오는 비. 창밖을 몇 번 보는지 센다",
+    "loops": [
+      {
+        "id": "lp0",
+        "conf": "tried",
+        "tag": "몇 초",
+        "act": "얼룩을 들여다본다",
+        "gain": "맞는 물을 고른다",
+        "change": "얼룩이 풀린다",
+        "why": "다음 바구니의 얼룩은 무엇인지 궁금해서"
+      },
+      {
+        "id": "lp1",
+        "conf": "tried",
+        "tag": "하루",
+        "act": "맡고, 빨고, 넌다",
+        "gain": "약속한 날에 돌려준다",
+        "change": "손님이 한마디 더 한다",
+        "why": "내일 비가 온다는데 줄에 이불이 남아서"
+      },
+      {
+        "id": "lp2",
+        "conf": "guess",
+        "tag": "한 철",
+        "act": "장부를 덮는다",
+        "gain": "설비 하나를 들인다",
+        "change": "새 빨랫감이 온다",
+        "why": "건조기 값까지 삼만 원 남아서"
+      }
+    ],
+    "similar": [
+      {
+        "id": "k1",
+        "conf": "decided",
+        "name": "Stardew Valley",
+        "same": "철이 바뀌면 할 일이 바뀐다",
+        "different": "기르지 않는다. 남의 물건을 맡았다가 돌려준다"
+      },
+      {
+        "id": "k2",
+        "conf": "tried",
+        "name": "Unpacking",
+        "same": "물건을 보고 사람을 짐작한다",
+        "different": "같은 사람의 옷이 철마다 달라진다"
+      }
+    ]
+  },
+  "world": {
+    "laws": [
+      {
+        "id": "u1",
+        "conf": "decided",
+        "text": "빨래는 해가 나야 마른다",
+        "why": "이 골목에는 바람이 한쪽으로만 분다"
+      },
+      {
+        "id": "u2",
+        "conf": "tried",
+        "text": "얼룩에는 그날 있었던 일이 남는다",
+        "why": "할머니는 얼룩을 지우기 전에 꼭 이유를 물었다"
+      },
+      {
+        "id": "u3",
+        "conf": "guess",
+        "text": "맡긴 지 한 해가 지난 옷은 가게가 품는다",
+        "why": "돌아오지 않은 손님의 외투가 아직 걸려 있다"
+      }
+    ],
+    "places": [
+      {
+        "id": "pl1",
+        "conf": "decided",
+        "name": "가게 안",
+        "line": "세탁기 셋, 다리미대 하나",
+        "art": "shop"
+      },
+      {
+        "id": "pl2",
+        "conf": "tried",
+        "name": "옥상 빨랫줄",
+        "line": "줄은 여섯. 비가 오면 뛰어 올라간다",
+        "art": "roof"
+      },
+      {
+        "id": "pl3",
+        "conf": "guess",
+        "name": "골목",
+        "line": "손님이 오가며 하늘을 본다",
+        "art": "alley"
+      },
+      {
+        "id": "pl4",
+        "conf": "guess",
+        "name": "수산 시장",
+        "line": "비린내 나는 앞치마가 여기서 온다",
+        "art": "market"
+      }
+    ],
+    "sides": [
+      {
+        "id": "f1",
+        "conf": "guess",
+        "name": "골목 단골",
+        "line": "이름 대신 옷으로 기억한다",
+        "color": "#8fd3c4"
+      },
+      {
+        "id": "f2",
+        "conf": "guess",
+        "name": "큰길의 무인 빨래방",
+        "line": "비가 와도 마르고, 아무도 묻지 않는다",
+        "color": "#9aa4c9"
+      }
+    ],
+    "past": [
+      {
+        "id": "p1",
+        "conf": "guess",
+        "name": "할머니의 장부 서른 권",
+        "line": "값보다 얼룩 이야기가 더 많이 적혀 있다"
+      },
+      {
+        "id": "p2",
+        "conf": "guess",
+        "name": "찾아가지 않은 외투",
+        "line": "열한 해 전 첫눈 오던 날 맡겼다"
+      }
+    ]
+  },
+  "story": {
+    "backdrop": "",
+    "scenes": [
+      {
+        "id": "s1",
+        "conf": "tried",
+        "kind": "scene",
+        "title": "장부를 물려받는다",
+        "line": "첫 장에 「비 오는 날은 외상」이라고 적혀 있다",
+        "unit": "q1",
+        "people": [
+          "c1",
+          "c4"
+        ],
+        "words": 90,
+        "plants": [],
+        "needs": []
+      },
+      {
+        "id": "s2",
+        "conf": "guess",
+        "kind": "plant",
+        "title": "주머니 속 사직서",
+        "line": "교복 치마 사이에 어른 글씨의 봉투가 섞여 왔다",
+        "unit": "q3",
+        "people": [
+          "c3"
+        ],
+        "words": 60,
+        "plants": [
+          "seed-quit"
+        ],
+        "needs": []
+      },
+      {
+        "id": "s3",
+        "conf": "guess",
+        "kind": "peak",
+        "title": "옥상에 모두 올라온다",
+        "line": "소나기에 손님들이 뛰어 올라와 남의 빨래를 걷는다",
+        "unit": "q5",
+        "people": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "words": 50,
+        "plants": [],
+        "needs": [
+          "seed-quit"
+        ]
+      },
+      {
+        "id": "s4",
+        "conf": "guess",
+        "kind": "ending",
+        "title": "외투를 찾으러 온다",
+        "line": "열한 해 만에 첫눈이 온다. 보관표 번호를 외우고 있다",
+        "unit": "q9",
+        "people": [
+          "c1",
+          "c4"
+        ],
+        "words": 110,
+        "plants": [],
+        "needs": []
+      }
+    ],
+    "seeds": [
+      {
+        "id": "seed-quit",
+        "text": "야간 택시 기사가 일을 그만두려 한다"
+      }
+    ],
+    "people": [
+      {
+        "id": "c1",
+        "conf": "decided",
+        "name": "보름",
+        "want": "가게를 1년만 버텨 보고 정한다",
+        "can": "얼룩을 보고 무엇인지 맞힌다",
+        "x": 22,
+        "y": 34,
+        "icon": "bun",
+        "color": "#ffd77d"
+      },
+      {
+        "id": "c2",
+        "conf": "tried",
+        "name": "횟집 사장 대길",
+        "want": "냄새 안 나는 앞치마로 상견례에 간다",
+        "can": "얼음을 나눠 준다",
+        "x": 76,
+        "y": 24,
+        "icon": "tall",
+        "color": "#e58f78"
+      },
+      {
+        "id": "c3",
+        "conf": "guess",
+        "name": "야간 택시 미선",
+        "want": "아침에 잠들 수 있는 이불",
+        "can": "비 소식을 가장 먼저 안다",
+        "x": 74,
+        "y": 74,
+        "icon": "cap",
+        "color": "#9aa4c9"
+      },
+      {
+        "id": "c4",
+        "conf": "tried",
+        "name": "할머니",
+        "want": "찾아가지 않은 외투의 주인을 만난다",
+        "can": "장부의 빈칸을 읽어 준다",
+        "x": 28,
+        "y": 80,
+        "icon": "person",
+        "color": "#c9c4dc"
+      }
+    ]
+  },
+  "rules": {
+    "systems": [
+      {
+        "id": "y1",
+        "conf": "decided",
+        "name": "마르는 시간",
+        "line": "해, 바람, 자리에 따라 다르다",
+        "kind": "time",
+        "x": 38,
+        "y": 18
+      },
+      {
+        "id": "y2",
+        "conf": "tried",
+        "name": "빨랫줄 여섯 칸",
+        "line": "이불 하나가 세 칸을 먹는다",
+        "kind": "resource",
+        "x": 14,
+        "y": 46
+      },
+      {
+        "id": "y3",
+        "conf": "tried",
+        "name": "약속한 날",
+        "line": "늦으면 값을 깎고, 이르면 한마디가 는다",
+        "kind": "lose",
+        "x": 62,
+        "y": 42
+      },
+      {
+        "id": "y4",
+        "conf": "tried",
+        "name": "장부의 돈",
+        "line": "비누, 물, 전기, 월세로 나간다",
+        "kind": "resource",
+        "x": 40,
+        "y": 80
+      },
+      {
+        "id": "y5",
+        "conf": "guess",
+        "name": "단골",
+        "line": "세 번 제날짜에 돌려주면 단골이 된다",
+        "kind": "relation",
+        "x": 86,
+        "y": 30
+      },
+      {
+        "id": "y6",
+        "conf": "guess",
+        "name": "설비 들이기",
+        "line": "한 철에 하나만 들일 자리가 있다",
+        "kind": "growth",
+        "x": 16,
+        "y": 82
+      },
+      {
+        "id": "y7",
+        "conf": "guess",
+        "name": "한 해를 버틴다",
+        "line": "첫눈 오는 날 장부가 검은 글씨면 이긴다",
+        "kind": "win",
+        "x": 84,
+        "y": 80
+      }
+    ],
+    "steps": [
+      {
+        "id": "g1",
+        "conf": "guess",
+        "name": "빨랫줄 두 칸 더",
+        "line": "이불을 받을 수 있다",
+        "at": "봄 끝"
+      },
+      {
+        "id": "g2",
+        "conf": "guess",
+        "name": "제습기",
+        "line": "비 오는 날 셔츠 넷은 마른다",
+        "at": "장마 전"
+      },
+      {
+        "id": "g3",
+        "conf": "guess",
+        "name": "건조기",
+        "line": "날씨와 상관없이 이불 하나",
+        "at": "늦여름"
+      },
+      {
+        "id": "g4",
+        "conf": "guess",
+        "name": "드라이 기계",
+        "line": "외투와 한복을 받는다",
+        "at": "김장 전"
+      }
+    ]
+  },
+  "sets": [
+    {
+      "id": "item",
+      "name": "설비",
+      "role": "item",
+      "x": "does",
+      "y": "cost",
+      "axes": [
+        {
+          "id": "does",
+          "name": "무엇을 돕나",
+          "options": [
+            {
+              "id": "does-0",
+              "name": "빨기"
+            },
+            {
+              "id": "does-1",
+              "name": "말리기"
+            },
+            {
+              "id": "does-2",
+              "name": "다리고 돌려주기"
+            }
+          ]
+        },
+        {
+          "id": "cost",
+          "name": "값",
+          "options": [
+            {
+              "id": "cost-0",
+              "name": "며칠 벌이"
+            },
+            {
+              "id": "cost-1",
+              "name": "한 철 벌이"
+            },
+            {
+              "id": "cost-2",
+              "name": "반년 벌이"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "i1",
+          "conf": "decided",
+          "name": "낡은 세탁기 셋",
+          "line": "하나는 탈수 때 걸어 다닌다",
+          "icon": "washer",
+          "color": "#dfe7e8",
+          "lose": "한 번에 소리가 커서 손님 말이 안 들린다",
+          "at": {
+            "does": "does-0",
+            "cost": "cost-0"
+          }
+        },
+        {
+          "id": "i2",
+          "conf": "decided",
+          "name": "옥상 빨랫줄",
+          "line": "공짜로 마르지만 하늘을 봐야 한다",
+          "icon": "rack",
+          "color": "#8fd3c4",
+          "lose": "비가 오면 다시 빤다",
+          "at": {
+            "does": "does-1",
+            "cost": "cost-0"
+          }
+        },
+        {
+          "id": "i3",
+          "conf": "tried",
+          "name": "스팀다리미",
+          "line": "주름을 펴면 한마디가 는다",
+          "icon": "iron",
+          "color": "#e58f78",
+          "lose": "셔츠 한 장에 반나절 가운데 한 칸",
+          "at": {
+            "does": "does-2",
+            "cost": "cost-0"
+          }
+        },
+        {
+          "id": "i4",
+          "conf": "guess",
+          "name": "제습기",
+          "line": "가게 안에서 셔츠 넷",
+          "icon": "drum",
+          "color": "#9fb9c4",
+          "lose": "물통을 하루 두 번 비운다",
+          "at": {
+            "does": "does-1",
+            "cost": "cost-1"
+          }
+        },
+        {
+          "id": "i5",
+          "conf": "guess",
+          "name": "건조기",
+          "line": "비가 와도 이불 하나",
+          "icon": "dryer",
+          "color": "#ffcf70",
+          "lose": "전기값이 두 배. 옷이 조금 줄어든다",
+          "at": {
+            "does": "does-1",
+            "cost": "cost-2"
+          }
+        },
+        {
+          "id": "i6",
+          "conf": "guess",
+          "name": "드라이 기계",
+          "line": "물에 못 넣는 옷을 받는다",
+          "icon": "jar",
+          "color": "#c9b8f0",
+          "lose": "냄새 때문에 창을 열어야 한다",
+          "at": {
+            "does": "does-0",
+            "cost": "cost-2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cloth",
+      "name": "빨랫감",
+      "role": "item",
+      "x": "dry",
+      "y": "hard",
+      "axes": [
+        {
+          "id": "dry",
+          "name": "마르는 데",
+          "options": [
+            {
+              "id": "dry-0",
+              "name": "반나절"
+            },
+            {
+              "id": "dry-1",
+              "name": "하루"
+            },
+            {
+              "id": "dry-2",
+              "name": "이틀"
+            }
+          ]
+        },
+        {
+          "id": "hard",
+          "name": "까다로움",
+          "options": [
+            {
+              "id": "hard-0",
+              "name": "그냥 빤다"
+            },
+            {
+              "id": "hard-1",
+              "name": "물을 골라야 한다"
+            },
+            {
+              "id": "hard-2",
+              "name": "물에 못 넣는다"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "b1",
+          "conf": "decided",
+          "name": "셔츠",
+          "line": "깃의 때는 손으로",
+          "icon": "shirt",
+          "color": "#f3e6d0",
+          "lose": "",
+          "at": {
+            "dry": "dry-0",
+            "hard": "hard-0"
+          }
+        },
+        {
+          "id": "b2",
+          "conf": "guess",
+          "name": "교복",
+          "line": "월요일 아침까지 꼭",
+          "icon": "uniform",
+          "color": "#7a94c9",
+          "lose": "",
+          "at": {
+            "dry": "dry-1",
+            "hard": "hard-0"
+          }
+        },
+        {
+          "id": "b3",
+          "conf": "tried",
+          "name": "비린내 앞치마",
+          "line": "찬물에 식초 한 컵",
+          "icon": "apron",
+          "color": "#e58f78",
+          "lose": "",
+          "at": {
+            "dry": "dry-0",
+            "hard": "hard-1"
+          }
+        },
+        {
+          "id": "b4",
+          "conf": "tried",
+          "name": "솜이불",
+          "line": "줄 세 칸을 먹는다",
+          "icon": "quilt",
+          "color": "#c9c4dc",
+          "lose": "",
+          "at": {
+            "dry": "dry-2",
+            "hard": "hard-0"
+          }
+        },
+        {
+          "id": "b5",
+          "conf": "guess",
+          "name": "한복",
+          "line": "한 번 젖으면 되돌릴 수 없다",
+          "icon": "dress",
+          "color": "#e7a2b8",
+          "lose": "",
+          "at": {
+            "dry": "dry-1",
+            "hard": "hard-2"
+          }
+        },
+        {
+          "id": "b6",
+          "conf": "guess",
+          "name": "겨울 외투",
+          "line": "주머니부터 뒤져 본다",
+          "icon": "coat",
+          "color": "#8d7b6b",
+          "lose": "",
+          "at": {
+            "dry": "dry-2",
+            "hard": "hard-2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "foe",
+      "name": "손님",
+      "role": "foe",
+      "x": "when",
+      "y": "fuss",
+      "axes": [
+        {
+          "id": "when",
+          "name": "언제 오나",
+          "options": [
+            {
+              "id": "when-0",
+              "name": "첫 손님"
+            },
+            {
+              "id": "when-1",
+              "name": "낮"
+            },
+            {
+              "id": "when-2",
+              "name": "닫기 직전"
+            }
+          ]
+        },
+        {
+          "id": "fuss",
+          "name": "얼마나 재촉하나",
+          "options": [
+            {
+              "id": "fuss-0",
+              "name": "느긋함"
+            },
+            {
+              "id": "fuss-1",
+              "name": "날짜를 셈"
+            },
+            {
+              "id": "fuss-2",
+              "name": "밖에서 기다림"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "e1",
+          "conf": "tried",
+          "name": "새 학기 학생",
+          "line": "교복이 한 벌뿐이다",
+          "icon": "small",
+          "color": "#7a94c9",
+          "lose": "",
+          "at": {
+            "when": "when-2",
+            "fuss": "fuss-2"
+          }
+        },
+        {
+          "id": "e2",
+          "conf": "tried",
+          "name": "횟집 사장",
+          "line": "매일 앞치마 셋",
+          "icon": "tall",
+          "color": "#e58f78",
+          "lose": "",
+          "at": {
+            "when": "when-0",
+            "fuss": "fuss-1"
+          }
+        },
+        {
+          "id": "e3",
+          "conf": "guess",
+          "name": "야간 택시",
+          "line": "맡기고 그 자리에서 존다",
+          "icon": "cap",
+          "color": "#9aa4c9",
+          "lose": "",
+          "at": {
+            "when": "when-0",
+            "fuss": "fuss-0"
+          }
+        },
+        {
+          "id": "e4",
+          "conf": "guess",
+          "name": "김장하는 집",
+          "line": "온 식구 고춧물 옷이 한꺼번에",
+          "icon": "bun",
+          "color": "#d8674f",
+          "lose": "",
+          "at": {
+            "when": "when-1",
+            "fuss": "fuss-1"
+          }
+        },
+        {
+          "id": "e5",
+          "conf": "guess",
+          "name": "맞선 보는 사람",
+          "line": "한 시간 뒤가 약속이다",
+          "icon": "person",
+          "color": "#e7a2b8",
+          "lose": "",
+          "at": {
+            "when": "when-2",
+            "fuss": "fuss-2"
+          }
+        },
+        {
+          "id": "e6",
+          "conf": "guess",
+          "name": "외투의 주인",
+          "line": "보관표 번호만 말한다",
+          "icon": "coat",
+          "color": "#c9c4dc",
+          "lose": "",
+          "at": {
+            "when": "when-2",
+            "fuss": "fuss-0"
+          }
+        }
+      ]
+    }
+  ],
+  "level": {
+    "shapes": [
+      "days"
+    ],
+    "start": "q1",
+    "seasons": [
+      {
+        "id": "season-0",
+        "name": "봄"
+      },
+      {
+        "id": "season-1",
+        "name": "여름"
+      },
+      {
+        "id": "season-2",
+        "name": "가을"
+      },
+      {
+        "id": "season-3",
+        "name": "겨울"
+      }
+    ],
+    "day": [
+      {
+        "id": "d0",
+        "conf": "decided",
+        "name": "아침",
+        "line": "맡는다. 얼룩을 보고 날짜를 약속한다"
+      },
+      {
+        "id": "d1",
+        "conf": "tried",
+        "name": "낮",
+        "line": "빨고 널고, 하늘을 본다"
+      },
+      {
+        "id": "d2",
+        "conf": "tried",
+        "name": "저녁",
+        "line": "다려서 돌려준다. 한마디를 듣는다"
+      },
+      {
+        "id": "d3",
+        "conf": "guess",
+        "name": "밤",
+        "line": "장부를 적고 내일 날씨를 본다"
+      }
+    ],
+    "doors": [],
+    "units": [
+      {
+        "id": "q1",
+        "conf": "tried",
+        "name": "황사 오는 주",
+        "line": "셔츠만 받으며 물 고르는 법을 익힌다",
+        "tension": 1,
+        "minutes": 20,
+        "foes": [
+          "e3"
+        ],
+        "gains": [
+          "i1",
+          "i2"
+        ],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-0",
+            "income": 18,
+            "spend": 12,
+            "sky": "황사"
+          }
+        }
+      },
+      {
+        "id": "q2",
+        "conf": "tried",
+        "name": "새 학기",
+        "line": "월요일 아침까지 교복 아홉 벌",
+        "tension": 3,
+        "minutes": 20,
+        "foes": [
+          "e1",
+          "e3"
+        ],
+        "gains": [
+          "i3"
+        ],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-0",
+            "income": 31,
+            "spend": 15,
+            "sky": "맑음"
+          }
+        }
+      },
+      {
+        "id": "q3",
+        "conf": "guess",
+        "name": "장마 첫 주",
+        "line": "줄이 비어 있어도 널 수가 없다",
+        "tension": 4,
+        "minutes": 20,
+        "foes": [
+          "e1",
+          "e2"
+        ],
+        "gains": [],
+        "needs": [
+          "i4"
+        ],
+        "byShape": {
+          "days": {
+            "season": "season-1",
+            "income": 14,
+            "spend": 22,
+            "sky": "비"
+          }
+        }
+      },
+      {
+        "id": "q4",
+        "conf": "guess",
+        "name": "장마 끝 주",
+        "line": "밀린 이불이 한꺼번에 온다",
+        "tension": 5,
+        "minutes": 20,
+        "foes": [
+          "e2",
+          "e3"
+        ],
+        "gains": [
+          "i4"
+        ],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-1",
+            "income": 27,
+            "spend": 24,
+            "sky": "비"
+          }
+        }
+      },
+      {
+        "id": "q5",
+        "conf": "guess",
+        "name": "땡볕 열흘",
+        "line": "두 시간이면 마른다. 소나기 한 번",
+        "tension": 2,
+        "minutes": 20,
+        "foes": [
+          "e2"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-1",
+            "income": 44,
+            "spend": 18,
+            "sky": "땡볕"
+          }
+        }
+      },
+      {
+        "id": "q6",
+        "conf": "guess",
+        "name": "혼례 많은 달",
+        "line": "한복과 양복. 한 시간 뒤가 약속인 손님",
+        "tension": 4,
+        "minutes": 20,
+        "foes": [
+          "e5"
+        ],
+        "gains": [
+          "i5"
+        ],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-2",
+            "income": 52,
+            "spend": 39,
+            "sky": "맑음"
+          }
+        }
+      },
+      {
+        "id": "q7",
+        "conf": "guess",
+        "name": "김장 주말",
+        "line": "고춧물 스무 벌을 이틀에",
+        "tension": 4,
+        "minutes": 20,
+        "foes": [
+          "e4",
+          "e2"
+        ],
+        "gains": [
+          "i6"
+        ],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-2",
+            "income": 48,
+            "spend": 26,
+            "sky": "바람"
+          }
+        }
+      },
+      {
+        "id": "q8",
+        "conf": "guess",
+        "name": "첫 한파",
+        "line": "옥상 빨래가 판자처럼 언다",
+        "tension": 2,
+        "minutes": 15,
+        "foes": [
+          "e3"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-3",
+            "income": 22,
+            "spend": 30,
+            "sky": "얼음"
+          }
+        }
+      },
+      {
+        "id": "q9",
+        "conf": "guess",
+        "name": "첫눈",
+        "line": "손님은 한 사람뿐이다",
+        "tension": 1,
+        "minutes": 15,
+        "boss": true,
+        "foes": [
+          "e6"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "days": {
+            "season": "season-3",
+            "income": 6,
+            "spend": 8,
+            "sky": "눈"
+          }
+        }
+      }
+    ]
+  },
+  "look": {
+    "colors": [
+      "#8fd3c4",
+      "#ffcf70"
+    ],
+    "palette": [
+      "#26383d",
+      "#3f5a61",
+      "#c99a68",
+      "#ffd77d"
+    ],
+    "art": "shop",
+    "view": "side",
+    "width": 640,
+    "height": 360,
+    "heroPercent": 19,
+    "picked": "A",
+    "candidates": [
+      {
+        "id": "A",
+        "name": "비 오는 낮",
+        "line": "창밖은 파랗고 안은 나무색",
+        "basis": "지킬 것 「날씨가 장부를 쓴다」",
+        "cost": "첫 화면이 조금 가라앉는다",
+        "spots": [
+          {
+            "id": "A-spot-0",
+            "kind": "hero",
+            "label": "주인공",
+            "name": "보름",
+            "x": 118,
+            "y": 172,
+            "width": 66,
+            "height": 62
+          },
+          {
+            "id": "A-spot-1",
+            "kind": "char",
+            "label": "손님",
+            "name": "택시 기사",
+            "x": 566,
+            "y": 238,
+            "width": 74,
+            "height": 72
+          },
+          {
+            "id": "A-spot-2",
+            "kind": "prop",
+            "label": "설비",
+            "name": "세탁기",
+            "x": 264,
+            "y": 168,
+            "width": 82,
+            "height": 106
+          },
+          {
+            "id": "A-spot-3",
+            "kind": "prop",
+            "label": "빨랫감",
+            "name": "솜이불",
+            "x": 534,
+            "y": 284,
+            "width": 52,
+            "height": 50
+          },
+          {
+            "id": "A-spot-4",
+            "kind": "back",
+            "label": "배경",
+            "name": "비 오는 창",
+            "x": 30,
+            "y": 52,
+            "width": 190,
+            "height": 124
+          },
+          {
+            "id": "A-spot-5",
+            "kind": "ground",
+            "label": "바닥",
+            "name": "젖은 바닥",
+            "x": 250,
+            "y": 296,
+            "width": 280,
+            "height": 50
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "name": "봄볕",
+        "line": "크림색 벽에 흰 빨래",
+        "basis": "첫 철 「황사 오는 주」",
+        "cost": "비가 온다는 것을 알 수 없다",
+        "spots": [
+          {
+            "id": "B-spot-0",
+            "kind": "hero",
+            "label": "주인공",
+            "name": "보름",
+            "x": 118,
+            "y": 172,
+            "width": 66,
+            "height": 62
+          },
+          {
+            "id": "B-spot-1",
+            "kind": "prop",
+            "label": "설비",
+            "name": "세탁기",
+            "x": 264,
+            "y": 168,
+            "width": 82,
+            "height": 106
+          },
+          {
+            "id": "B-spot-2",
+            "kind": "back",
+            "label": "배경",
+            "name": "봄 창",
+            "x": 30,
+            "y": 52,
+            "width": 190,
+            "height": 124
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "name": "장부 쓰는 밤",
+        "line": "스탠드 하나만 켜 둔 가게",
+        "basis": "하루의 「밤」",
+        "cost": "빨래 색이 잘 안 보인다",
+        "spots": [
+          {
+            "id": "C-spot-0",
+            "kind": "hero",
+            "label": "주인공",
+            "name": "보름",
+            "x": 118,
+            "y": 172,
+            "width": 66,
+            "height": 62
+          },
+          {
+            "id": "C-spot-1",
+            "kind": "prop",
+            "label": "소품",
+            "name": "장부",
+            "x": 50,
+            "y": 200,
+            "width": 38,
+            "height": 36
+          },
+          {
+            "id": "C-spot-2",
+            "kind": "back",
+            "label": "배경",
+            "name": "밤 창",
+            "x": 30,
+            "y": 52,
+            "width": 190,
+            "height": 124
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "a1",
+        "conf": "tried",
+        "name": "골라서 끌기",
+        "key": "방향키"
+      },
+      {
+        "id": "a2",
+        "conf": "tried",
+        "name": "들여다보기",
+        "key": "Z"
+      },
+      {
+        "id": "a3",
+        "conf": "guess",
+        "name": "뛰어 올라가기",
+        "key": "Space"
+      }
+    ],
+    "music": [
+      {
+        "id": "m1",
+        "conf": "guess",
+        "name": "맑은 날",
+        "line": "빨래집게 소리로 박자를 센다",
+        "tempo": 104,
+        "unit": "q2"
+      },
+      {
+        "id": "m2",
+        "conf": "tried",
+        "name": "비 오는 날",
+        "line": "빗소리가 크고 피아노가 멀다",
+        "tempo": 66,
+        "unit": "q3"
+      },
+      {
+        "id": "m3",
+        "conf": "guess",
+        "name": "장부 쓰는 밤",
+        "line": "연필 소리와 시계",
+        "tempo": 54,
+        "unit": "q9"
+      }
+    ]
+  },
+  "make": {
+    "daysPerWeek": 3,
+    "due": "2027-06-30",
+    "amounts": [
+      {
+        "id": "hero",
+        "name": "인물",
+        "daysEach": 4,
+        "done": 0,
+        "count": null,
+        "counts": "people"
+      },
+      {
+        "id": "foe",
+        "name": "손님",
+        "daysEach": 3,
+        "done": 0,
+        "count": null,
+        "counts": "foe"
+      },
+      {
+        "id": "item",
+        "name": "설비",
+        "daysEach": 2,
+        "done": 0,
+        "count": null,
+        "counts": "item"
+      },
+      {
+        "id": "cloth",
+        "name": "빨랫감",
+        "daysEach": 1,
+        "done": 0,
+        "count": 18
+      },
+      {
+        "id": "sky",
+        "name": "날씨",
+        "daysEach": 3,
+        "done": 0,
+        "count": 7
+      },
+      {
+        "id": "sound",
+        "name": "소리",
+        "daysEach": 0.5,
+        "done": 0,
+        "count": 22
+      }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "name": "얼룩 들여다보는 화면",
+        "days": 8,
+        "when": "now"
+      },
+      {
+        "id": "w2",
+        "name": "날씨 예보와 장부",
+        "days": 7,
+        "when": "now"
+      },
+      {
+        "id": "w3",
+        "name": "가게 꾸미기",
+        "days": 14,
+        "when": "now"
+      },
+      {
+        "id": "w4",
+        "name": "빨래 배달",
+        "days": 18,
+        "when": "next"
+      },
+      {
+        "id": "w5",
+        "name": "비를 멈추는 물건",
+        "days": 2,
+        "when": "never",
+        "clash": true
+      }
+    ],
+    "found": [],
+    "differences": []
+  },
+  "links": [
+    {
+      "id": "link-1",
+      "a": "y2",
+      "b": "y1",
+      "note": "널 자리"
+    },
+    {
+      "id": "link-2",
+      "a": "y1",
+      "b": "y3",
+      "note": "마르면"
+    },
+    {
+      "id": "link-3",
+      "a": "y3",
+      "b": "y4",
+      "note": "값을 받는다"
+    },
+    {
+      "id": "link-4",
+      "a": "y3",
+      "b": "y5",
+      "note": "제날짜 세 번"
+    },
+    {
+      "id": "link-5",
+      "a": "y4",
+      "b": "y6",
+      "note": "모아서 산다"
+    },
+    {
+      "id": "link-6",
+      "a": "y6",
+      "b": "y2",
+      "note": "자리가 는다"
+    },
+    {
+      "id": "link-7",
+      "a": "y4",
+      "b": "y7",
+      "note": "한 해 뒤"
+    },
+    {
+      "id": "link-8",
+      "a": "c1",
+      "b": "c4",
+      "note": "장부를 넘겨받았다"
+    },
+    {
+      "id": "link-9",
+      "a": "c1",
+      "b": "c2",
+      "note": "외상이 여섯 번 밀렸다"
+    },
+    {
+      "id": "link-10",
+      "a": "c2",
+      "b": "c3",
+      "note": "새벽마다 해장국을 같이 먹는다"
+    },
+    {
+      "id": "link-11",
+      "a": "c1",
+      "b": "c3",
+      "note": "비 오기 전에 전화해 준다"
+    },
+    {
+      "id": "link-12",
+      "a": "u1",
+      "b": "y1"
+    },
+    {
+      "id": "link-13",
+      "a": "u1",
+      "b": "y2"
+    },
+    {
+      "id": "link-14",
+      "a": "u1",
+      "b": "i2"
+    },
+    {
+      "id": "link-15",
+      "a": "u1",
+      "b": "i4"
+    },
+    {
+      "id": "link-16",
+      "a": "u1",
+      "b": "q3"
+    },
+    {
+      "id": "link-17",
+      "a": "u1",
+      "b": "q4"
+    },
+    {
+      "id": "link-18",
+      "a": "u1",
+      "b": "pl2"
+    },
+    {
+      "id": "link-19",
+      "a": "u2",
+      "b": "lp0"
+    },
+    {
+      "id": "link-20",
+      "a": "u2",
+      "b": "b3"
+    },
+    {
+      "id": "link-21",
+      "a": "u2",
+      "b": "s2"
+    },
+    {
+      "id": "link-22",
+      "a": "u2",
+      "b": "c1"
+    },
+    {
+      "id": "link-23",
+      "a": "u3",
+      "b": "b6"
+    },
+    {
+      "id": "link-24",
+      "a": "u3",
+      "b": "e6"
+    },
+    {
+      "id": "link-25",
+      "a": "u3",
+      "b": "s4"
+    },
+    {
+      "id": "link-26",
+      "a": "c2",
+      "b": "e2"
+    },
+    {
+      "id": "link-27",
+      "a": "c3",
+      "b": "e3"
+    },
+    {
+      "id": "link-28",
+      "a": "c2",
+      "b": "b3"
+    },
+    {
+      "id": "link-29",
+      "a": "c3",
+      "b": "b4"
+    },
+    {
+      "id": "link-30",
+      "a": "e1",
+      "b": "b2"
+    },
+    {
+      "id": "link-31",
+      "a": "e4",
+      "b": "b1"
+    },
+    {
+      "id": "link-32",
+      "a": "e5",
+      "b": "b5"
+    },
+    {
+      "id": "link-33",
+      "a": "e6",
+      "b": "b6"
+    },
+    {
+      "id": "link-34",
+      "a": "i6",
+      "b": "b5"
+    },
+    {
+      "id": "link-35",
+      "a": "i6",
+      "b": "b6"
+    },
+    {
+      "id": "link-36",
+      "a": "i5",
+      "b": "b4"
+    },
+    {
+      "id": "link-37",
+      "a": "f1",
+      "b": "y5"
+    },
+    {
+      "id": "link-38",
+      "a": "f2",
+      "b": "i5"
+    },
+    {
+      "id": "link-39",
+      "a": "g2",
+      "b": "i4"
+    },
+    {
+      "id": "link-40",
+      "a": "g3",
+      "b": "i5"
+    },
+    {
+      "id": "link-41",
+      "a": "g4",
+      "b": "i6"
+    },
+    {
+      "id": "link-42",
+      "a": "y6",
+      "b": "i4"
+    },
+    {
+      "id": "link-43",
+      "a": "y6",
+      "b": "i5"
+    },
+    {
+      "id": "link-44",
+      "a": "lp1",
+      "b": "y3"
+    },
+    {
+      "id": "link-45",
+      "a": "lp1",
+      "b": "y1"
+    },
+    {
+      "id": "link-46",
+      "a": "lp2",
+      "b": "y6"
+    },
+    {
+      "id": "link-47",
+      "a": "lp2",
+      "b": "y4"
+    },
+    {
+      "id": "link-48",
+      "a": "pl4",
+      "b": "c2"
+    },
+    {
+      "id": "link-49",
+      "a": "u2",
+      "b": "p1"
+    },
+    {
+      "id": "link-50",
+      "a": "u3",
+      "b": "p2"
+    },
+    {
+      "id": "link-51",
+      "a": "i2",
+      "b": "i4"
+    }
+  ]
+}
