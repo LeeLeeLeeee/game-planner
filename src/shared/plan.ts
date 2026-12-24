@@ -357,7 +357,11 @@ const genreMemorySchema = z.looseObject({
 })
 
 /** 직접 이은 것. 방향이 있는 이음은 a에서 b로 간다. 인물끼리는 관계, 규칙끼리는 흐름, 같은 목록끼리는 어울리는 짝이다. `part`는 재미의 고리에서 이은 칸이고, 없으면 고리 전체다. */
-export const linkSchema = z.looseObject({ id: z.string().min(1), a: z.string(), b: z.string(), note: text, part: z.enum(LOOP_PARTS).optional() })
+export const linkSchema = z.looseObject({
+  id: z.string().min(1), a: z.string(), b: z.string(), note: text, part: z.enum(LOOP_PARTS).optional(),
+  /** 무엇이 들고 나는 이음: a에서 b로(to), 또는 양쪽으로(both). 그냥 이은 것이면 없다. */
+  flow: z.enum(['to', 'both']).optional()
+})
 
 /** 고친 것 때문에 사람이 다시 볼 것. 가서 보면 지운다. */
 export const reviewSchema = z.looseObject({

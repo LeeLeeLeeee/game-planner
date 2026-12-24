@@ -58,7 +58,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
       ...stuck.map((unit) => unitText(unit, '(지금은 갈 수 없음)')),
       doors.length ? `### 이어진 문\n\n${list(doors)}` : ''
     ].filter(Boolean).join('\n\n')),
-    section('이어진 것', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${names([link.a])} → ${names([link.b])}${link.note ? `: ${link.note}` : ''}`))),
+    section('이어진 것', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${names([link.a])} ${link.flow === 'both' ? '↔' : '→'} ${names([link.b])}${link.note ? `: ${link.note}` : ''}`))),
     section('화면에 늘 보이는 것', list(active(look.hud).filter((one) => one.name).map(named))),
     section('첫 장면', look.line),
     section('만들지 않기로 한 것', list(active(plan.make.work).filter((work) => work.when === 'never').map((work) => work.name))),

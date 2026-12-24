@@ -6,6 +6,7 @@ import {
   actionSchema, dayPartSchema, hudSchema, itemSchema, lawSchema, loopSchema, musicSchema, pastSchema, personSchema, placeSchema, sceneSchema, seedSchema,
   setSchema, sideSchema, similarSchema, stepSchema, systemSchema, unitSchema, workSchema, type ItemSet, type Plan, type Review, type Shape, type Unit
 } from './plan'
+import { freeRuleSpot } from './rules'
 import { fillShapes, freeSpot, type PlacedShape } from './shapes'
 
 // 더하기, 빼기, 되살리기, 차례 바꾸기. 모두 새 기획을 돌려준다.
@@ -23,7 +24,7 @@ function starting(plan: Plan, kind: PieceKind): Record<string, unknown> {
   const { people, scenes } = plan.story
   const { systems } = plan.rules
   if (kind === 'person') return { icon: 'person', color: pick(colors, people.length), ...newPersonSpot(plan) }
-  if (kind === 'system') return { x: 20 + ((systems.length * 23) % 60), y: 20 + ((systems.length * 31) % 60) }
+  if (kind === 'system') return freeRuleSpot(active(systems))
   if (kind === 'side') return { color: plan.look.colors[1] }
   if (kind === 'scene') return { kind: active(scenes).length ? 'scene' : 'ending' }
   return {}
