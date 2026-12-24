@@ -10,13 +10,14 @@ import type { Ask } from './asks'
 import { CandidateCard } from './CandidateCard'
 import { useAi } from './context'
 
-export type DockPlace = 'top' | 'trays' | 'foot' | 'level' | 'items' | 'world' | 'places' | 'sides' | 'story' | 'people' | 'intro' | 'rules' | 'look' | 'amount'
+export type DockPlace = 'top' | 'trays' | 'foot' | 'level' | 'items' | 'world' | 'places' | 'sides' | 'story' | 'people' | 'intro' | 'rules' | 'look' | 'controls' | 'tempo' | 'amount'
 
 /** 띠가 끼어드는 자리. 부른 곳 가까이에 놓는다. */
 function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
   const kind = target.do === 'add' ? target.kind : target.do === 'fill' ? findPiece(plan, target.piece)?.kind : null
   if (screen === 'world') return kind === 'place' ? 'places' : kind === 'side' ? 'sides' : 'world'
   if (screen === 'story') return kind === 'person' ? 'people' : 'story'
+  if (screen === 'look') return kind === 'action' ? 'controls' : kind === 'music' ? 'tempo' : 'look'
   if (screen !== 'board' && screen !== 'make') return screen
   if (kind === 'item' || kind === 'foe') return 'trays'
   return kind === 'unit' ? 'foot' : 'top'

@@ -1,4 +1,4 @@
-import type { Action, DayPart, Item, ItemSet, Law, Loop, Music, Past, Person, Place, Plan, Scene, Seed, Side, Similar, Step, System, Unit, Work } from './plan'
+import type { Action, DayPart, Hud, Item, ItemSet, Law, Loop, Music, Past, Person, Place, Plan, Scene, Seed, Side, Similar, Step, System, Unit, Work } from './plan'
 
 // 어느 영역의 조각이든 id 하나로 찾고 고친다. 모든 함수는 받은 기획을 그대로 두고 새 기획을 돌려준다.
 
@@ -19,6 +19,7 @@ export interface PieceTypes {
   unit: Unit
   day: DayPart
   action: Action
+  hud: Hud
   music: Music
   work: Work
 }
@@ -51,7 +52,7 @@ export function changeLists(plan: Plan, change: ListChange): Plan {
     rules: { ...rules, systems: change('system', rules.systems, null), steps: change('step', rules.steps, null) },
     sets: plan.sets.map((set) => ({ ...set, items: change(set.role, set.items, set) })),
     level: { ...level, units: change('unit', level.units, null), day: change('day', level.day, null) },
-    look: { ...look, actions: change('action', look.actions, null), music: change('music', look.music, null) },
+    look: { ...look, actions: change('action', look.actions, null), hud: change('hud', look.hud, null), music: change('music', look.music, null) },
     make: { ...make, work: change('work', make.work, null) }
   }
 }

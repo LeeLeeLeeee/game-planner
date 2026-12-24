@@ -11,7 +11,7 @@ const HOMES: Partial<Record<PieceKind, Screen>> = {
   system: 'rules', step: 'rules',
   item: 'items', foe: 'items',
   unit: 'level', day: 'level',
-  action: 'look', music: 'look',
+  action: 'look', hud: 'look', music: 'look',
   work: 'amount'
 }
 

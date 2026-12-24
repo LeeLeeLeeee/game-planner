@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { SCENE_KIND_LABELS, SYSTEM_KIND_LABELS, tensionLabel } from '../../shared/genres'
 import { activeUnits } from '../../shared/level'
+import { HUD_LABELS, type Device } from '../../shared/look'
 import { active, findPiece, itemsOf, type PieceRef } from '../../shared/pieces'
-import { SCENE_KINDS, SYSTEM_KINDS, type Item, type ItemSet, type Scene, type Unit } from '../../shared/plan'
+import { HUD_SHAPES, SCENE_KINDS, SYSTEM_KINDS, type Item, type ItemSet, type Scene, type Unit } from '../../shared/plan'
 import { GLYPHS } from '../art/glyphData'
 import { PlaceArt } from '../art/Glyph'
 import { PLACES } from '../art/placeData'
@@ -139,7 +140,18 @@ function Fields(ref: PieceRef): ReactNode {
         <>
           <PieceText still className="h" kind="action" piece={piece} field="name" placeholder="행동" />
           <Field label="버튼"><KeyText id={piece.id} value={piece.key ?? ''} /></Field>
+          <Field label="패드"><KeyText id={piece.id} device="pad" value={piece.pad ?? ''} /></Field>
           <CheckField label="하다가 얻는 능력" checked={piece.ability} onChange={(ability) => set('action', piece.id, { ability })} />
+        </>
+      )
+    }
+    case 'hud': {
+      const { piece } = ref
+      return (
+        <>
+          <PieceText still className="h" kind="hud" piece={piece} field="name" placeholder="무엇이 보이나" />
+          <PieceText still kind="hud" piece={piece} field="line" placeholder="이것을 보고 무엇을 정하나" />
+          <SelectField label="모습" value={piece.shape} options={HUD_SHAPES.map((value) => ({ value, label: HUD_LABELS[value] }))} onChange={(shape) => set('hud', piece.id, { shape })} />
         </>
       )
     }
@@ -178,11 +190,11 @@ function Fields(ref: PieceRef): ReactNode {
   }
 }
 
-function KeyText({ id, value }: { id: string; value: string }) {
+function KeyText({ id, value, device = 'key' }: { id: string; value: string; device?: Device }) {
   const { set } = usePlan()
-  return <input key={value} className="text-input" defaultValue={value} placeholder="예: Space" onBlur={(event) => {
+  return <input key={value} className="text-input" defaultValue={value} placeholder={device === 'key' ? '예: Space' : '예: A'} onBlur={(event) => {
     const key = event.target.value.trim()
-    if (key !== value) set('action', id, { key: key || null })
+    if (key !== value) set('action', id, device === 'key' ? { key: key || null } : { pad: key || null })
   }} />
 }
 

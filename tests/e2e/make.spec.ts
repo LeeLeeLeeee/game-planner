@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../../src/shared/api'
 import type { Plan } from '../../src/shared/plan'
+import { SCREENS } from '../../src/shared/screens'
 import { failOpening, fakeGames, lanternGame, LINK, sentRequests, tell } from './fakeGame'
 import { launch, makeRoot } from './launch'
 import { dragTo } from './mouse'
@@ -210,16 +211,16 @@ test('판, 인물, 아이템, 레벨에서도 진짜 그림과 게임에 있음�
   const opened = await openMake(true)
   const { page } = opened
   const rail = page.locator('.rail button')
-  await rail.nth(0).click()
+  await rail.nth(SCREENS.indexOf('board')).click()
   await expect(page.locator('.board-side .person', { hasText: '사냥꾼 하람' })).toContainText('게임에 있음')
   await page.screenshot({ path: 'test-results/make-board.png' })
-  await rail.nth(2).click()
+  await rail.nth(SCREENS.indexOf('story')).click()
   await expect(page.locator('.person-card', { hasText: '사냥꾼 하람' })).toContainText('게임에 있음')
-  await rail.nth(3).click()
+  await rail.nth(SCREENS.indexOf('items')).click()
   await page.locator('.items-head .segments button', { hasText: '적' }).click()
   await expect(page.locator('.item-card', { hasText: '교대 못 받은 창병' }).getByText('게임에 있음').or(page.locator('.item-card', { hasText: '교대 못 받은 창병' }).getByRole('img', { name: '게임에 있음' }))).toBeVisible()
   await page.screenshot({ path: 'test-results/make-items.png' })
-  await rail.nth(4).click()
+  await rail.nth(SCREENS.indexOf('level')).click()
   await expect(page.locator('.canvas-unit', { hasText: '노을 폐허' })).toContainText('게임에 있음')
   await page.screenshot({ path: 'test-results/make-level.png' })
   await finish(opened)

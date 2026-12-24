@@ -8,7 +8,7 @@ import { SYSTEM_KINDS, type ItemSet, type Plan, type Shape } from './plan'
 
 // AI 후보: 무엇의 후보를 부르나, 후보의 모양, 고른 것을 기획에 넣기, 거절 기록. 후보는 고르기 전까지 기획의 조각이 아니다.
 
-export const ADDABLE = ['similar', 'law', 'place', 'side', 'past', 'person', 'scene', 'system', 'item', 'foe', 'unit'] as const
+export const ADDABLE = ['similar', 'law', 'place', 'side', 'past', 'person', 'scene', 'system', 'action', 'hud', 'music', 'item', 'foe', 'unit'] as const
 export type AddableKind = (typeof ADDABLE)[number]
 export type IntroField = 'who' | 'does' | 'but' | 'audience' | 'unknown' | 'test'
 
@@ -115,6 +115,7 @@ const PIECE_FIELDS: Record<Exclude<PieceKind, 'work'>, IdeaField[]> = {
   unit: named('이름', '여기서 플레이어가 겪는 일 하나'),
   day: named('때의 이름', '그때 하는 일'),
   action: [field('name', '행동', '플레이어가 버튼으로 하는 일', NAME)],
+  hud: named('보이는 것의 이름', '플레이어가 이것을 보고 무엇을 정하나'),
   music: named('음악 이름', '어떤 소리가 들리나')
 }
 /** 더할 때는 카드를 짧게 두려고 덜 받는 종류. 나머지 칸은 넣은 뒤 채우기로 부른다. */

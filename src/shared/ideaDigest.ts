@@ -52,6 +52,8 @@ export function digest(plan: Plan): Digest {
     block(`레벨: ${plan.level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [...order, ...stuck].map(unitRow)),
     block('하루', active(plan.level.day).filter((one) => one.line).map((one) => row(one, one.name, one.line))),
     block('버튼으로 하는 일', active(look.actions).filter((one) => one.name).map((one) => row(one, one.name))),
+    block('화면에 늘 보이는 것', active(look.hud).filter((one) => one.name).map((one) => row(one, one.name, one.line))),
+    block('음악', active(look.music).filter((one) => one.name).map((one) => row(one, one.name, one.line, `빠르기 ${one.tempo}`))),
     look.line ? `## 첫 장면\n${look.line}` : '',
     block('이음', plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${refs([link.a])}→${refs([link.b])}${link.note ? ` ${link.note}` : ''}`)),
     block('만들지 않기로 한 것', dropped.map((work) => row(work, work.name))),

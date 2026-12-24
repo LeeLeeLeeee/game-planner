@@ -23,7 +23,7 @@ export function Gaps({ view }: { view: GameView }) {
   )
 }
 
-function Gap({ gap }: { gap: Difference }) {
+export function Gap({ gap }: { gap: Difference }) {
   const { edit, say } = usePlan()
   return (
     <article className={`mk-gap ${gap.isTodo ? 'todo' : ''}`} aria-label={gap.what}>
