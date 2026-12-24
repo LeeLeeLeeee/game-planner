@@ -26,18 +26,20 @@ interface PieceTextProps<K extends PieceKind> {
 
 /** 조각의 글 한 칸. 누른 자리에서 바로 고친다. */
 export function PieceText<K extends PieceKind>({ kind, piece, field, placeholder, className, still = false }: PieceTextProps<K>) {
-  const { set, focus, nextKey, fresh, giveUpFresh, addUnit } = usePlan()
+  const { set, focus, nextKey, goNext, fresh, giveUpFresh, addUnit } = usePlan()
   const value = String(piece[field as keyof typeof piece] ?? '')
+  const isAsked = !still && nextKey === `${piece.id}:${field}`
   const isFresh = !still && fresh === piece.id
   return (
     <EditableText
-      className={`${className ?? ''} ${!still && nextKey === `${piece.id}:${field}` ? 'asked' : ''}`}
+      className={`${className ?? ''} ${isAsked ? 'asked' : ''}`}
       value={value}
       placeholder={placeholder}
       focusToken={!still && focus.key === `${piece.id}:${field}` ? focus.token : 0}
       // field는 글이 든 칸으로만 받는다. 계산된 열쇠라 TypeScript가 Partial로 좁히지 못한다.
       onCommit={(next) => set(kind, piece.id, { [field]: next } as Partial<PieceTypes[K]>)}
       onEnter={(typed) => {
+        if (isAsked && typed) goNext()
         if (!isFresh) return
         if (!typed) giveUpFresh()
         else if (kind === 'unit') addUnit(piece.id)

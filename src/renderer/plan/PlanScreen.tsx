@@ -89,6 +89,12 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       select(null)
       say(`${josa(name, '을', '를')} 서랍에 넣었습니다`)
     },
+    goNext: () => {
+      const after = nextStep(session.getView().plan, today)
+      if (!after?.field || after.screen !== 'board') return
+      select(null)
+      focusOn(`${after.piece ?? 'intro'}:${after.field}`)
+    },
     giveUpFresh: () => {
       if (!fresh) return
       setFresh(null)

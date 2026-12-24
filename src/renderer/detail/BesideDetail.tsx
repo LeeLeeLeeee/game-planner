@@ -15,7 +15,8 @@ export function BesideDetail() {
       if (!box) return
       box.hidden = !target
       if (!target) return
-      const at = target.getBoundingClientRect()
+      // 고리의 세 칸은 떨어져 있어서, 나머지 칸을 가리지 않게 고리 전체의 바깥에 뜬다.
+      const at = (target.closest('.rings') ?? target).getBoundingClientRect()
       const top = document.querySelector('.board')?.getBoundingClientRect().top ?? 0
       const { left, top: y } = besideSpot(at, { width: box.offsetWidth, height: box.offsetHeight }, { top: top + EDGE, width: innerWidth, height: innerHeight })
       box.style.left = `${left}px`

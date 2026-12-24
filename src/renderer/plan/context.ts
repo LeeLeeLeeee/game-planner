@@ -34,6 +34,8 @@ export interface PlanContextValue {
   next: NextStep | null
   /** 다음에 적을 글 칸의 이름(`조각:칸`) */
   nextKey: string
+  /** 빛나는 칸을 Enter로 끝냈을 때, 그다음에 적을 칸으로 커서를 옮긴다. */
+  goNext: () => void
   fresh: string | null
   /** 막 만든 조각에 이름을 적지 않고 그만둠. */
   giveUpFresh: () => void

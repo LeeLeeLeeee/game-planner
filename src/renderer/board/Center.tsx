@@ -21,9 +21,10 @@ function useIntro(): (values: Partial<Intro>, label: string, group?: string) => 
 }
 
 function IntroLine({ field, placeholder, label, className }: { field: IntroText; placeholder: string; label: string; className?: string }) {
-  const { plan, focus, nextKey } = usePlan()
+  const { plan, focus, nextKey, goNext } = usePlan()
   const put = useIntro()
-  return <EditableText className={`${className ?? ''} ${nextKey === `intro:${field}` ? 'asked' : ''}`} value={plan.intro[field]} placeholder={placeholder} focusToken={focus.key === `intro:${field}` ? focus.token : 0} onCommit={(text) => put({ [field]: text }, label)} />
+  const isAsked = nextKey === `intro:${field}`
+  return <EditableText className={`${className ?? ''} ${isAsked ? 'asked' : ''}`} value={plan.intro[field]} placeholder={placeholder} focusToken={focus.key === `intro:${field}` ? focus.token : 0} onCommit={(text) => put({ [field]: text }, label)} onEnter={(typed) => { if (isAsked && typed) goNext() }} />
 }
 
 export function Center() {
