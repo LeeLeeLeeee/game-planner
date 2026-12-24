@@ -33,6 +33,7 @@ export function GameArt({ picture, height, className = '', fallback = null }: { 
 
 export const madeLabel = (made: Made): string => {
   if (made.state === 'none') return '아직'
+  if (made.state === 'noArt') return '그림 없이 씀'
   if (made.state === 'inGame') return '게임에 있음'
   return made.room ? 'Workbench에서 만드는 중' : 'aixel에서 만드는 중'
 }
@@ -40,7 +41,7 @@ export const madeLabel = (made: Made): string => {
 /** 조각이 만들어졌으면 그 표시. `dot`은 이름표가 들어갈 자리가 없는 곳에 쓴다. */
 export function MadeTag({ id, dot = false }: { id: string; dot?: boolean }) {
   const made = useMade(id)
-  if (!made || made.state === 'none') return null
+  if (made?.state !== 'making' && made?.state !== 'inGame') return null
   const label = madeLabel(made)
   if (dot) return <i className={`made-dot ${made.state}`} role="img" aria-label={label} title={label} />
   return <small className={`made-tag ${made.state}`}>{label}</small>

@@ -3,14 +3,14 @@ import { VIEW_LABELS } from '../../shared/genres'
 import { newRoomsRequest } from '../../shared/handoff'
 import { quoted } from '../../shared/korean'
 import { activeUnits } from '../../shared/level'
-import { linkPiece, type GameView, type Made } from '../../shared/match'
+import { linkPiece, setNoArt, type GameView, type Made } from '../../shared/match'
 import { active, findPiece, pieceName, type PieceRef } from '../../shared/pieces'
 import type { Plan } from '../../shared/plan'
 import { useGame } from '../game/context'
 import { usePlan } from '../plan/context'
 import { Workspace } from '../plan/Workspace'
 import { Popover } from '../ui/Popover'
-import { useCarry } from '../ui/useCarry'
+import { useCarry, type Carry } from '../ui/useCarry'
 import { Gaps } from './Gaps'
 import { GamePick } from './GamePick'
 import { Loose } from './Loose'
@@ -57,7 +57,7 @@ function groupsOf(plan: Plan): Group[] {
   ].filter((group) => group.refs.length)
 }
 
-const ORDER: Record<Made['state'], number> = { inGame: 0, making: 1, none: 2 }
+const ORDER: Record<Made['state'], number> = { inGame: 0, making: 1, none: 2, noArt: 3 }
 
 function Linked({ view }: { view: GameView }) {
   const { plan, edit, say, select } = usePlan()
@@ -115,14 +115,7 @@ function Linked({ view }: { view: GameView }) {
         <div className="mk-main">
           <div className="mk-scroll">
             {!all.length && <p className="mk-wait">기획에 인물, {plan.words.foe}, {plan.words.item}, {plan.words.unit}을 적으면 여기에 만들 것으로 나옵니다.</p>}
-            {groups.map((group) => (
-              <section key={group.key} className="mk-group" aria-label={group.name}>
-                <header><h3>{group.name}</h3><span>{count(group.refs, 'inGame')} / {group.refs.length}</span></header>
-                <div className="mk-cards">
-                  {sorted(group.refs).map((ref) => <MakeCard key={ref.piece.id} item={ref} made={view.made.get(ref.piece.id)} over={carry.isOver('asset', ref.piece.id)} />)}
-                </div>
-              </section>
-            ))}
+            {groups.map((group) => <AssetGroup key={group.key} name={group.name} refs={sorted(group.refs)} view={view} carry={carry} />)}
             {units.length > 0 && (
               <section className="mk-group" aria-label={plan.words.unit}>
                 <header>
@@ -149,6 +142,35 @@ function Linked({ view }: { view: GameView }) {
       </div>
       {carry.ghost}
     </>
+  )
+}
+
+/** 인물이나 목록 하나. 그림 없이 쓰는 것은 셈에서 빼고 끝에 접어 둔다. */
+function AssetGroup({ name, refs, view, carry }: { name: string; refs: PieceRef[]; view: GameView; carry: Carry }) {
+  const { edit, selected } = usePlan()
+  const [open, setOpen] = useState(false)
+  const inState = (state: Made['state']): PieceRef[] => refs.filter((ref) => view.made.get(ref.piece.id)?.state === state)
+  const [plain, none] = [inState('noArt'), inState('none')]
+  const toMake = refs.filter((ref) => !plain.includes(ref))
+  // 접힌 것을 고르고 왔으면 펴서 보인다.
+  const isOpen = open || plain.some((ref) => ref.piece.id === selected)
+  const put = (list: PieceRef[], noArt: boolean): void => edit((before) => setNoArt(before, list.map((ref) => ref.piece.id), noArt), noArt ? `「${name}」 그림 없이 쓰기` : `「${name}」 다시 만들 것에 넣기`)
+  const card = (ref: PieceRef) => <MakeCard key={ref.piece.id} item={ref} made={view.made.get(ref.piece.id)} over={carry.isOver('asset', ref.piece.id)} />
+  return (
+    <section className="mk-group" aria-label={name}>
+      <header>
+        <h3>{name}</h3>{toMake.length > 0 && <span>{inState('inGame').length} / {toMake.length}</span>}
+        {none.length > 0 && <button className="text-button mk-plain-all" title="그림을 만들지 않을 것이면 남은 일에서 뺍니다" onClick={(event) => { event.stopPropagation(); put(none, true) }}>{none.length === refs.length ? '모두' : `아직인 ${none.length}개`} 그림 없이 쓰기</button>}
+      </header>
+      {toMake.length > 0 && <div className="mk-cards">{toMake.map(card)}</div>}
+      {plain.length > 0 && (
+        <div className="mk-plain" onClick={(event) => event.stopPropagation()}>
+          <button className="text-button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>그림 없이 씀 {plain.length}</button>
+          {isOpen && <button className="text-button" onClick={() => put(plain, false)}>모두 다시 만들 것에 넣기</button>}
+        </div>
+      )}
+      {isOpen && plain.length > 0 && <div className="mk-cards">{plain.map(card)}</div>}
+    </section>
   )
 }
 

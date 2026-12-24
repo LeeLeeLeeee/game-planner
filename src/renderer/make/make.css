@@ -43,7 +43,11 @@
 .mk-card.inGame > small { color: var(--made); }
 .mk-card.making { border-color: color-mix(in srgb, var(--gold) 55%, #000); }
 .mk-card.making > small { color: var(--gold); }
+.mk-plain-all { margin-left: auto; }
+.mk-plain { display: flex; gap: 14px; margin: 8px 0 6px; }
 .mk-card.none { border-style: dashed; }
+.mk-card.noArt { border-color: var(--line); }
+.mk-card.noArt .mk-art, .mk-picked .mk-art.noArt { opacity: 0.6; }
 .mk-card.none > b { color: var(--pearl); font-weight: 500; }
 .mk-card.none .mk-art, .mk-picked .mk-art.none { filter: grayscale(1); opacity: 0.42; }
 .mk-card > small.gold { color: var(--gold); }

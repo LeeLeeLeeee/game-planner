@@ -90,7 +90,7 @@ test('게임에만 있는 것을 끌어다 잇고, 되돌리고, 끊는다', asy
 
   await page.getByRole('button', { name: '되돌리기' }).click()
   await expect(shield).toBeVisible()
-  await card(page, '돌아서는 방패병').click()
+  // 끌어 놓은 조각이 골라져 있어 옆 칸에서 이어서 고른다.
   await page.getByLabel('이미 있는 것과 잇기').selectOption({ label: '방패병' })
   await expect(card(page, '돌아서는 방패병')).toHaveClass(/inGame/)
   await page.getByRole('button', { name: '직접 이은 것 끊기' }).click()
@@ -139,6 +139,25 @@ test('기획 글을 복사하고 저장한다', async () => {
   expect(texts).toHaveLength(2)
   expect(texts[0]).toContain('# 마지막 등불 기획')
   expect(texts[0]).toContain('불은 옮길 수만 있고 새로 피울 수 없다')
+  await finish(opened)
+})
+
+test('그림을 안 만들 것은 셈에서 빼고 접는다', async () => {
+  const opened = await openMake(true)
+  const { page } = opened
+  const traits = page.getByRole('region', { name: '특성' })
+  const left = page.locator('.mk-counts span', { hasText: '아직' })
+  await expect(left).toHaveText('아직 24')
+  await traits.getByRole('button', { name: '모두 그림 없이 쓰기' }).click()
+  await expect(left).toHaveText('아직 16')
+  await expect(traits.locator('.mk-card')).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/make-plain.png' })
+  await traits.getByRole('button', { name: '그림 없이 씀 8' }).click()
+  await traits.locator('.mk-card', { hasText: '긴 심지' }).click()
+  await page.getByRole('button', { name: '다시 만들 것에 넣기', exact: true }).click()
+  await expect(left).toHaveText('아직 17')
+  await page.getByRole('button', { name: '그림 없이 쓰기', exact: true }).click()
+  await expect(left).toHaveText('아직 16')
   await finish(opened)
 })
 

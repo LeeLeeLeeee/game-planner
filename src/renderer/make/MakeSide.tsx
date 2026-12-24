@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { GameReading } from '../../shared/game'
 import { newAssetRequest, type NewAssetKind } from '../../shared/handoff'
-import { linkPiece, type GameView, type Made } from '../../shared/match'
+import { linkPiece, setNoArt, type GameView, type Made } from '../../shared/match'
 import { findPiece, pieceName, type PieceRef } from '../../shared/pieces'
 import { twinAsset, twinsToLink } from '../../shared/twins'
 import { SelectField } from '../detail/fields'
@@ -65,6 +65,13 @@ function Picked({ item, made, view, game, onMakeRoom }: { item: PieceRef; made: 
           <SelectField label="무엇으로 만드나" value={kind} options={KINDS} onChange={setKind} />
           <button className="btn pri" disabled={busy || !game.library} onClick={make}>{opening === 'aixel' ? 'aixel 여는 중' : 'aixel에서 만들기'}</button>
           <p className="dim-text">{game.library ? 'aixel에 이름과 설명이 채워진 채 열립니다. 만드는 것은 거기서 누릅니다.' : '위에서 aixel 라이브러리를 먼저 고르세요.'}</p>
+        </>
+      )}
+      {made.state === 'none' && !isRoom && <button className="text-button" onClick={() => edit((before) => setNoArt(before, [id], true), `「${name}」 그림 없이 쓰기`)}>그림 없이 쓰기</button>}
+      {made.state === 'noArt' && (
+        <>
+          <p className="dim-text">만들 것으로 세지 않습니다.</p>
+          <button className="btn" onClick={() => edit((before) => setNoArt(before, [id], false), `「${name}」 다시 만들 것에 넣기`)}>다시 만들 것에 넣기</button>
         </>
       )}
       {asset?.assetId && game.library && <button className="btn" disabled={busy} onClick={() => void openAixel({ library: game.library ?? '', screen: 'asset', assetId: asset.assetId ?? '' })}>{opening === 'aixel' ? 'aixel 여는 중' : 'aixel에서 열기'}</button>}

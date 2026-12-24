@@ -7,6 +7,8 @@ import type { Carry } from '../ui/useCarry'
 const KIND_LABELS: Record<AssetKind, string> = {
   character: '캐릭터', item: '아이템', prop: '소품', effect: '이펙트', material: '재질', tileset: '타일', wall: '벽', door: '문', background: '배경', other: '그 밖'
 }
+/** 늘어놓는 차례. */
+const KINDS = Object.keys(KIND_LABELS)
 const LINKABLE: readonly AssetKind[] = ['character', 'item', 'prop', 'effect']
 
 /** 기획의 조각에 이을 수 있나. aixel에서 만든 것만 가리킬 이름이 있고, 재질과 타일은 기획에 짝이 없다. */
@@ -15,7 +17,7 @@ export const canLink = (asset: GameAsset): asset is GameAsset & { assetId: strin
 /** 게임에만 있는 것. 끌어서 위의 조각에 놓으면 이어진다. */
 export function Loose({ loose, carry }: { loose: GameView['loose']; carry: Carry }) {
   const [open, setOpen] = useState(false)
-  const inGame = loose.assets.filter((asset) => asset.where === 'game').sort((a, b) => Number(canLink(b)) - Number(canLink(a)))
+  const inGame = loose.assets.filter((asset) => asset.where === 'game').sort((a, b) => Number(canLink(b)) - Number(canLink(a)) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))
   const inAixel = loose.assets.filter((asset) => asset.where === 'library')
   const only = inGame.length + loose.rooms.length
   if (!only && !inAixel.length) return null
