@@ -1025,7 +1025,9 @@
         "foes": [
           "leech"
         ],
-        "gains": [],
+        "gains": [
+          "g2"
+        ],
         "needs": [],
         "byShape": {
           "rooms": {
@@ -1731,25 +1733,29 @@
       "id": "link-1",
       "a": "y1",
       "b": "y4",
-      "note": "어두운 채 맞는다"
+      "note": "어두운 동안",
+      "flow": "to"
     },
     {
       "id": "link-2",
       "a": "y2",
       "b": "y3",
-      "note": "셋"
+      "note": "셋",
+      "flow": "to"
     },
     {
       "id": "link-3",
       "a": "y3",
       "b": "y1",
-      "note": "더 멀리 던진다"
+      "note": "한 번에 하나",
+      "flow": "to"
     },
     {
       "id": "link-4",
       "a": "y5",
       "b": "y2",
-      "note": "하나씩 준다"
+      "note": "하나씩",
+      "flow": "to"
     },
     {
       "id": "link-5",
@@ -1939,6 +1945,13 @@
       "id": "link-41",
       "a": "t3",
       "b": "t6"
+    },
+    {
+      "id": "link-42",
+      "a": "y2",
+      "b": "t8",
+      "note": "맞을 때 하나",
+      "flow": "to"
     }
   ]
 }

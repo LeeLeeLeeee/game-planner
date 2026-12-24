@@ -23,6 +23,7 @@ import { StoryScreen } from '../story/StoryScreen'
 import { commitTyping } from '../ui/EditableText'
 import { Icon } from '../ui/Icon'
 import { WorldScreen } from '../world/WorldScreen'
+import { sameAs } from '../../shared/rules'
 import { PlanContext, type Nearness, type PlanContextValue } from './context'
 import type { PlanSession } from './session'
 import { SaveNotice } from './SaveNotice'
@@ -98,7 +99,13 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
     folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, next, nextKey: next?.field ? `${next.piece ?? 'intro'}:${next.field}` : '', fresh, shape, shapeAt, setShapeAt, openSet, setOpenSet, say, screen, create,
     set: (kind, id, values, group) => {
       const ref = findPiece(plan, id)
-      edit((before) => updatePiece(before, kind, id, values), ref ? `「${pieceName(ref)}」 고치기` : '고치기', group ?? (id === fresh ? `new:${id}` : undefined))
+      // 같은 것으로 이은 성장과 아이템은 한쪽 이름만 바꾸면 갈라지므로 함께 바꾼다.
+      const twin = 'name' in values ? sameAs(plan, id) : null
+      const name = 'name' in values ? String(values.name) : ''
+      edit((before) => {
+        const next = updatePiece(before, kind, id, values)
+        return twin ? updatePiece(next, twin.kind, twin.piece.id, { name }) : next
+      }, ref ? `「${pieceName(ref)}」 고치기` : '고치기', group ?? (id === fresh ? `new:${id}` : undefined))
     },
     add: (kind, setId, values) => create(kind, (before) => addPiece(before, kind, values, setId), '더하기'),
     addUnit: (after) => create('unit', (before) => addUnit(before, shape, after), `${plan.words.unit} 더하기`),

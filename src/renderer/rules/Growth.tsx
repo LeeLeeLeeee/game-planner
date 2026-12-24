@@ -1,11 +1,12 @@
 import type { HTMLAttributes, PointerEvent as ReactPointerEvent } from 'react'
 import { movePiece } from '../../shared/edit'
 import { josa } from '../../shared/korean'
-import { pieceName, type PieceRef } from '../../shared/pieces'
-import { growthLine } from '../../shared/rules'
+import { pieceName } from '../../shared/pieces'
+import { growthLine, joinSame, maybeSame, type Gain } from '../../shared/rules'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { usePlan } from '../plan/context'
+import { kindLabel } from '../plan/kinds'
 import { RefMark } from '../plan/LinkChips'
 import { ConfDot, PieceBox, PieceText, Plus, ZoneLink } from '../plan/parts'
 import type { Carry } from '../ui/useCarry'
@@ -16,13 +17,14 @@ export function Growth({ carry }: { carry: Carry }) {
   const { plan, add, go, edit } = usePlan()
   const { columns, loose } = growthLine(plan)
   // 레벨이 아직 없으면 옮길 곳이 없으므로 차례만 바꾼다.
-  const reorder = useReorder('growth-order', loose.map((ref) => ref.piece.id), (id, before) => edit((now) => movePiece(now, id, before), '차례 바꾸기'))
-  const card = (ref: PieceRef) => {
+  const reorder = useReorder('growth-order', loose.map(({ ref }) => ref.piece.id), (id, before) => edit((now) => movePiece(now, id, before), '차례 바꾸기'))
+  const card = (gain: Gain) => {
+    const { ref } = gain
     const { id } = ref.piece
     const drag = columns.length
       ? { className: carry.carried === id ? 'dragged' : '', onPointerDown: (event: ReactPointerEvent) => carry.begin(event, id, pieceName(ref), ['column']) }
       : reorder(id)
-    return <GainCard key={id} item={ref} drag={drag} />
+    return <GainCard key={id} gain={gain} drag={drag} />
   }
   return (
     <section className="openings">
@@ -53,13 +55,18 @@ export function Growth({ carry }: { carry: Carry }) {
   )
 }
 
-function GainCard({ item, drag }: { item: PieceRef; drag: HTMLAttributes<HTMLDivElement> }) {
+function GainCard({ gain: { ref: item, same }, drag }: { gain: Gain; drag: HTMLAttributes<HTMLDivElement> }) {
+  const { plan, edit } = usePlan()
   const { className, ...rest } = drag
   if (item.kind !== 'step') return <PieceBox {...rest} id={item.piece.id} className={`gain-card ${className}`}><RefMark item={item} size={16} /><b>{pieceName(item)}</b></PieceBox>
   const { piece } = item
+  const maybe = maybeSame(plan, piece.id)
   return (
     <PieceBox {...rest} id={piece.id} className={`gain-card step ${className}`} title={piece.line}>
-      <i className="grip" aria-hidden="true" /><ConfDot conf={piece.conf} /><b><PieceText kind="step" piece={piece} field="name" placeholder="무엇이 느나" /></b>{piece.at && <small>{piece.at}</small>}
+      <i className="grip" aria-hidden="true" />{same && <RefMark item={same} size={16} />}<ConfDot conf={piece.conf} />
+      <div><b><PieceText kind="step" piece={piece} field="name" placeholder="무엇이 느나" /></b>{piece.at && <small>{piece.at}</small>}
+        {maybe && <button className="text-button" title={`${kindLabel(plan, maybe.kind)} 「${pieceName(maybe)}」과 이름이 같습니다`} onClick={(event) => { event.stopPropagation(); edit((before) => joinSame(before, piece.id, maybe.piece.id), '같은 것으로 잇기') }}>같은 것으로 잇기</button>}
+      </div>
     </PieceBox>
   )
 }
