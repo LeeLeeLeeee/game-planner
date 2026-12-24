@@ -190,3 +190,60 @@ test('빈 칸이 있는 조각은 빈 칸만 채우고 적은 칸은 그대로 �
   await expect(page.locator('.ai-title')).toContainText('다르게 적기')
   await finish(app, root)
 })
+
+// 어느 조각을 골라도 자세한 창이 위쪽 줄, 고른 조각, 후보 띠를 가리지 않는다.
+for (const index of [0, 1, 2, 3]) {
+  test(`자세한 창은 위쪽 줄과 고른 조각과 후보 띠를 가리지 않는다 (보기 ${index + 1})`, async () => {
+    const root = makeRoot()
+    const { app, page } = await launch(root)
+    await page.evaluate(() => localStorage.setItem('ai-told', '1'))
+    await page.reload()
+    await page.locator('.examples .plan').nth(index).click()
+    /** 조각을 하나씩 골라 겹친 것을 모은다. */
+    const covered = (): Promise<{ seen: number; bad: string[] }> => page.evaluate(async () => {
+      const frame = (): Promise<void> => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())) })
+      const ids = [...new Set(Array.from(document.querySelectorAll<HTMLElement>('.board [data-piece]'), (one) => one.dataset.piece ?? ''))]
+      const bad: string[] = []
+      let seen = 0
+      for (const id of ids) {
+        const find = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>(`.board [data-piece="${CSS.escape(id)}"]`))
+        find()[0]?.click()
+        await Promise.resolve()
+        find()[0]?.scrollIntoView({ block: 'center' })
+        await frame()
+        const panel = document.querySelector<HTMLElement>('.beside')
+        if (!panel || panel.hidden) { bad.push(`${id}: 창이 없음`); continue }
+        seen += 1
+        const box = panel.getBoundingClientRect()
+        const others: [string, Element | null][] = [['위쪽 줄', document.querySelector('.lead')], ['후보 띠', document.querySelector('.ai-dock')], ...find().map((one): [string, Element] => ['고른 조각', one])]
+        for (const [name, other] of others) {
+          const at = other?.getBoundingClientRect()
+          if (at && at.width && box.left < at.right - 1 && box.right > at.left + 1 && box.top < at.bottom - 1 && box.bottom > at.top + 1) bad.push(`${id}: ${name}`)
+        }
+        if (box.height < 120 || box.bottom > innerHeight || box.right > innerWidth || box.left < 0) bad.push(`${id}: 창이 잘림 ${Math.round(box.height)}`)
+      }
+      return { seen, bad }
+    })
+    const check = async (): Promise<void> => {
+      const { seen, bad } = await covered()
+      expect(seen).toBeGreaterThan(10)
+      expect(bad).toEqual([])
+    }
+    const sizes = [{ width: 1440, height: 868 }, { width: 1280, height: 800 }]
+    for (const size of sizes) {
+      await page.setViewportSize(size)
+      await check()
+    }
+    // 맨 위의 띠와 목록 아래의 띠를 하나씩 열고 다시 본다.
+    for (const button of [ai(page, '인물'), page.locator('.tray .ai-mini').first()]) {
+      await page.keyboard.press('Escape')
+      await button.click()
+      await expect(names(page)).toHaveCount(3)
+      for (const size of sizes) {
+        await page.setViewportSize(size)
+        await check()
+      }
+    }
+    await finish(app, root)
+  })
+}

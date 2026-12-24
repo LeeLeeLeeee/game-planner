@@ -36,4 +36,10 @@ describe('화면의 자리 계산', () => {
     const at = { left: 900, right: 980, top: 300, bottom: 320 }
     expect(besideSpot(at, { width: 278, height: 200 }, { width: 1000, height: 800, top: 60 }).left + 278).toBeLessThan(900)
   })
+  it('옆 창은 양옆이 모두 좁으면 넓은 위나 아래에서 높이를 줄인다', () => {
+    const at = { left: 50, right: 950, top: 300, bottom: 400 }
+    const spot = besideSpot(at, { width: 278, height: 600 }, { width: 1000, height: 800, top: 60 })
+    expect(spot.top).toBeGreaterThan(400)
+    expect(spot.top + spot.maxHeight).toBeLessThan(800)
+  })
 })

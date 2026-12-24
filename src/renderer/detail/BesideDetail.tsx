@@ -15,28 +15,40 @@ export function BesideDetail() {
   useLayoutEffect(() => {
     const place = (): void => {
       const box = panel.current
-      const target = selected && document.querySelector(`.board [data-piece="${CSS.escape(selected)}"]`)
+      const targets = selected ? Array.from(document.querySelectorAll(`.board [data-piece="${CSS.escape(selected)}"]`)) : []
       if (!box) return
-      box.hidden = !target
-      if (!target) return
+      box.hidden = !targets.length
+      if (!targets.length) return
       // 고리의 세 칸은 떨어져 있어서, 나머지 칸을 가리지 않게 고리 전체의 바깥에 뜬다.
-      const at = (target.closest('.rings') ?? target).getBoundingClientRect()
-      const top = document.querySelector('.board')?.getBoundingClientRect().top ?? 0
+      // 장면처럼 두 곳에 나오는 조각은 두 곳을 모두 피한다.
+      const spots = targets.map((target) => (target.closest('.rings') ?? target).getBoundingClientRect())
+      const at = {
+        left: Math.min(...spots.map((one) => one.left)), right: Math.max(...spots.map((one) => one.right)),
+        top: Math.min(...spots.map((one) => one.top)), bottom: Math.max(...spots.map((one) => one.bottom))
+      }
+      // 위쪽 줄은 스크롤해도 붙어 있으므로 언제나 그 아래에서 자리를 찾는다.
+      const top = document.querySelector('.board .lead')?.getBoundingClientRect().bottom ?? 0
       // 후보 띠가 있으면 띠의 위나 아래 가운데 넓은 쪽에 뜬다.
       const dock = document.querySelector('.ai-dock')?.getBoundingClientRect()
       const isBelow = dock && innerHeight - dock.bottom > dock.top - top
       const from = (isBelow ? dock.bottom : top) + EDGE
       const to = dock && !isBelow ? Math.min(dock.top, innerHeight) : innerHeight
       box.style.maxHeight = `${to - from - EDGE}px`
-      const { left, top: y } = besideSpot(at, { width: box.offsetWidth, height: box.offsetHeight }, { top: from, width: innerWidth, height: to })
+      const { left, top: y, maxHeight } = besideSpot(at, { width: box.offsetWidth, height: box.offsetHeight }, { top: from, width: innerWidth, height: to })
+      box.style.maxHeight = `${maxHeight}px`
       box.style.left = `${left}px`
       box.style.top = `${y}px`
     }
     place()
     const board = document.querySelector('.board-scroll')
+    // 후보 띠가 길어지거나 짧아지면 판의 높이가 바뀐다.
+    const observer = new ResizeObserver(place)
+    const inner = document.querySelector('.board')
+    if (inner) observer.observe(inner)
     window.addEventListener('resize', place)
     board?.addEventListener('scroll', place)
     return () => {
+      observer.disconnect()
       window.removeEventListener('resize', place)
       board?.removeEventListener('scroll', place)
     }
