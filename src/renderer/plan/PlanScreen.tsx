@@ -200,7 +200,11 @@ function useLeaveSaved(session: PlanSession): void {
       const { saving, conflict, error } = session.getView()
       if (!saving || conflict || error) return
       event.preventDefault()
-      void session.flush().then(() => window.close())
+      void session.flush().then(() => {
+        const after = session.getView()
+        // 저장하지 못했으면 창을 남겨 알림에서 고르게 한다.
+        if (!after.conflict && !after.error) window.close()
+      })
     }
     window.addEventListener('beforeunload', onLeave)
     return () => window.removeEventListener('beforeunload', onLeave)
