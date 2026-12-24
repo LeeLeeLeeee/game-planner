@@ -35,7 +35,7 @@ const SCHEMAS = {
 }
 
 /**
- * 조각 하나를 더한다. 아이템과 적은 `setId`의 목록에, 없으면 그 종류의 첫 목록에 넣는다.
+ * 조각 하나를 더한다. 아이템과 적은 `setId`의 목록에, 없으면 그 종류의 첫 목록에 넣는다. 격자의 칸(at)은 정해 준 것만 적는다.
  * 레벨의 단위는 addUnit을 쓰면 지금 모양에 맞는 자리까지 잡는다.
  */
 export function addPiece<K extends PieceKind>(plan: Plan, kind: K, values: Partial<PieceTypes[K]> = {}, setId?: string): Added {
@@ -51,7 +51,10 @@ export function addPiece<K extends PieceKind>(plan: Plan, kind: K, values: Parti
     next.splice(ending < 0 ? next.length : ending, 0, piece as unknown as (typeof list)[number])
     return next
   })
-  return { plan: added, id }
+  // 이야기나 인물을 접어 둔 게임이라도 하나 적으면 편다.
+  const folded = kind === 'scene' ? 'story' : kind === 'person' ? 'people' : null
+  if (!folded || !added.folded.includes(folded)) return { plan: added, id }
+  return { plan: { ...added, folded: added.folded.filter((area) => area !== folded) }, id }
 }
 
 function addItem(plan: Plan, role: ItemSet['role'], id: string, values: object, setId?: string): Added {
@@ -62,20 +65,9 @@ function addItem(plan: Plan, role: ItemSet['role'], id: string, values: object, 
   }
   const { length } = target.items
   const item = itemSchema.parse({
-    icon: pick(ICONS, length), color: pick([...plan.look.colors, ...COLORS], length), at: emptyCell(target), ...values, id
+    icon: pick(ICONS, length), color: pick([...plan.look.colors, ...COLORS], length), ...values, id
   })
   return { plan: { ...plan, sets: plan.sets.map((set) => (set === target ? { ...set, items: [...set.items, item] } : set)) }, id }
-}
-
-/** 격자에서 처음 나오는 빈칸. 다른 기준은 첫 칸으로 둔다. */
-function emptyCell(set: ItemSet): Record<string, string> {
-  const at = Object.fromEntries(set.axes.flatMap((axis) => (axis.options[0] ? [[axis.id, axis.options[0].id]] : [])))
-  const x = set.axes.find((axis) => axis.id === set.x)
-  const y = set.axes.find((axis) => axis.id === set.y)
-  if (!x || !y) return at
-  const cells = x.options.flatMap((across) => y.options.map((down) => ({ [x.id]: across.id, [y.id]: down.id })))
-  const free = cells.find((cell) => !active(set.items).some((item) => item.at[x.id] === cell[x.id] && item.at[y.id] === cell[y.id]))
-  return { ...at, ...free }
 }
 
 /**
@@ -116,10 +108,12 @@ export function putBack(plan: Plan, id: string): Plan {
 /** 이름도 적지 않고 그만둔 빈 조각을 지운다. 사람이 적은 조각은 takeOut으로 뺀다. */
 export function discard(plan: Plan, id: string): Plan {
   const gone = changeLists(plan, (_kind, list) => list.filter((piece) => piece.id !== id))
+  const without = (ids: string[]): string[] => ids.filter((one) => one !== id)
   const { level } = gone
   return {
     ...gone,
     links: gone.links.filter((link) => link.a !== id && link.b !== id),
+    story: { ...gone.story, scenes: gone.story.scenes.map((scene) => (scene.plants.includes(id) || scene.needs.includes(id) ? { ...scene, plants: without(scene.plants), needs: without(scene.needs) } : scene)) },
     level: { ...level, doors: level.doors.filter((door) => door.a !== id && door.b !== id), start: level.start === id ? null : level.start }
   }
 }

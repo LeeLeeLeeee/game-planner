@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { cellName } from '../../shared/grid'
 import { ideaFields, INTRO_QUESTIONS, isTooEmpty, rewriting, type IdeaTarget } from '../../shared/ideas'
 import { quoted } from '../../shared/korean'
 import { findPiece, pieceName } from '../../shared/pieces'
@@ -9,12 +10,14 @@ import type { Ask } from './asks'
 import { CandidateCard } from './CandidateCard'
 import { useAi } from './context'
 
-export type DockPlace = 'top' | 'trays' | 'foot' | 'level'
+export type DockPlace = 'top' | 'trays' | 'foot' | 'level' | 'items' | 'world' | 'places' | 'sides' | 'story' | 'people'
 
 /** 띠가 끼어드는 자리. 부른 곳 가까이에 놓는다. */
 function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
-  if (screen === 'level') return 'level'
   const kind = target.do === 'add' ? target.kind : target.do === 'fill' ? findPiece(plan, target.piece)?.kind : null
+  if (screen === 'world') return kind === 'place' ? 'places' : kind === 'side' ? 'sides' : 'world'
+  if (screen === 'story') return kind === 'person' ? 'people' : 'story'
+  if (screen !== 'board') return screen
   if (kind === 'item' || kind === 'foe') return 'trays'
   return kind === 'unit' ? 'foot' : 'top'
 }
@@ -23,7 +26,11 @@ function titleOf(plan: Plan, target: IdeaTarget, isRewrite: boolean, now: string
   const tail = isRewrite ? ' 다르게 적기' : ''
   if (target.do === 'intro') return `한 줄 소개${tail}`
   if (target.do === 'pillar') return `지킬 것${tail}`
-  if (target.do === 'add') return `${('setId' in target && plan.sets.find((set) => set.id === target.setId)?.name) || kindLabel(plan, target.kind)} 더하기`
+  if (target.do === 'add') {
+    const set = 'setId' in target ? plan.sets.find((one) => one.id === target.setId) : undefined
+    const cell = set && 'at' in target && target.at ? cellName(set, target.at) : ''
+    return `${set?.name || kindLabel(plan, target.kind)} 더하기${cell && `: 「${cell}」 칸`}`
+  }
   const ref = findPiece(plan, target.piece)
   if (!ref) return ''
   const name = pieceName(ref)
@@ -43,10 +50,10 @@ function textNow(plan: Plan, { target, cards }: Ask): string {
 
 /** 후보 셋이 놓이는 띠. 판 위에 뜨지 않고 줄 사이에 끼어들어 아무것도 가리지 않는다. */
 export function AiDock({ at }: { at: DockPlace }) {
-  const { plan } = usePlan()
+  const { plan, screen } = usePlan()
   const { view } = useAi()
   const ask = view.open ? view.asks.get(view.open) : undefined
-  if (!ask || placeOf(plan, ask) !== at) return null
+  if (!ask || ask.screen !== screen || placeOf(plan, ask) !== at) return null
   return <Dock key={ask.key} ask={ask} at={at} />
 }
 

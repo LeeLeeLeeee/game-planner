@@ -9,7 +9,7 @@ import { PLACES } from '../art/placeData'
 import { usePlan } from '../plan/context'
 import { kindLabel } from '../plan/kinds'
 import { ConfButton, PieceText } from '../plan/parts'
-import { CheckField, ChipsField, ColorField, Field, GlyphField, NumberField, SelectField, toggled } from './fields'
+import { CheckField, ChipsField, ColorField, Field, GlyphField, NumberField, pieceColors, SelectField, toggled } from './fields'
 import { ShapeFields } from './ShapeFields'
 
 const NOWHERE = { value: '', label: '아직 안 정함' }
@@ -33,7 +33,7 @@ export function Detail() {
 
 function Fields(ref: PieceRef): ReactNode {
   const { plan, set } = usePlan()
-  const colors = [...plan.look.colors, '#c9b8f0', '#a8d7b1', '#e58f78', '#e9c277', '#9aa4c9', '#f3e6d0']
+  const colors = pieceColors(plan)
   const units = [NOWHERE, ...activeUnits(plan).map((unit) => ({ value: unit.id, label: unit.name || '이름 없음' }))]
 
   switch (ref.kind) {
@@ -207,7 +207,7 @@ function ItemFields({ kind, piece, itemSet, colors }: { kind: 'item' | 'foe'; pi
     <>
       <PieceText still className="h" kind={kind} piece={piece} field="name" placeholder="이름" />
       <PieceText still kind={kind} piece={piece} field="line" placeholder="어떤 것인가" />
-      <Field label={kind === 'item' ? '대신 잃는 것' : '약한 점'}><PieceText still kind={kind} piece={piece} field="lose" placeholder={kind === 'item' ? '고르면 무엇을 포기하나' : '어떻게 이기나'} /></Field>
+      <Field label={kind === 'item' ? '대신 잃는 것' : '대하는 법'}><PieceText still kind={kind} piece={piece} field="lose" placeholder={kind === 'item' ? '고르면 무엇을 포기하나' : '무엇을 하면 되나'} /></Field>
       {itemSet?.axes.map((axis) => (
         <SelectField
           key={axis.id}

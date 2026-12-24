@@ -1,5 +1,6 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { beginDrag, dropIdAt } from './drag'
+import { edgeScroll } from './edgeScroll'
 
 interface ReorderProps {
   className: string
@@ -20,16 +21,31 @@ export function useReorder(group: string, ids: string[], onMove: (id: string, be
       className: mark,
       'data-drop': group,
       'data-drop-id': id,
-      onPointerDown: (event) => beginDrag(event, {
-        start: () => setDrag({ id, over: null }),
-        move: ({ x, y }) => setDrag({ id, over: dropIdAt(group, x, y) }),
-        cancel: () => setDrag(null),
-        end: ({ x, y }) => {
+      onPointerDown: (event) => {
+        let last = { x: event.clientX, y: event.clientY }
+        let scroll: ReturnType<typeof edgeScroll> | null = null
+        const show = (): void => setDrag({ id, over: dropIdAt(group, last.x, last.y) })
+        const stop = (): void => {
+          scroll?.stop()
           setDrag(null)
-          const before = dropBefore(ids, id, dropIdAt(group, x, y))
-          if (before !== undefined) onMove(id, before)
         }
-      })
+        beginDrag(event, {
+          start: () => {
+            scroll = edgeScroll(show)
+          },
+          move: ({ x, y }) => {
+            last = { x, y }
+            scroll?.at(x, y)
+            show()
+          },
+          cancel: stop,
+          end: ({ x, y }) => {
+            stop()
+            const before = dropBefore(ids, id, dropIdAt(group, x, y))
+            if (before !== undefined) onMove(id, before)
+          }
+        })
+      }
     }
   }
 }

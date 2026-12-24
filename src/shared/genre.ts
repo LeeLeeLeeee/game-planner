@@ -1,4 +1,5 @@
 import { genreInfo } from './genres'
+import { regenreAxes } from './grid'
 import { active } from './pieces'
 import type { Genre, Plan } from './plan'
 import { SEASONS_OF_YEAR, setShapes } from './shapes'
@@ -24,8 +25,9 @@ export function changeGenre(plan: Plan, genre: Genre | null): Plan {
   }
   const genres = genre ? [genre, ...plan.genres.filter((other) => other !== genre && other !== old)] : []
   const before = plan.genreMemory[genre ?? 'none']
+  const regenred = plan.sets.map((set) => regenreAxes(set, old, genre))
   if (before) {
-    const sets = plan.sets.map((set) => ({ ...set, name: before.setNames[set.id] ?? set.name }))
+    const sets = regenred.map((set) => ({ ...set, name: before.setNames[set.id] ?? set.name }))
     const { words, folded, tensionWords, center } = before
     return setShapes({ ...plan, genres, genreMemory, sets, words, folded, tensionWords, intro: { ...plan.intro, center } }, before.shapes)
   }
@@ -38,7 +40,7 @@ export function changeGenre(plan: Plan, genre: Genre | null): Plan {
     tensionWords: info.tensionWords,
     folded: foldedFor(plan, genre),
     intro: { ...plan.intro, center: info.center },
-    sets: plan.sets.map((set) => (set === firstOf[set.role] ? { ...set, name: info.words[set.role] } : set))
+    sets: regenred.map((set) => (set.id === firstOf[set.role]?.id ? { ...set, name: info.words[set.role] } : set))
   }
   return setShapes(changed, [info.shape], SEASONS_OF_YEAR)
 }

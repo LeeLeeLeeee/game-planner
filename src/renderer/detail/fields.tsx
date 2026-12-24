@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import type { Plan } from '../../shared/plan'
 import { Glyph } from '../art/Glyph'
 
 // 옆 창에서 쓰는 칸.
@@ -79,6 +80,8 @@ export function GlyphField({ names, value, color, onChange }: { names: string[];
     </Field>
   )
 }
+
+export const pieceColors = (plan: Plan): string[] => [...plan.look.colors, '#c9b8f0', '#a8d7b1', '#e58f78', '#e9c277', '#9aa4c9', '#f3e6d0']
 
 export function ColorField({ value, options, onChange }: { value: string; options: string[]; onChange: (color: string) => void }) {
   return (

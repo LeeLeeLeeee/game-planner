@@ -1,0 +1,80 @@
+/* 이야기와 인물 화면 */
+.story .work-body { display: flex; flex-direction: column; }
+.story-head { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.story-head h2 { font-size: 13px; font-weight: 600; color: var(--g1); white-space: nowrap; }
+.story-head h2 b { color: #fff; margin-left: 2px; }
+.story-side { margin-left: auto; display: flex; align-items: center; gap: 16px; color: var(--fog); font-size: 12px; }
+.story-side b { color: #fff; }
+.scenes { flex: none; padding: 10px 0 0; }
+.scenes > .story-head { padding: 0 20px; }
+.scenes-empty { padding: 6px 20px 18px; }
+.story .ai-dock { margin-top: 10px; }
+
+.scene-line { display: flex; align-items: stretch; gap: 10px; overflow-x: auto; padding: 10px 20px 14px; }
+.scene-spot { display: flex; gap: 10px; flex: none; }
+.scene-card { width: 208px; min-height: 172px; display: flex; flex-direction: column; gap: 3px; padding: 8px 11px; border: 1px solid var(--iron); border-top: 3px solid var(--slate); border-radius: 7px; background-color: var(--card); cursor: grab; touch-action: none; }
+.many .scene-card { width: 172px; padding-inline: 9px; }
+.scene-card.big { border-top-color: var(--g1); background-color: color-mix(in srgb, var(--g1) 9%, #101010); }
+.scene-card.late { border-color: var(--bad); }
+.scene-card select { max-width: 100%; min-width: 0; background: none; border: 0; padding: 0; margin-left: -4px; font-size: 12px; color: var(--fog); cursor: pointer; text-overflow: ellipsis; }
+.scene-card select:hover { color: #fff; }
+.scene-card select option { background: var(--card); color: #fff; }
+.scene-card.big .scene-top select { color: var(--g1); }
+.scene-card select.bad-text { color: var(--bad); }
+.scene-top, .scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.scene-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.scene-card p { color: var(--pearl); font-size: 12px; line-height: 1.45; }
+.scene-foot { margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; color: var(--fog); }
+.scene-foot select { flex: 1; }
+.scene-words { white-space: nowrap; margin-left: auto; }
+.scene-words input { width: 40px; background: none; border: 0; border-bottom: 1px solid transparent; text-align: right; font-size: 12px; padding: 0 2px; appearance: textfield; }
+.scene-words input:hover, .scene-words input:focus { border-color: var(--slate); }
+.seed-line { display: flex; align-items: baseline; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--fog); }
+.seed-line b { flex: none; font-weight: 500; }
+.seed-line .cross { margin-left: auto; height: 17px; opacity: 0; }
+.scene-card:hover .seed-line .cross, .seed-line .cross:focus-visible { opacity: 1; }
+.seed-line.needs.ok { color: #a8d7b1; }
+.seed-line.needs.missing { color: var(--gold); }
+.seed-line.needs.late, .scene-late { color: var(--bad); }
+.scene-late { font-size: 12px; line-height: 1.4; }
+.scene-late .text-button { display: block; color: #fff; }
+.seed-adds { display: flex; flex-direction: column; align-items: flex-start; }
+.scene-people { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.scene-people button { padding: 2px; border-radius: 4px; opacity: 0.35; }
+.scene-people button.on { opacity: 1; background: #ffffff1f; }
+.scene-people button:hover { opacity: 1; }
+.seed-slot { width: 156px; display: flex; flex-direction: column; gap: 5px; padding: 9px 11px; border: 1px dashed var(--gold); border-radius: 7px; }
+.seed-slot small { color: var(--fog); font-size: 11px; }
+.seed-slot p { font-weight: 600; line-height: 1.4; }
+.seed-slot .btn { align-self: flex-start; margin-top: auto; padding: 0 8px; }
+
+.unit-strip { flex: none; display: flex; gap: 14px; padding: 10px 20px; border-block: 1px solid var(--line); background: var(--stage); }
+.unit-strip > p { flex: none; width: 74px; font-size: 12px; color: var(--g1); font-weight: 600; }
+.unit-strip > p small { display: block; margin-top: 4px; font-size: 11px; font-weight: 400; line-height: 1.4; color: var(--fog); }
+.strip-units { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; }
+.strip-unit { flex: 0 0 132px; min-width: 0; padding: 4px; font-size: 12px; line-height: 1.4; }
+.strip-unit b, .strip-unit small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip-unit small { color: var(--fog); font-size: 11px; }
+.unit-picture { display: block; aspect-ratio: 16 / 9; margin-bottom: 4px; border-radius: 4px; overflow: hidden; background: var(--p0); }
+.unit-picture svg { width: 100%; height: 100%; fill: var(--p1); margin: 0; }
+.unit-picture .picture { width: 100%; height: 100%; max-width: none; }
+
+.people { flex: 1 0 auto; display: flex; flex-direction: column; min-height: 330px; padding: 10px 20px 16px; }
+.people.none { min-height: 0; }
+.people-body { flex: 1; min-height: 270px; display: flex; margin-top: 10px; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.people-map { flex: 1; min-width: 0; display: flex; }
+.people-body > .side { max-height: 420px; }
+.person-card { height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 12px; overflow: hidden; border: 1px solid var(--iron); border-radius: 7px; background: var(--card); }
+.person-card > .gl, .person-card > .picture, .person-card > .picture-space { flex: none; }
+.person-card > div { min-width: 0; line-height: 1.35; }
+.person-card b, .person-card p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-card b { display: block; }
+.person-card p { color: var(--fog); font-size: 12px; }
+.tie { display: inline-flex; align-items: center; width: max-content; max-width: 200px; padding: 1px 2px 1px 8px; border-radius: 4px; background: #08090b; font-size: 12px; line-height: 1.35; color: var(--pearl); text-align: center; }
+.people .door-at { z-index: 3; }
+.tie .cross { opacity: 0; }
+.tie:hover .cross, .tie .cross:focus-visible { opacity: 1; }
+
+.story-backdrop { flex: none; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.backdrop-text { max-width: 820px; margin: 10px 0 8px; font-size: 21px; font-weight: 600; line-height: 1.5; }
+@media (max-height: 800px) { .strip-unit { flex-basis: 108px; } .unit-strip { padding-block: 7px; } }

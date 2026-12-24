@@ -1,0 +1,20 @@
+import type { Unit } from '../../shared/plan'
+import { PlaceArt } from '../art/Glyph'
+import { usePlan } from './context'
+import { Picture } from './Picture'
+
+/** 레벨의 단위를 알아볼 작은 그림: 게임의 그림, 방의 모양, 지역이나 장소의 그림 차례로 있는 것. */
+export function UnitPicture({ unit }: { unit: Unit }) {
+  const { plan } = usePlan()
+  const blocks = plan.level.shapes.includes('rooms') ? unit.byShape.rooms?.blocks ?? [] : []
+  const art = unit.byShape.regions?.art || plan.world.places.find((place) => place.id === unit.place)?.art || '_'
+  if (unit.picture) return <span className="unit-picture"><Picture path={unit.picture} /></span>
+  if (!blocks.length) return <span className="unit-picture"><PlaceArt name={art} palette={plan.look.palette} /></span>
+  return (
+    <span className="unit-picture">
+      <svg viewBox="0 0 96 54" preserveAspectRatio="none" aria-hidden="true">
+        {blocks.map(([x, y, width, height], index) => <rect key={index} x={x} y={y} width={width} height={height} />)}
+      </svg>
+    </span>
+  )
+}

@@ -4,6 +4,7 @@ import type { PieceKind, PieceTypes } from '../../shared/pieces'
 import { CONFIDENCES, type Confidence, type Item, type Person } from '../../shared/plan'
 import { Glyph } from '../art/Glyph'
 import { EditableText } from '../ui/EditableText'
+import type { Screen } from '../../shared/screens'
 import { usePlan } from './context'
 import { Picture } from './Picture'
 
@@ -90,4 +91,18 @@ export function PieceBox({ id, className = '', children, ...rest }: { id: string
       {children}
     </div>
   )
+}
+
+export const Plus = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button className="plus" aria-label={`${label} 더하기`} title={`${label} 더하기`} onClick={(event) => { event.stopPropagation(); onClick() }}>+</button>
+)
+
+export const FoldButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button className="text-button" onClick={(event) => { event.stopPropagation(); onClick() }}>{label}</button>
+)
+
+/** 영역의 이름. 누르면 고른 것을 그대로 두고 자세히 짜는 화면으로 간다. */
+export function ZoneLink({ to, children }: { to: Screen; children: string }) {
+  const { go, selected } = usePlan()
+  return <button className="zone-link" onClick={(event) => { event.stopPropagation(); go(to, selected) }}>{children} ›</button>
 }

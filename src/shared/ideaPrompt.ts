@@ -1,8 +1,9 @@
 import { digest } from './ideaDigest'
+import { cellParts, type Cell } from './grid'
 import { DECLINE_REASONS, ideaFields, rewriting, WAYS, type IdeaField, type IdeaTarget } from './ideas'
 import { josa } from './korean'
-import { findPiece, pieceName } from './pieces'
-import type { Plan } from './plan'
+import { active, findPiece, pieceName } from './pieces'
+import type { ItemSet, Plan } from './plan'
 
 // AI에게 보낼 글과 답의 모양.
 
@@ -100,10 +101,19 @@ function asking(plan: Plan, target: IdeaTarget, ids: Map<number, string>, isRewr
   if (kind === 'unit') return `${josa(plan.words.unit, '이', '가')} 될 ${count} ${target.after ? `${nameOf(target.after)} 바로 다음에 놓인다. ` : '맨 끝에 놓인다. '}${ADD_ASKS.unit}`
   if (kind === 'item' || kind === 'foe') {
     const set = plan.sets.find((one) => (target.setId ? one.id === target.setId : one.role === kind))
-    return `「${set?.name || plan.words[kind]}」 목록의 ${count} ${ADD_ASKS[kind]}`
+    return `「${set?.name || plan.words[kind]}」 목록의 ${count} ${ADD_ASKS[kind]}${set && target.at ? cellAsk(set, target.at) : ''}`
   }
   const isFirstScene = kind === 'scene' && !plan.story.scenes.some((scene) => !scene.out)
   return `${count} ${isFirstScene ? '이야기의 결말이 될 장면. 아직 장면이 없으므로 끝부터 정한다.' : ADD_ASKS[kind]}`
+}
+
+/** 격자의 칸에서 불렀을 때. 기준마다 그 자리에 이미 있는 것을 본보기로 보인다. */
+function cellAsk(set: ItemSet, cell: Cell): string {
+  const rows = cellParts(set, cell).map(({ axis, option, id, optionId }) => {
+    const there = active(set.items).filter((item) => item.name && item.at[id] === optionId).slice(0, 3).map((item) => `「${item.name}」`)
+    return `- 「${axis}」 기준에서 「${option}」${there.length ? `. 이미 여기 있는 것: ${there.join(', ')}` : ''}`
+  })
+  return `\n셋 모두 아래 자리에 놓인다.\n${rows.join('\n')}\n기준을 하나씩 따져, 하나라도 다른 자리가 더 어울리면 버리고 다시 생각한다. 한 줄에 적은 일만 보고도 모든 기준에서 그 자리라고 짐작할 수 있어야 한다. 기준의 말을 그대로 옮겨 적지는 않는다.`
 }
 
 function fieldLine({ field, label, max, guide, values }: IdeaField, i: number, now?: string): string {
