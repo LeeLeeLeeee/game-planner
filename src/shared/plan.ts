@@ -39,6 +39,8 @@ const piece = {
   out: flag
 }
 const named = { ...piece, name: text, line: text }
+/** 사람이 직접 이은 aixel 에셋(assetId). 만들 때 남은 표시로 안 것은 적지 않는다. */
+const asset = nullableId
 
 // ── 소개와 핵심 재미 ──
 export const loopSchema = z.looseObject({
@@ -116,7 +118,8 @@ export const personSchema = z.looseObject({
   y: z.number().default(50),
   icon: text,
   color: text,
-  picture: text
+  picture: text,
+  asset
 })
 
 const storySchema = z.looseObject({
@@ -154,7 +157,8 @@ export const itemSchema = z.looseObject({
   at: z.record(z.string(), z.string()).default({}),
   /** 이 적이 시험하는 행동의 id. */
   tests: nullableId,
-  boss: flag
+  boss: flag,
+  asset
 })
 export const axisSchema = z.looseObject({
   id: z.string().min(1),
@@ -207,6 +211,8 @@ export const unitSchema = z.looseObject({
   /** 게임에 만들어져 있음. */
   made: flag,
   picture: text,
+  /** 사람이 직접 이은 게임의 방(폴더 이름). 만들 때 남은 표시로 안 것은 적지 않는다. */
+  room: nullableId,
   byShape: byShapeSchema.prefault({})
 })
 /** 두 단위를 잇는 문이나 선. `need`는 지나가는 데 필요한 것의 id. */
@@ -299,7 +305,9 @@ export const workSchema = z.looseObject({
   /** 이번 / 다음 게임 / 버림. */
   when: z.enum(['now', 'next', 'never']).default('now'),
   /** 지킬 것과 부딪힘. */
-  clash: flag
+  clash: flag,
+  /** 게임과 다른 곳을 할 일로 남긴 것이면 그 다른 곳의 id(match.ts). */
+  gap: nullableId
 })
 
 const makeSchema = z.looseObject({
@@ -311,6 +319,15 @@ const makeSchema = z.looseObject({
   /** 게임에 있는 그림과, 기획과 게임이 다른 곳. */
   found: z.array(z.looseObject({ name: text, picture: text })).default([]),
   differences: z.array(z.looseObject({ id: z.string().min(1), what: text, plan: text, game: text, picture: text })).default([])
+})
+
+// ── 이은 게임 ──
+const gameSchema = z.looseObject({
+  /** 게임 폴더(절대 경로). */
+  folder: z.string().min(1),
+  /** Workbench가 정한 게임 ID와 aixel 라이브러리 폴더. null이면 Workbench의 게임 목록에서 찾는다. */
+  id: nullableId,
+  library: nullableId
 })
 
 // ── 기획 하나 ──
@@ -359,6 +376,8 @@ const planShape = z.looseObject({
   level: levelSchema.prefault({}),
   look: lookSchema.prefault({}),
   make: makeSchema.prefault({}),
+  /** 사람이 직접 이은 게임. 이 기획에서 만든 게임은 게임에 남은 표시로 안다. */
+  game: gameSchema.nullable().default(null),
   links: z.array(linkSchema).default([]),
   reviews: z.array(reviewSchema).default([]),
   /** 「이건 아님」 한 AI 후보. */
@@ -428,6 +447,7 @@ export type Candidate = Known<z.infer<typeof candidateSchema>>
 export type Amount = Known<z.infer<typeof amountSchema>>
 export type Work = Known<z.infer<typeof workSchema>>
 export type Link = Known<z.infer<typeof linkSchema>>
+export type GameLink = Known<z.infer<typeof gameSchema>>
 export type Review = Known<z.infer<typeof reviewSchema>>
 
 export type PlanParse = { ok: true; plan: Plan } | { ok: false; reason: string }
