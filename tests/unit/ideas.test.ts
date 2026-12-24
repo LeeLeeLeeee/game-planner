@@ -4,7 +4,7 @@ import { takeOut } from '../../src/shared/edit'
 import { readIdeas } from '../../src/shared/ideaAnswer'
 import { digest } from '../../src/shared/ideaDigest'
 import { ideaPrompt, keyOf } from '../../src/shared/ideaPrompt'
-import { ADDABLE, applyIdea, declineIdea, ideaFields, ideaText, isTooEmpty, removeDeclined, targetKey, type Idea, type IdeaTarget } from '../../src/shared/ideas'
+import { ADDABLE, applyIdea, declineIdea, ideaFields, ideaText, isTooEmpty, removeDeclined, rewriting, targetKey, WAYS, type Idea, type IdeaTarget } from '../../src/shared/ideas'
 import { connections } from '../../src/shared/links'
 import { allPieces, findPiece } from '../../src/shared/pieces'
 import { planSchema, type Plan } from '../../src/shared/plan'
@@ -66,6 +66,50 @@ describe('채울 칸', () => {
     const plan = example('shop')
     const keys = [...ADDABLE.map((kind) => addTarget(plan, kind)), { do: 'add', kind: 'item', setId: plan.sets[1].id }, { do: 'intro' }, { do: 'pillar' }, { do: 'fill', piece: 'a' }, { do: 'fill', piece: 'a', fields: ['why'] }] as IdeaTarget[]
     expect(new Set(keys.map(targetKey)).size).toBe(keys.length)
+  })
+})
+
+describe('다르게 적기', () => {
+  const plan = example('hunt')
+  const foe = setOf(plan, 'foe').items[1]
+  const blank = plan.world.laws.find((law) => !law.why)!
+
+  it('채울 칸이 모두 적혀 있을 때만이고, 빈 칸이 섞이면 빈 칸만 채운다', () => {
+    expect(rewriting(plan, { do: 'fill', piece: foe.id })).toEqual([{ field: 'line', label: '한 줄', text: foe.line }])
+    expect(rewriting(plan, { do: 'fill', piece: blank.id })).toEqual([])
+    expect(ideaFields(plan, { do: 'fill', piece: blank.id, fields: ['text', 'why'] }).map((one) => one.field)).toEqual(['why'])
+    expect(rewriting(plan, { do: 'intro' })).toHaveLength(3)
+    expect(rewriting(plan, { do: 'add', kind: 'law' })).toEqual([])
+    expect(rewriting(plan, { do: 'fill', piece: 'none' })).toEqual([])
+  })
+
+  it('지금 글과 방향 셋을 보내고, 기댄 것을 묻지 않는다', () => {
+    const { text, schema } = ideaPrompt(plan, { do: 'fill', piece: foe.id })
+    expect(text).toContain(`지금 글: 「${foe.line}」`)
+    for (const way of WAYS) expect(text).toContain(way)
+    expect(JSON.stringify(schema)).not.toContain('uses')
+  })
+
+  it('방향은 답의 차례를 따르고, 지금 글과 같은 것은 뺀다', () => {
+    const target: IdeaTarget = { do: 'fill', piece: foe.id }
+    const ideas = readIdeas({ candidates: [{ line: foe.line, cost: '' }, { line: '우산이 돌아온다', cost: '' }, { line: '돌아와 막는다', cost: '펴지는 모습' }] }, plan, target, ideaPrompt(plan, target))
+    expect(ideas).toMatchObject([{ way: WAYS[1], basis: '', uses: [], cost: '' }, { way: WAYS[2], cost: '펴지는 모습' }])
+  })
+
+  it('이어 읽는 칸은 하나쯤 그대로여도 된다', () => {
+    const target: IdeaTarget = { do: 'intro' }
+    const { who, does, but } = plan.intro
+    const same = { who, does, but, cost: '' }
+    const ideas = readIdeas({ candidates: [same, { ...same, but: '첫차까지 버틴다' }, { ...same, does: '물건을 쓸며' }] }, plan, target, ideaPrompt(plan, target))
+    expect(ideas).toHaveLength(2)
+  })
+
+  it('확신과 이음을 건드리지 않는다', () => {
+    const target: IdeaTarget = { do: 'fill', piece: foe.id }
+    const { plan: after, label } = applied(plan, target, { ...ideaFor(plan, target, { line: '돌아와 막는다' }), way: WAYS[2] })
+    expect(findPiece(after, foe.id)?.piece).toEqual({ ...foe, line: '돌아와 막는다' })
+    expect(after.links).toEqual(plan.links)
+    expect(label).toContain('다르게 적음')
   })
 })
 

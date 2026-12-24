@@ -11,7 +11,10 @@ export const ADDABLE = ['law', 'place', 'side', 'past', 'person', 'scene', 'syst
 export type AddableKind = (typeof ADDABLE)[number]
 export type IntroField = 'who' | 'does' | 'but'
 
-/** 무엇의 후보인가. `fields`를 비우면 빈 칸들, 빈 칸이 없으면 그 조각의 주된 칸이다. */
+/**
+ * 무엇의 후보인가. 채우기는 빈 칸이 있으면 빈 칸만 채우고 적은 칸은 건드리지 않는다. 빈 칸이 없으면 주된 칸을 같은 뜻으로 다르게 적는다(rewriting).
+ * `fields`를 적으면 그 칸들만 본다.
+ */
 export type IdeaTarget =
   | { do: 'add'; kind: Exclude<AddableKind, 'item' | 'foe' | 'unit'> }
   /** `setId`가 없으면 그 종류의 첫 목록. */
@@ -33,10 +36,12 @@ export interface IdeaPart {
 export interface Idea {
   id: string
   parts: IdeaPart[]
+  /** 다르게 적기일 때만: 어떻게 다듬었나(WAYS). 이때 `basis`와 `uses`는 비고, `cost`는 다듬으면서 빠진 뜻이다. */
+  way?: string
   /** 기댄 것을 적은 글과, 고르면 이을 조각의 id. */
   basis: string
   uses: string[]
-  /** 포기: 더 만들거나 잃는 것. */
+  /** 포기: 더 만들거나 잃는 것. 빈 글이면 보이지 않는다. */
   cost: string
 }
 
@@ -88,18 +93,18 @@ const PIECE_FIELDS: Record<Exclude<PieceKind, 'work'>, IdeaField[]> = {
     field('change', '무엇이 달라지나', '얻은 것 때문에 다음에 달라지는 것', 25), field('why', '왜 또 하고 싶나', '바로 한 번 더 하고 싶어지는 까닭')
   ],
   similar: [field('name', '이름', '정말 나와 있는 게임의 이름', 40), field('same', '닮은 점', '이 게임과 닮은 점'), field('different', '다른 점', '이 게임이 다르게 하는 점')],
-  law: [field('text', '규칙', '이 세계에서만 참인 것. 플레이어가 눈으로 보거나 당하는 일로'), field('why', '까닭', '세계 안에서 왜 그렇게 되었나')],
+  law: [field('text', '규칙', '이 세계에서만 참인 것 하나. 플레이어가 눈으로 보거나 당하는 일로'), field('why', '까닭', '세계 안에서 왜 그렇게 되었나')],
   place: named('장소 이름', '거기 가면 무엇이 있고 무엇을 하게 되나'),
   side: named('세력 이름', '무엇을 원하고, 그래서 플레이어를 돕거나 막나'),
   past: named('지난 일의 이름', '언제 무슨 일이 있었고 지금 무엇이 남았나'),
   scene: [field('title', '제목', '장면의 이름', 16), field('line', '한 줄', '플레이어 앞에서 일어나는 일')],
   seed: [field('text', '심는 것', '나중에 뜻이 드러나는 것')],
-  person: [field('name', '이름', '인물의 이름', NAME), field('want', '원하는 것', '이 인물이 원하는 것'), field('can', '할 수 있는 것', '이 인물이라서 할 수 있는 것')],
+  person: [field('name', '이름', '인물의 이름', NAME), field('want', '원하는 것', '이 인물이 바라는 것 하나. 「~고 싶다」로 끝낸다'), field('can', '할 수 있는 것', '이 인물이라서 할 수 있는 것 하나')],
   system: named('규칙 이름', '무엇을 하면 무엇이 어떻게 되나'),
   step: named('성장 이름', '무엇이 새로 되거나 달라지나'),
-  item: [...named('이름', '플레이어가 쓰면 무슨 일이 생기나'), field('lose', '대신 잃는 것', '고르거나 쓰면 놀이에서 잃는 것')],
-  foe: named('이름', '플레이어가 이것 때문에 무엇을 다르게 하게 되나'),
-  unit: named('이름', '플레이어가 여기서 겪는 일'),
+  item: [...named('이름', '쓰면 생기는 일 하나'), field('lose', '대신 잃는 것', '고르거나 쓰면 놀이에서 잃는 것')],
+  foe: named('이름', '이것이 하는 짓 하나. 플레이어가 어떻게 맞서는지는 적지 않는다'),
+  unit: named('이름', '여기서 플레이어가 겪는 일 하나'),
   day: named('때의 이름', '그때 하는 일'),
   action: [field('name', '행동', '플레이어가 버튼으로 하는 일', NAME)],
   music: named('음악 이름', '어떤 소리가 들리나')
@@ -128,16 +133,30 @@ function addFields(plan: Plan, target: Extract<IdeaTarget, { do: 'add' }>): Idea
   const wanted = ADD_FIELDS[kind]
   const fields = PIECE_FIELDS[kind].filter((one) => !wanted || wanted.includes(one.field))
   if (kind === 'item' || kind === 'foe') return [...fields, ...axisFields(targetSet(plan, kind, target.setId))]
-  if (kind === 'system') return [...fields, { ...field('kind', '종류', '하는 일에 맞는 것'), values: Object.fromEntries(SYSTEM_KINDS.map((one) => [SYSTEM_KIND_LABELS[one], one])) }]
+  if (kind === 'system') return [...fields, { ...field('kind', '종류', '하는 일에 맞는 것. 「이김」과 「짐」은 판이나 게임이 끝나는 조건일 때만'), values: Object.fromEntries(SYSTEM_KINDS.map((one) => [SYSTEM_KIND_LABELS[one], one])) }]
   if (kind === 'unit') return [...fields, { ...field('tension', '긴장', '앞뒤와 견주어 알맞은 것'), values: Object.fromEntries([1, 2, 3, 4, 5].map((level) => [tensionLabel(plan, level), level])) }]
   return fields
 }
 
-/** `wanted`가 없으면 빈 칸들, 빈 칸도 없으면 `main`. */
+const written = (now: Record<string, unknown>, name: string): string => String(now[name] ?? '').trim()
+
+/** 빈 칸이 있으면 빈 칸들만. 모두 적었으면 `wanted`, 그것도 없으면 `main`. */
 function chooseFields(all: IdeaField[], now: Record<string, unknown>, main: string[], wanted?: string[]): IdeaField[] {
-  if (wanted?.length) return all.filter((one) => wanted.includes(one.field))
-  const blank = all.filter((one) => !String(now[one.field] ?? '').trim())
-  return blank.length ? blank : all.filter((one) => main.includes(one.field))
+  const pool = wanted?.length ? all.filter((one) => wanted.includes(one.field)) : all
+  const blank = pool.filter((one) => !written(now, one.field))
+  if (blank.length) return blank
+  return wanted?.length ? pool : all.filter((one) => main.includes(one.field))
+}
+
+/** 다르게 적기 셋의 방향. AI는 이 차례대로 답한다. */
+export const WAYS = ['더 또렷하게', '플레이어가 겪는 일로', '더 짧고 날카롭게'] as const
+
+/** 채울 칸이 모두 이미 적혀 있으면 그 글들. 이때 후보는 같은 뜻을 다르게 적은 것이다. 더하기와 빈 칸 채우기는 빈 목록. */
+export function rewriting(plan: Plan, target: IdeaTarget): IdeaPart[] {
+  if (target.do === 'add') return []
+  const now: Record<string, unknown> = target.do === 'fill' ? { ...activePieces(plan).get(target.piece)?.piece } : { ...plan.intro }
+  const parts = ideaFields(plan, target).map((one) => ({ field: one.field, label: one.label, text: written(now, one.field) }))
+  return parts.every((part) => part.text) ? parts : []
 }
 
 const pieceFields = (kind: PieceKind): IdeaField[] => (kind === 'work' ? [] : PIECE_FIELDS[kind])
@@ -167,15 +186,18 @@ export type Applied =
     }
   | { ok: false; reason: string }
 
-/** 후보를 「지금」 기획에 짐작으로 넣고, 기댄 조각과 잇는다. 사람이 글을 고친 후보도 그대로 받는다. */
+/**
+ * 후보를 「지금」 기획에 짐작으로 넣고, 기댄 조각과 잇는다. 사람이 글을 고친 후보도 그대로 받는다.
+ * 다르게 적기는 뜻이 그대로이므로 확신과 이음을 건드리지 않는다.
+ */
 export function applyIdea(plan: Plan, target: IdeaTarget, idea: Idea): Applied {
-  const label = `AI 후보 「${idea.parts[0]?.text ?? ''}」 넣음`
+  const label = `AI 후보 「${idea.parts[0]?.text ?? ''}」${idea.way ? '로 다르게 적음' : ' 넣음'}`
   if (target.do === 'add') return addIdea(plan, target, idea, label)
   const texts = Object.fromEntries(idea.parts.map((part) => [part.field, part.text.trim()]))
   if (target.do !== 'fill') return { ok: true, plan: { ...plan, intro: { ...plan.intro, ...texts } }, id: null, label, notice: null }
   const ref = activePieces(plan).get(target.piece)
   if (!ref) return { ok: false, reason: '채우려던 것이 그사이 기획에서 빠졌습니다. 서랍에서 되살리면 넣을 수 있습니다.' }
-  const filled = updatePiece(plan, ref.kind, ref.piece.id, { ...texts, conf: 'guess' })
+  const filled = updatePiece(plan, ref.kind, ref.piece.id, { ...texts, conf: idea.way ? ref.piece.conf : 'guess' })
   return { ok: true, plan: linkUses(filled, ref.piece.id, idea.uses), id: ref.piece.id, label, notice: null }
 }
 
