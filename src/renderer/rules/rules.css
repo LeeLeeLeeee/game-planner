@@ -1,0 +1,74 @@
+/* 규칙과 성장 화면 */
+.rules-work .work-body { overflow: hidden; }
+.rules-body { display: flex; height: 100%; }
+.rules-main { flex: 1; min-width: 0; overflow: auto; padding: 14px 24px 28px; }
+.rules-main h2 { font-size: 12px; font-weight: 600; color: var(--g1); }
+.rules-main .zone-head .ai-mini, .rules-main .zone-head .plus { margin-left: 0; }
+.rules-main .openings .zone-link { margin-left: auto; }
+
+.rule-field { position: relative; margin-top: 6px; border: 1px solid var(--iron); border-radius: 8px; overflow: hidden; background: #08090b; }
+.rule-field .canvas { background-color: transparent; }
+.rule-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--fog); }
+.flow-heads { position: absolute; width: 0; height: 0; }
+.flow-heads path { fill: #9aa3b0; }
+.flow-heads marker[id$='near'] path { fill: #fff; }
+.rule-field .wires .flows { stroke: #9aa3b0; stroke-width: 2.5; }
+.rule-field .wires .to { marker-end: url(#flow-head); }
+.rule-field .wires .both { marker-start: url(#flow-head); marker-end: url(#flow-head); }
+.rule-field .wires .plain { stroke-width: 1.5; stroke-dasharray: 3 6; }
+.rule-field .wires .near { stroke: #fff; }
+.rule-field .wires .to.near { marker-end: url(#flow-head-near); }
+.rule-field .wires .both.near { marker-start: url(#flow-head-near); marker-end: url(#flow-head-near); }
+
+.rule-card { height: 100%; padding: 8px 10px; border: 1px solid var(--iron); border-radius: 7px; background: var(--card); overflow: hidden; }
+.rule-card.resource { border-color: color-mix(in srgb, var(--g1) 60%, #000); }
+.rule-card.win, .rule-card.lose { border-style: double; border-width: 3px; padding: 6px 8px; }
+.rule-card header { display: flex; align-items: center; gap: 7px; }
+.rule-card header .gl { color: var(--g1); flex: none; }
+.rule-card header b { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.25; max-height: 34px; overflow: hidden; }
+.rule-card.resource header b { white-space: nowrap; text-overflow: ellipsis; }
+.rule-line { margin-top: 4px; color: var(--pearl); font-size: 11.5px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rule-line small { color: var(--ash); font-size: 11px; margin-right: 3px; }
+.rule-flows { display: grid; gap: 2px; margin-top: 3px; }
+.rule-flows p { display: flex; align-items: center; gap: 6px; height: 21px; padding: 0 5px; margin: 0 -5px; border-radius: 4px; font-size: 11.5px; }
+.rule-flows small { flex: none; color: var(--ash); font-size: 11px; }
+.rule-flows span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rule-flows .warn { background: #3a1a18; color: var(--bad); }
+.rule-flows .warn small { color: inherit; }
+
+.flow-note { position: relative; display: flex; align-items: center; min-height: 24px; max-width: 150px; padding: 1px 9px; border-radius: 12px; background: #15171b; border: 1px solid var(--iron); font-size: 11.5px; white-space: nowrap; }
+.flow-note .ed { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
+.flow-note.blank:not(:hover, :focus-within) { opacity: 0.55; }
+.flow-tools { position: absolute; left: calc(100% - 6px); display: none; border-radius: 12px; background: #15171b; border: 1px solid var(--iron); }
+.flow-note:hover .flow-tools, .flow-note:focus-within .flow-tools { display: flex; }
+.flow-tools button { width: 26px; height: 24px; color: var(--fog); }
+.flow-tools button:hover { color: #fff; }
+.door-at:has(.flow-note:hover, .flow-note:focus-within) { z-index: 4; }
+
+.openings { margin-top: 20px; }
+.growth-loose { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 4px 6px; margin: 0 -6px 8px; border-radius: 6px; }
+.growth-loose > small { color: var(--fog); font-size: 12px; margin-right: 6px; }
+.growth-line { display: flex; overflow-x: auto; padding: 6px 0 10px; }
+.growth-column { flex: 1 0 132px; max-width: 240px; min-height: 128px; padding: 0 10px 8px 0; border-top: 2px solid var(--iron); display: flex; flex-direction: column; gap: 5px; border-radius: 0 0 6px 6px; }
+.growth-unit { position: relative; padding: 9px 0 3px; text-align: left; }
+.growth-unit::before { content: ''; position: absolute; left: 0; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--g1); }
+.growth-unit small { display: block; min-height: 17px; color: var(--fog); font-size: 11.5px; }
+.growth-unit b { font-size: 13px; line-height: 1.3; }
+.growth-unit:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.growth-column .bad-text { font-size: 11.5px; line-height: 1.35; }
+.gain-card { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 8px; border: 1px solid var(--iron); background-color: var(--card); cursor: grab; touch-action: none; font-size: 12.5px; }
+.gain-card b { min-width: 0; font-weight: 600; line-height: 1.3; }
+.gain-card small { flex: none; color: var(--fog); font-size: 11px; }
+.gain-card.step { border-color: color-mix(in srgb, var(--g1) 55%, #000); padding-left: 3px; }
+.gain-card.dragged { opacity: 0.4; }
+
+.rules-side { width: 252px; }
+.rules-side .detail { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.rule-kinds { display: grid; gap: 4px; }
+.rule-kinds button { display: flex; align-items: center; gap: 10px; padding: 6px 9px; border: 1px dashed var(--slate); border-radius: 6px; text-align: left; cursor: grab; touch-action: none; }
+.rule-kinds button:hover { border-color: #fff; }
+.rule-kinds .has { border-style: solid; border-color: var(--iron); background: var(--card); }
+.rule-kinds .gl { color: var(--g1); flex: none; }
+.rule-kinds span { color: var(--fog); font-size: 11.5px; line-height: 1.35; }
+.rule-kinds b { display: block; color: #fff; font-size: 13px; }
+@media (max-width: 1320px) { .rules-main { padding-inline: 18px; } .rules-side { width: 226px; } }

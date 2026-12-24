@@ -5,6 +5,7 @@ import { connections, type Connections } from './links'
 import { aboutWhen, endDate } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
+import { oneSided } from './rules'
 import { homeOf, type Screen } from './screens'
 import { seedNeeds } from './story'
 
@@ -42,7 +43,7 @@ export function findings(plan: Plan, today: Date): Finding[] {
   const facts: Facts = { plan, pieces: activePieces(plan), links: connections(plan), ...playOrder(plan) }
   const found = [
     ...stuckRooms(facts), ...timeGap(facts), ...untaught(facts), ...noRest(facts), ...storyGaps(facts),
-    ...unusedPieces(facts), ...clashes(facts), ...tooLate(plan, today)
+    ...unusedPieces(facts), ...oneWay(plan), ...clashes(facts), ...tooLate(plan, today)
   ]
   const reviews = plan.reviews.map(({ id, what, why, screen, piece }): Finding => {
     const ref = piece ? facts.pieces.get(piece) : undefined
@@ -190,6 +191,18 @@ function unusedPieces({ plan, pieces, links, order }: Facts): Finding[] {
   })
   return [...laws, ...idle, ...foes, ...items]
 }
+
+/** 들어오기만 하거나 나가기만 하는 자원. 들고 남을 하나도 안 이었으면 아직 말하지 않는다. */
+const oneWay = (plan: Plan): Finding[] => active(plan.rules.systems).flatMap((system) => {
+  const side = system.name && oneSided(plan, system)
+  if (!side) return []
+  const isIn = side === 'in'
+  return [onHome('system', {
+    id: `flow:${system.id}`, piece: system.id, fix: `${quoted(system.name, '이', '가')} ${isIn ? '나갈' : '들어올'} 곳 잇기`,
+    what: `${quoted(system.name, '이', '가')} ${isIn ? '들어오기만' : '나가기만'} 함`,
+    why: isIn ? '쓸 곳이 없으면 모을 까닭이 없음' : '다시 얻을 곳이 없으면 언젠가 바닥남'
+  })]
+})
 
 const clashes = ({ plan }: Facts): Finding[] =>
   active(plan.make.work).filter((work) => work.clash && work.when === 'now').map((work) => onBoard({

@@ -5,7 +5,7 @@ import type { AddableKind, IdeaTarget } from '../../shared/ideas'
 import { josa, minutesText } from '../../shared/korean'
 import { activeUnits, levelMinutes } from '../../shared/level'
 import { active, activePieces, type PieceKind, type PieceTypes } from '../../shared/pieces'
-import { VIEWS, type ItemSet, type SystemKind } from '../../shared/plan'
+import { VIEWS, type ItemSet } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { Glyph, PlaceArt } from '../art/Glyph'
@@ -14,7 +14,7 @@ import { BesideDetail } from '../detail/BesideDetail'
 import { MadeTag } from '../game/GameArt'
 import { Lead } from '../plan/Lead'
 import { ConfDot, FoldButton, Mark, PieceBox, PieceText, Plus, ZoneLink } from '../plan/parts'
-import { kindLabel } from '../plan/kinds'
+import { kindLabel, SYSTEM_GLYPHS } from '../plan/kinds'
 import { usePlan } from '../plan/context'
 import { useFold } from '../plan/useFold'
 import { ScoreCurve } from '../score/ScoreCurve'
@@ -24,7 +24,6 @@ import { Center } from './Center'
 import { MakeSummary } from './MakeSummary'
 import { FoldLevel, Side } from './Side'
 
-const SYSTEM_GLYPHS: Record<SystemKind, string> = { fight: 'fight', resource: 'coin', time: 'clock', growth: 'up', win: 'flag', lose: 'skull', keep: 'heart', relation: 'hand' }
 
 /** 기획 전체: 가운데에 재미의 고리, 둘레에 정한 내용, 아래에 게임이 흘러가는 곡선. */
 export function BoardScreen() {

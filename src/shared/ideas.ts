@@ -8,7 +8,7 @@ import { SYSTEM_KINDS, type ItemSet, type Plan, type Shape } from './plan'
 
 // AI 후보: 무엇의 후보를 부르나, 후보의 모양, 고른 것을 기획에 넣기, 거절 기록. 후보는 고르기 전까지 기획의 조각이 아니다.
 
-export const ADDABLE = ['similar', 'law', 'place', 'side', 'past', 'person', 'scene', 'system', 'action', 'hud', 'music', 'item', 'foe', 'unit'] as const
+export const ADDABLE = ['similar', 'law', 'place', 'side', 'past', 'person', 'scene', 'system', 'step', 'action', 'hud', 'music', 'item', 'foe', 'unit'] as const
 export type AddableKind = (typeof ADDABLE)[number]
 export type IntroField = 'who' | 'does' | 'but' | 'audience' | 'unknown' | 'test'
 

@@ -1,5 +1,5 @@
 import type { PieceKind } from '../../shared/pieces'
-import type { Plan } from '../../shared/plan'
+import type { Plan, SystemKind } from '../../shared/plan'
 
 const LABELS: Record<Exclude<PieceKind, 'unit' | 'item' | 'foe'>, string> = {
   loop: '재미', similar: '비슷한 게임', law: '세계의 규칙', place: '장소', side: '세력', past: '지난 일', scene: '이야기', seed: '심는 것',
@@ -11,3 +11,5 @@ export function kindLabel(plan: Plan, kind: PieceKind): string {
   if (kind === 'unit' || kind === 'item' || kind === 'foe') return plan.words[kind]
   return LABELS[kind]
 }
+
+export const SYSTEM_GLYPHS: Record<SystemKind, string> = { fight: 'fight', resource: 'coin', time: 'clock', growth: 'up', win: 'flag', lose: 'skull', keep: 'heart', relation: 'hand' }

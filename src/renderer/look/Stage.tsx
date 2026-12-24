@@ -88,15 +88,15 @@ export function Stage({ carry }: { carry: Carry }) {
         {roomArt && <img className="stage-room" src={roomArt.url} alt={room?.name ?? ''} draggable={false} />}
         {heroArt && <img className="stage-hero" src={heroArt.url} alt="게임의 주인공" draggable={false} style={{ width: heroArt.width * heroScale, height: heroArt.height * heroScale, left: feet.x - ((heroArt.left + heroArt.right) / 2) * heroScale, top: feet.y - heroArt.bottom * heroScale }} />}
         <div className="hero-size" style={{ left: feet.x, top: feet.y - pixels * scale, height: pixels * scale }}>
-          <button className="hero-grip" role="slider" aria-label="주인공 키" aria-valuemin={HERO.min} aria-valuemax={HERO.max} aria-valuenow={heroPercent} aria-valuetext={`${pixels}점`} title="위아래로 끌기" onPointerDown={grabHero} onKeyDown={arrow((by) => put({ heroPercent: keep(heroPercentOf(height, pixels + by)) }, '주인공 키', 'heroPercent'))} />
-          <span><b>{pixels}점</b> 화면 높이의 {heroPercent}%</span>
+          <button className="hero-grip" role="slider" aria-label="주인공 키" aria-valuemin={HERO.min} aria-valuemax={HERO.max} aria-valuenow={heroPercent} aria-valuetext={`${pixels}px`} title="위아래로 끌기" onPointerDown={grabHero} onKeyDown={arrow((by) => put({ heroPercent: keep(heroPercentOf(height, pixels + by)) }, '주인공 키', 'heroPercent'))} />
+          <span><b>{pixels}px</b> 화면 높이의 {heroPercent}%</span>
         </div>
         <div className="hud-layer">{hud.map((one) => <HudItem key={one.id} hud={one} row={rows.get(one.id) ?? 0} />)}</div>
         <button className="size-grip" role="slider" aria-label="화면 크기" aria-valuenow={width} aria-valuetext={`${width}×${height}`} title="끌어서 화면 크기 바꾸기" onPointerDown={grabCorner} onKeyDown={arrow((by) => put(stepSize(look, by), '화면 크기'))} />
       </div>
       <div className="stage-foot">
         <span className="stage-size"><SizeInput field="width" value={width} name="화면 너비" />×<SizeInput field="height" value={height} name="화면 높이" /></span>
-        <span className={isEven ? '' : 'bad-text'}>{on}에 꽉 차게 키우면 {times}배{!isEven && ', 점의 크기가 고르지 않음'}</span>
+        <span className={isEven ? '' : 'bad-text'}>{on}에 꽉 차게 키우면 {times}배{!isEven && ', 도트 크기가 고르지 않음'}</span>
         {roomArt && <span className="made-tag inGame">게임의 방 「{room?.name}」</span>}
       </div>
     </div>
