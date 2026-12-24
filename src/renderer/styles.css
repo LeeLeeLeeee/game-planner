@@ -550,9 +550,9 @@ input::-webkit-inner-spin-button { display: none; }
 .canvas-unit { position: absolute; cursor: grab; touch-action: none; border-radius: 7px; background-color: transparent !important; }
 .canvas-unit.sel { box-shadow: 0 0 0 2px #fff; z-index: 2; }
 .canvas-unit.over { box-shadow: 0 0 0 3px var(--sky); }
-.handle { position: absolute; width: 22px; height: 22px; opacity: 0; cursor: crosshair; z-index: 3; touch-action: none; }
+.handle { position: absolute; width: 22px; height: 22px; opacity: 0; pointer-events: none; cursor: crosshair; z-index: 3; touch-action: none; }
 .handle::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #000; border: 2px solid var(--sky); }
-.canvas-unit:hover .handle, .canvas-unit.sel .handle { opacity: 1; }
+.canvas-unit:hover .handle, .canvas-unit.sel .handle { opacity: 1; pointer-events: auto; }
 .dragging .handle { opacity: 0 !important; }
 .handle.n { left: calc(50% - 11px); top: -11px; } .handle.s { left: calc(50% - 11px); bottom: -11px; }
 .handle.w { left: -11px; top: calc(50% - 11px); } .handle.e { right: -11px; top: calc(50% - 11px); }

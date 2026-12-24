@@ -5,6 +5,7 @@ import { dragTo } from './mouse'
 
 async function openWorld(root: string): Promise<{ app: ElectronApplication; page: Page }> {
   const opened = await launch(root)
+  opened.page.setDefaultTimeout(5_000)
   await opened.page.setViewportSize({ width: 1280, height: 768 })
   await opened.page.locator('.examples .plan', { hasText: '마지막 사전' }).click()
   await opened.page.locator('.rail').getByRole('button', { name: '세계관' }).click()
