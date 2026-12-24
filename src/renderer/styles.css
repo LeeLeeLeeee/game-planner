@@ -300,8 +300,8 @@ input::-webkit-inner-spin-button { display: none; }
 .tray + .tray { border-left: 1px solid var(--line); }
 .tray-name { font-size: 12px; font-weight: 600; color: var(--g1); margin-right: 8px; white-space: nowrap; line-height: 1.3; }
 .tray-name b { display: block; font-size: 17px; color: #fff; }
-.tray-items { flex: 1; min-width: 0; display: flex; overflow-x: auto; }
-.item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; padding: 4px 3px; flex: 1 0 52px; min-width: 0; max-width: 86px; }
+.tray-items { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+.item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; padding: 4px 3px; flex: 1 0 44px; min-width: 0; max-width: 86px; }
 .item .gl, .item .picture { height: 22px !important; }
 .item .ed { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; min-width: 24px; text-align: center; color: var(--pearl); }
 
