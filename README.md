@@ -21,8 +21,14 @@ npm start                # 고치면서 볼 때는 npm run dev
 - 환경 변수: `GAME_PLANNER_CLAUDE`(실행 파일), `GAME_PLANNER_MODEL`, `GAME_PLANNER_EFFORT`.
 - 시험은 `tests/fake-claude.mjs`를 쓴다. 진짜 AI를 부르지 않는다.
 
+## 이은 게임
+- 게임 폴더와 aixel 라이브러리는 읽기만 한다. 고치는 일은 aixel과 Workbench를 열어 넘기고, 사용자가 그 앱에서 확인해야 만들어진다. 요청의 모양은 `src/shared/game.ts`에 있다.
+- 짝은 만들 때 남은 표시(에셋 `meta.json`의 `plannedAs`, 게임의 `.workbench/planned.json`)나 사람이 고른 것으로만 정한다. 이름이 같으면 권하기만 한다.
+- 두 앱은 이 저장소 옆이나 `~/agent-lab`에서 찾는다. 다른 곳에 있으면 환경 변수 `GAME_PLANNER_AIXEL`, `GAME_PLANNER_WORKBENCH`로 앱 폴더를 알린다.
+- 게임 목록은 Workbench의 설정에서 읽는다. `WB_USER_DATA`가 있으면 그 폴더의 것을 읽는다.
+
 ## 구성
 - `src/shared`: 형식, 계산(순수 함수), 화면과 주 프로세스가 주고받는 모양(`api.ts`)
-- `src/main`: 파일 저장, 되돌리기 기록, 밖에서 바뀐 것 보기
+- `src/main`: 파일 저장, 되돌리기 기록, 밖에서 바뀐 것 보기, 다른 앱 열기. `src/main/game`은 게임과 라이브러리 읽기
 - `src/renderer`: 화면. 파일에는 `window.planner`로만 닿는다
 - `resources/examples`: 「보기로 열어 보기」의 원본. 열면 사본이 만들어진다

@@ -5,7 +5,7 @@ import { blankPlan } from '../shared/blank'
 import { newId } from '../shared/id'
 import { parsePlan, type Plan, type PlanParse } from '../shared/plan'
 import { whyBrokenJson } from '../shared/unreadable'
-import { hashOf, jsonBytes, writeFileAtomic } from './files'
+import { folderName, hashOf, jsonBytes, writeFileAtomic } from './files'
 import { moveTo, pushState, readHistory, stateBytes, type History } from './history'
 import { reasonOf } from './problems'
 
@@ -203,8 +203,7 @@ export class PlanStore {
 
   /** 적은 말에서 폴더 이름을 짓는다. 이미 있으면 번호를 붙인다. */
   private makeFolder(text: string): string {
-    const words = text.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
-    const base = [...words].slice(0, 24).join('').replace(/-+$/, '') || '기획'
+    const base = folderName(text, '기획')
     for (let i = 1; ; i++) {
       const folder = i === 1 ? base : `${base}-${i}`
       if (existsSync(join(this.root, folder))) continue

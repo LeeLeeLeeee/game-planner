@@ -28,6 +28,8 @@ export interface GameAsset {
   role: AssetRole | null
   /** game: 게임에 있음. library: aixel에서 만드는 중이고 게임에는 아직 없음. */
   where: 'game' | 'library'
+  /** 이 게임의 것: 게임에 있거나, 이 게임의 색과 크기로 만드는 중이다. 라이브러리 하나를 여러 게임이 함께 쓰기도 한다. */
+  isForGame: boolean
   /** 게임 안의 폴더 이름. */
   folder: string | null
   /** 기획판에서 보낸 요청으로 만들었으면 그 기획과 조각. */
@@ -111,8 +113,11 @@ export interface NewRoomsRequest {
   screen: 'new-rooms'
   folder: string
   plan: { id: string }
-  /** `at`은 게임 지도에서 방의 왼쪽 위(픽셀). */
-  rooms: { piece: string; name: string; size?: [number, number]; at?: [number, number]; start?: boolean }[]
+  /**
+   * `at`은 게임 지도에서 방의 왼쪽 위(픽셀). `room`은 사람이 손으로 이은, 이미 있는 방의 폴더 이름이다.
+   * `room`이 있거나 이 기획에서 이미 만든 방은 다시 만들지 않고 문만 잇는다.
+   */
+  rooms: { piece: string; name: string; size?: [number, number]; at?: [number, number]; start?: boolean; room?: string }[]
   /** 양 끝은 `rooms`의 piece. */
   doors: { a: string; b: string }[]
 }

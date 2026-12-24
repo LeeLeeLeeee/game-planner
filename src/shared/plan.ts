@@ -41,6 +41,8 @@ const piece = {
 const named = { ...piece, name: text, line: text }
 /** 사람이 직접 이은 aixel 에셋(assetId). 만들 때 남은 표시로 안 것은 적지 않는다. */
 const asset = nullableId
+/** 그림을 만들지 않고 쓰는 조각. 만들 것으로 세지 않는다. */
+const noArt = flag
 
 // ── 소개와 핵심 재미 ──
 export const loopSchema = z.looseObject({
@@ -119,7 +121,8 @@ export const personSchema = z.looseObject({
   icon: text,
   color: text,
   picture: text,
-  asset
+  asset,
+  noArt
 })
 
 const storySchema = z.looseObject({
@@ -158,7 +161,8 @@ export const itemSchema = z.looseObject({
   /** 이 적이 시험하는 행동의 id. */
   tests: nullableId,
   boss: flag,
-  asset
+  asset,
+  noArt
 })
 export const axisSchema = z.looseObject({
   id: z.string().min(1),

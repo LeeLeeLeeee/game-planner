@@ -7,11 +7,12 @@ import type { GameLink, Plan, Unit, View } from './plan'
 
 // 기획과 게임을 짝짓고 견준다.
 //
+// - 에셋 하나를 여러 조각이 함께 쓸 수 있다(인물이자 적). 방은 단위 하나와만 짝짓는다.
 // - 짝은 사람이 직접 이은 것이 먼저고, 그다음이 만들 때 남은 표시다. 이름이 같다고 잇지는 않고 권하기만 한다.
 // - 파일로 알 수 없는 것은 다르다고 하지 않고 `unknown`에 까닭과 함께 넣는다.
 
-/** none: 아직. making: aixel이나 Workbench에서 만드는 중. inGame: 게임에 있음. */
-export type MakeState = 'none' | 'making' | 'inGame'
+/** none: 아직. making: aixel이나 Workbench에서 만드는 중. inGame: 게임에 있음. noArt: 그림 없이 쓰기로 해서 만들 것이 아님. */
+export type MakeState = 'none' | 'making' | 'inGame' | 'noArt'
 
 /** 기획의 조각 하나(인물, 적, 아이템, 레벨의 단위)가 어디까지 만들어졌나. */
 export interface Made {
@@ -54,7 +55,7 @@ export interface Unknown { id: string; what: string; why: string }
 export interface GameView {
   /** 만들 조각마다 하나. 서랍에 든 것은 없다. */
   made: Map<string, Made>
-  /** 기획의 어느 조각과도 안 이어진 것. */
+  /** 이 게임의 것인데 기획의 어느 조각과도 안 이어진 것. aixel에서 만드는 중인 것도 있다(`where`). */
   loose: { assets: GameAsset[]; rooms: GameRoom[] }
   differences: Difference[]
   unknown: Unknown[]
@@ -83,14 +84,14 @@ const NOT_MADE = { state: 'none', asset: null, room: null, picture: null, by: nu
 function matchPieces(plan: Plan, game: GameReading): Pick<GameView, 'made' | 'loose'> {
   const pieces = [...activePieces(plan).values()]
   const makers = pieces.filter((ref) => ref.kind === 'person' || ref.kind === 'foe' || ref.kind === 'item')
-  const handled = new Set(makers.map((ref) => ref.piece.asset))
   const assets = makers.map((ref): Made => {
-    const { id, asset: linked } = ref.piece
+    const { id, asset: linked, noArt } = ref.piece
     const hand = linked === null ? undefined : game.assets.find((asset) => asset.assetId === linked)
-    const marked = game.assets.filter(({ assetId, plannedAs }) => plannedAs?.id === plan.id && plannedAs.piece === id && !handled.has(assetId))
+    const marked = game.assets.filter(({ plannedAs }) => plannedAs?.id === plan.id && plannedAs.piece === id)
     const asset = hand ?? marked.find((one) => one.where === 'game') ?? marked[0]
     const lost = linked !== null && !hand
-    if (!asset) return { ...NOT_MADE, piece: id, lost, suggest: null }
+    // 그림 없이 쓰기로 했어도 진짜로 만들어진 것이 있으면 그것을 보인다.
+    if (!asset) return { ...NOT_MADE, state: noArt ? 'noArt' : 'none', piece: id, lost, suggest: null }
     return { piece: id, state: asset.where === 'game' ? 'inGame' : 'making', asset, room: null, picture: asset.picture, by: hand ? 'hand' : 'mark', lost, suggest: null }
   })
 
@@ -107,7 +108,7 @@ function matchPieces(plan: Plan, game: GameReading): Pick<GameView, 'made' | 'lo
 
   const all = [...assets, ...rooms]
   const loose = {
-    assets: game.assets.filter((asset) => !assets.some((made) => made.asset === asset)),
+    assets: game.assets.filter((asset) => (asset.isForGame || asset.plannedAs?.id === plan.id) && !assets.some((made) => made.asset === asset)),
     rooms: game.rooms.filter((room) => !rooms.some((made) => made.room === room))
   }
   const refs = new Map(pieces.map((ref) => [ref.piece.id, ref]))
@@ -133,6 +134,14 @@ function suggestFor(ref: PieceRef | undefined, made: Made, loose: GameView['loos
 }
 
 export const plainName = (name: string): string => name.normalize('NFC').replace(/\s+/g, '').toLowerCase()
+
+/** 인물, 적, 아이템을 그림 없이 쓰기로 하거나 되돌린다. 목록 하나를 통째로 넘겨도 된다. */
+export function setNoArt(plan: Plan, pieceIds: string[], noArt: boolean): Plan {
+  return pieceIds.reduce((next, id) => {
+    const ref = findPiece(next, id)
+    return ref?.kind === 'person' || ref?.kind === 'foe' || ref?.kind === 'item' ? updatePiece(next, ref.kind, id, { noArt }) : next
+  }, plan)
+}
 
 /** 조각을 에셋(assetId)이나 방(폴더 이름)에 직접 잇는다. null이면 직접 이은 것을 끊는다. */
 export function linkPiece(plan: Plan, id: string, target: string | null): Plan {
@@ -194,7 +203,8 @@ const COUNT_WORDS = ['없음', '하나', '둘', '셋', '넷', '다섯', '여섯'
 interface RoomFoes {
   unit: Unit
   room: GameRoom
-  placed: { asset: GameAsset | undefined; folder: string; count: number; piece: string | null }[]
+  /** `pieces`는 이 에셋을 쓰는 적 조각들. 에셋 하나를 여럿이 함께 쓰기도 한다. */
+  placed: { asset: GameAsset | undefined; folder: string; count: number; pieces: string[] }[]
   /** 기획에는 나오고 게임에도 만들어 두었는데 이 방에는 안 놓인 적. */
   missing: string[]
 }
@@ -207,11 +217,10 @@ function roomFoes({ plan, game, made }: Facts): RoomFoes[] {
     if (!room?.inGame || !room.foes) return []
     const placed = room.foes.map(({ folder, count }) => {
       const asset = game.assets.find((one) => one.folder === folder)
-      const pieces = asset ? foes.filter((foe) => made.get(foe.id)?.asset === asset) : []
-      const piece = pieces.find((foe) => unit.foes.includes(foe.id)) ?? pieces[0]
-      return { asset, folder, count, piece: piece?.id ?? null }
+      const pieces = asset ? foes.filter((foe) => made.get(foe.id)?.asset === asset).map((foe) => foe.id) : []
+      return { asset, folder, count, pieces }
     })
-    const missing = foes.filter((foe) => unit.foes.includes(foe.id) && made.get(foe.id)?.state === 'inGame' && !placed.some((one) => one.piece === foe.id))
+    const missing = foes.filter((foe) => unit.foes.includes(foe.id) && made.get(foe.id)?.state === 'inGame' && !placed.some((one) => one.pieces.includes(foe.id)))
     return [{ unit, room, placed, missing: missing.map((foe) => foe.id) }]
   })
 }
@@ -224,10 +233,13 @@ function foeGaps(facts: Facts): Gap[] {
   const names = new Map(itemsOf(plan, 'foe').map((foe) => [foe.id, foe.name || '이름 없음']))
   return roomFoes(facts).flatMap((one): Gap[] => {
     const { unit, room, placed, missing } = one
-    const extra = placed.filter(({ piece }) => !piece || !unit.foes.includes(piece))
+    const extra = placed.filter(({ pieces }) => !pieces.some((id) => unit.foes.includes(id)))
     if ((!missing.length && !extra.length) || mayComeLater(game, one)) return []
     const planned = unit.foes.flatMap((id) => names.get(id) ?? [])
-    const inGame = placed.map(({ asset, folder, count, piece }) => `${(piece && names.get(piece)) ?? asset?.name ?? folder} ${COUNT_WORDS[count] ?? `${count}마리`}`)
+    const inGame = placed.map(({ asset, folder, count, pieces }) => {
+      const piece = pieces.find((id) => unit.foes.includes(id)) ?? pieces[0]
+      return `${names.get(piece) ?? asset?.name ?? folder} ${COUNT_WORDS[count] ?? `${count}마리`}`
+    })
     return [{
       id: `foes:${unit.id}`, what: `${unit.name || room.name}의 ${plan.words.foe}`, plan: planned.join(', ') || '없음', game: inGame.join(', ') || '없음', picture: room.picture,
       change: { kind: 'foes', unit: unit.id, missing, extra: extra.flatMap(({ asset }) => asset ?? []) }
