@@ -23,3 +23,11 @@ export async function dragTo(page: Page, from: Locator, to: Locator | { x: numbe
   }
   await page.mouse.up()
 }
+
+/** 보면서 끄는 사람처럼 천천히 옮긴다. */
+export async function slowly(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(from.x + ((to.x - from.x) * i) / 12, from.y + ((to.y - from.y) * i) / 12)
+    await page.waitForTimeout(50)
+  }
+}

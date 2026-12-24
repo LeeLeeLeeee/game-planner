@@ -6,7 +6,7 @@ import type { Plan } from '../../src/shared/plan'
 import { SCREENS } from '../../src/shared/screens'
 import { failOpening, fakeGames, lanternGame, LINK, sentRequests, tell } from './fakeGame'
 import { launch, makeRoot } from './launch'
-import { dragTo } from './mouse'
+import { centerOf, dragTo, slowly } from './mouse'
 
 const card = (page: Page, name: string): Locator => page.locator('.mk-card', { hasText: name })
 const loose = (page: Page): Locator => page.getByRole('region', { name: '게임에만 있는 것' })
@@ -96,6 +96,35 @@ test('게임에만 있는 것을 끌어다 잇고, 되돌리고, 끊는다', asy
   await expect(card(page, '돌아서는 방패병')).toHaveClass(/inGame/)
   await page.getByRole('button', { name: '직접 이은 것 끊기' }).click()
   await expect(shield).toBeVisible()
+  await finish(opened)
+})
+
+test('아래 목록에서 천천히 끌어 올려도 보던 칸이 밀리지 않고, 가장자리로 되돌아가면 굴러간다', async () => {
+  const opened = await openMake(true)
+  const { page } = opened
+  const list = page.locator('.mk-scroll')
+  const scrolled = (): Promise<number> => list.evaluate((one) => one.scrollTop)
+  const from = await centerOf(loose(page).locator('.mk-loose-card', { hasText: '방패병' }))
+  const target = card(page, '돌아서는 방패병')
+  const at = await centerOf(target)
+  const box = await list.boundingBox()
+  if (!box) throw new Error('칸이 없음')
+  const edge = { x: at.x, y: box.y + box.height - 10 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await slowly(page, from, at)
+  expect([await scrolled(), await centerOf(target)]).toEqual([0, at])
+  await expect(target).toHaveClass(/drop-here/)
+
+  await slowly(page, at, edge)
+  await expect.poll(scrolled).toBeGreaterThan(100)
+  // 아래 목록으로 나갔다 다시 들어오면 처음과 같다.
+  await page.mouse.move(from.x, from.y)
+  await list.evaluate((one) => one.scrollTo(0, 0))
+  await slowly(page, from, at)
+  expect(await scrolled()).toBe(0)
+  await page.mouse.up()
+  await expect(target).toHaveClass(/inGame/)
   await finish(opened)
 })
 
