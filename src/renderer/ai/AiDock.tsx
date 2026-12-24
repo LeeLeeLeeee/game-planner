@@ -10,7 +10,7 @@ import type { Ask } from './asks'
 import { CandidateCard } from './CandidateCard'
 import { useAi } from './context'
 
-export type DockPlace = 'top' | 'trays' | 'foot' | 'level' | 'items' | 'world' | 'places' | 'sides' | 'story' | 'people'
+export type DockPlace = 'top' | 'trays' | 'foot' | 'level' | 'items' | 'world' | 'places' | 'sides' | 'story' | 'people' | 'intro' | 'rules' | 'look' | 'amount'
 
 /** 띠가 끼어드는 자리. 부른 곳 가까이에 놓는다. */
 function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {

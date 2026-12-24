@@ -7,14 +7,18 @@ import { addLink, connections, litBy, removeLink } from '../../shared/links'
 import { findPiece, pieceName, updatePiece, type PieceKind } from '../../shared/pieces'
 import type { Plan } from '../../shared/plan'
 import { SCREENS, type Screen } from '../../shared/screens'
+import { AmountScreen } from '../amount/AmountScreen'
 import { Asks } from '../ai/asks'
 import { AiContext, type AiContextValue } from '../ai/context'
 import { BoardScreen } from '../board/BoardScreen'
 import { GameContext } from '../game/context'
 import { useGameState } from '../game/useGameState'
+import { IntroScreen } from '../intro/IntroScreen'
 import { ItemsScreen } from '../items/ItemsScreen'
 import { LevelScreen } from '../level/LevelScreen'
+import { LookScreen } from '../look/LookScreen'
 import { MakeScreen } from '../make/MakeScreen'
+import { RulesScreen } from '../rules/RulesScreen'
 import { StoryScreen } from '../story/StoryScreen'
 import { commitTyping } from '../ui/EditableText'
 import { Icon } from '../ui/Icon'
@@ -30,12 +34,18 @@ const TOLD_KEY = 'ai-told'
 /** 새 조각의 이름이 든 칸. */
 const NAME_FIELD: Partial<Record<PieceKind, string>> = { law: 'text', scene: 'title', loop: 'act', seed: 'text' }
 
-const VIEWS: Record<Screen, () => ReactNode> = { board: BoardScreen, world: WorldScreen, story: StoryScreen, items: ItemsScreen, level: LevelScreen, make: MakeScreen }
+const VIEWS: Record<Screen, () => ReactNode> = {
+  board: BoardScreen, intro: IntroScreen, world: WorldScreen, story: StoryScreen, rules: RulesScreen,
+  items: ItemsScreen, level: LevelScreen, look: LookScreen, amount: AmountScreen, make: MakeScreen
+}
 
 /** 아이템과 적 화면은 기획의 목록 이름으로 부른다. */
 function screenLabel(plan: Plan, screen: Screen): string {
   if (screen === 'items') return plan.sets.map((set) => set.name).filter(Boolean).join(', ') || `${plan.words.item}, ${plan.words.foe}`
-  return { board: '기획 전체', world: '세계관', story: '이야기와 인물', level: '레벨과 난이도', make: '만들기' }[screen]
+  return {
+    board: '기획 전체', intro: '소개와 재미', world: '세계관', story: '이야기와 인물', rules: '규칙과 성장',
+    level: '레벨과 난이도', look: '화면과 조작', amount: '만들 양', make: '만들기'
+  }[screen]
 }
 
 export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: () => void }) {
