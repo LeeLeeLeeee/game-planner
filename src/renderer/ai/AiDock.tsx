@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { cellName } from '../../shared/grid'
 import { ideaFields, INTRO_QUESTIONS, isTooEmpty, rewriting, type IdeaTarget } from '../../shared/ideas'
 import { quoted } from '../../shared/korean'
 import { findPiece, pieceName } from '../../shared/pieces'
@@ -25,7 +26,11 @@ function titleOf(plan: Plan, target: IdeaTarget, isRewrite: boolean, now: string
   const tail = isRewrite ? ' 다르게 적기' : ''
   if (target.do === 'intro') return `한 줄 소개${tail}`
   if (target.do === 'pillar') return `지킬 것${tail}`
-  if (target.do === 'add') return `${('setId' in target && plan.sets.find((set) => set.id === target.setId)?.name) || kindLabel(plan, target.kind)} 더하기`
+  if (target.do === 'add') {
+    const set = 'setId' in target ? plan.sets.find((one) => one.id === target.setId) : undefined
+    const cell = set && 'at' in target && target.at ? cellName(set, target.at) : ''
+    return `${set?.name || kindLabel(plan, target.kind)} 더하기${cell && `: 「${cell}」 칸`}`
+  }
   const ref = findPiece(plan, target.piece)
   if (!ref) return ''
   const name = pieceName(ref)

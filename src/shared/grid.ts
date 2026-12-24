@@ -13,8 +13,8 @@ export type Side = 'x' | 'y'
 /** 격자에 놓을 기준. 고른 기준이 없어졌으면 남은 것을 쓴다. 기준이 하나면 y가, 없으면 둘 다 null이다. */
 export function gridAxes({ axes, x, y }: ItemSet): Record<Side, Axis | null> {
   const down = axes.find((axis) => axis.id === y && axis.id !== x)
-  const across = axes.find((axis) => axis.id === x) ?? axes.find((axis) => axis !== down) ?? null
-  return { x: across, y: down ?? axes.find((axis) => axis !== across) ?? null }
+  const across = axes.find((axis) => axis.id === x) ?? axes.find((axis) => axis !== down) ?? down ?? null
+  return { x: across, y: [down, ...axes].find((axis) => axis && axis !== across) ?? null }
 }
 
 export interface Grid {
@@ -42,9 +42,10 @@ export const isIn = (item: Item, cell: Cell): boolean => Object.entries(cell).ev
 /** 칸을 부르는 말: 「몇 걸음, 둥글게」. 그사이 없어진 기준과 칸은 빠진다. */
 export const cellName = (set: ItemSet, cell: Cell): string => cellParts(set, cell).map(({ option }) => option).join(', ')
 
-/** 칸을 이루는 기준과 칸의 이름. */
+/** 칸을 이루는 기준과 칸의 이름. 가로를 먼저 적는다. */
 export function cellParts(set: ItemSet, cell: Cell): { axis: string; option: string }[] {
-  return set.axes.flatMap((axis) => axis.options
+  const { x } = gridAxes(set)
+  return set.axes.toSorted((a, b) => Number(b === x) - Number(a === x)).flatMap((axis) => axis.options
     .filter((option) => cell[axis.id] === option.id)
     .map((option) => ({ axis: axis.name || '기준', option: option.name || '이름 없는 칸' })))
 }
@@ -75,6 +76,15 @@ export function placeItem(plan: Plan, id: string, cell: Cell | null): Plan {
   if (cell) return updatePiece(plan, ref.kind, id, { at: { ...piece.at, ...cell }, ...testedBy(plan, set, cell) })
   const { x, y } = gridAxes(set)
   const at = Object.fromEntries(Object.entries(piece.at).filter(([axis]) => axis !== x?.id && axis !== y?.id))
+  return updatePiece(plan, ref.kind, id, { at })
+}
+
+/** 기준 하나의 칸만 정하거나(option) 비운다(null). */
+export function setPlace(plan: Plan, id: string, axisId: string, option: string | null): Plan {
+  if (option) return placeItem(plan, id, { [axisId]: option })
+  const ref = activePieces(plan).get(id)
+  if (ref?.kind !== 'item' && ref?.kind !== 'foe') return plan
+  const { [axisId]: _gone, ...at } = ref.piece.at
   return updatePiece(plan, ref.kind, id, { at })
 }
 
@@ -161,7 +171,12 @@ export function addSet(plan: Plan, role: ItemSet['role'], name: string): { plan:
   return { plan: { ...plan, sets: [...plan.sets, set], make: { ...plan.make, amounts: [...plan.make.amounts, amount] } }, id: set.id }
 }
 
-export const renameSet = (plan: Plan, id: string, name: string): Plan => changeSet(plan, id, (set) => ({ ...set, name }))
+/** 만들 양에서 같은 이름으로 세던 것도 함께 바꾼다. 거기서 따로 지은 이름은 그대로다. */
+export function renameSet(plan: Plan, id: string, name: string): Plan {
+  const old = plan.sets.find((set) => set.id === id)?.name
+  const amounts = plan.make.amounts.map((amount) => (amount.counts === id && amount.name === old ? { ...amount, name } : amount))
+  return changeSet({ ...plan, make: { ...plan.make, amounts } }, id, (set) => ({ ...set, name }))
+}
 
 /** 빈 목록만 없앤다. 서랍에 든 것이 남아 있으면 되살릴 자리가 필요하므로 그대로 둔다. */
 export function removeEmptySet(plan: Plan, id: string): Plan {

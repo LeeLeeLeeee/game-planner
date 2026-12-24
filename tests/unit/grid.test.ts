@@ -82,6 +82,11 @@ describe('기준과 칸 빼기', () => {
     let after = removeAxis(plan, 'item', 'reach')
     expect([setOf(after).x, setOf(after).y].sort()).toEqual(['form', 'when'])
     expect(countIn(setOf(after))).toBe(set.items.length)
+    for (const other of ['form', 'when']) {
+      const one = setOf(removeAxis(after, 'item', other))
+      expect(one).toMatchObject({ x: other === 'form' ? 'when' : 'form', y: null })
+      expect(gridOf(one)!.rows).toHaveLength(1)
+    }
     after = removeAxis(removeAxis(after, 'item', 'form'), 'item', 'when')
     expect(setOf(after)).toMatchObject({ x: null, y: null, axes: [] })
     expect(gridOf(setOf(after))).toBeNull()
