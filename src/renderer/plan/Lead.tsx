@@ -8,7 +8,7 @@ import { ConfButton, ConfDot } from './parts'
 
 /** 맨 위 띠: 고른 것이 없으면 다음에 정할 것, 있으면 고른 것과 이어진 것. */
 export function Lead() {
-  const { plan, next, selected, linking, setLinking, connections, press, select, remove, go } = usePlan()
+  const { plan, next, selected, linking, setLinking, connections, press, select, remove, go, screen } = usePlan()
   const ref = selected ? findPiece(plan, selected) : null
   if (!ref) {
     return (
@@ -16,7 +16,7 @@ export function Lead() {
         {next && (
           <>
             <small>다음에 정할 것</small>
-            <button className="next" onClick={(event) => { event.stopPropagation(); go(next.screen, next.piece, next.field) }}>{next.title}</button>
+            <button className="next" onClick={(event) => { event.stopPropagation(); go(next.field && screen === 'intro' ? screen : next.screen, next.piece, next.field) }}>{next.title}</button>
           </>
         )}
         <p>{next?.why}</p>

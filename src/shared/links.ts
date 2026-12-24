@@ -60,5 +60,6 @@ export function addLink(plan: Plan, a: string, b: string, note = ''): Plan {
 /** 직접 이은 것을 끊는다. 저절로 이어진 것은 남는다. */
 export const removeLink = (plan: Plan, a: string, b: string): Plan => ({ ...plan, links: plan.links.filter((link) => !joins(link, a, b)) })
 
-const joins = (link: { a: string; b: string }, a: string, b: string): boolean =>
+/** 이 이음이 두 조각을 잇나. 방향은 가리지 않는다. */
+export const joins = (link: { a: string; b: string }, a: string, b: string): boolean =>
   (link.a === a && link.b === b) || (link.a === b && link.b === a)

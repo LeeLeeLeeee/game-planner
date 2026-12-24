@@ -271,11 +271,6 @@ input::-webkit-inner-spin-button { display: none; }
 .mix { font-size: 12px; color: var(--fog); padding: 4px 9px; border-radius: 4px; }
 .mix:hover { color: #fff; }
 .mix.on { background: #fff; color: #000; font-weight: 600; }
-.intro-menu h3 { font-size: 12px; color: var(--g1); margin-top: 10px; }
-.intro-menu h3:first-child { margin-top: 0; }
-.similar { position: relative; border-top: 1px solid var(--line); padding: 6px 24px 6px 0; }
-.similar small { color: var(--fog); }
-.similar .cross { position: absolute; right: 0; top: 4px; }
 .say { font-size: 21px; line-height: 1.42; font-weight: 700; max-width: 600px; text-wrap: balance; }
 
 .rings { position: relative; flex: 1; width: 100%; max-width: 700px; min-height: 0; margin-top: 8px; }

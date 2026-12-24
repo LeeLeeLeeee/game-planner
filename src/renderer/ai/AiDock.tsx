@@ -24,7 +24,7 @@ function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
 
 function titleOf(plan: Plan, target: IdeaTarget, isRewrite: boolean, now: string): string {
   const tail = isRewrite ? ' 다르게 적기' : ''
-  if (target.do === 'intro') return `한 줄 소개${tail}`
+  if (target.do === 'intro') return `${target.fields ? ideaFields(plan, target).map((one) => one.label).join(', ') : '한 줄 소개'}${tail}`
   if (target.do === 'pillar') return `지킬 것${tail}`
   if (target.do === 'add') {
     const set = 'setId' in target ? plan.sets.find((one) => one.id === target.setId) : undefined

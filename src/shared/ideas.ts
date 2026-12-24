@@ -8,9 +8,9 @@ import { SYSTEM_KINDS, type ItemSet, type Plan, type Shape } from './plan'
 
 // AI 후보: 무엇의 후보를 부르나, 후보의 모양, 고른 것을 기획에 넣기, 거절 기록. 후보는 고르기 전까지 기획의 조각이 아니다.
 
-export const ADDABLE = ['law', 'place', 'side', 'past', 'person', 'scene', 'system', 'item', 'foe', 'unit'] as const
+export const ADDABLE = ['similar', 'law', 'place', 'side', 'past', 'person', 'scene', 'system', 'item', 'foe', 'unit'] as const
 export type AddableKind = (typeof ADDABLE)[number]
-export type IntroField = 'who' | 'does' | 'but'
+export type IntroField = 'who' | 'does' | 'but' | 'audience' | 'unknown' | 'test'
 
 /**
  * 무엇의 후보인가. 채우기는 빈 칸이 있으면 빈 칸만 채우고 적은 칸은 건드리지 않는다. 빈 칸이 없으면 주된 칸을 같은 뜻으로 다르게 적는다(rewriting).
@@ -67,7 +67,7 @@ export function targetKey(target: IdeaTarget): string {
 }
 
 /** 한 줄 소개가 없으면 지어내지 않고 먼저 묻는다. 답은 그대로 소개의 세 칸에 들어간다. */
-export const INTRO_QUESTIONS: { field: IntroField; question: string }[] = [
+export const INTRO_QUESTIONS: { field: 'who' | 'does' | 'but'; question: string }[] = [
   { field: 'who', question: '플레이어는 누구인가요?' },
   { field: 'does', question: '무엇을 가장 자주 하나요?' },
   { field: 'but', question: '무엇이 그것을 막나요?' }
@@ -85,6 +85,12 @@ const INTRO_FIELDS: IdeaField[] = [
   field('who', '누가', '플레이어가 누구인지. 「~이/가」로 끝낸다. 세 칸을 이어 읽으면 한 문장이 된다', 20),
   field('does', '무엇을 하는데', '가장 자주 하는 일. 「~하는데」처럼 다음 칸으로 이어지게 끝낸다', 35),
   field('but', '무엇이 막는다', '그 일을 막거나 어렵게 하는 것. 문장을 끝맺는다', 35)
+]
+/** 한 줄 소개 말고 따로 부르는 칸. `fields`로 가리킬 때만 쓴다. */
+const INTRO_MORE: IdeaField[] = [
+  field('audience', '누가 하나', '어떤 때 어떤 사람이 하는 게임인지. 나이나 성별로 나누지 않는다', 35),
+  field('unknown', '가장 모르는 것', '만들어 해 보기 전에는 답할 수 없는, 이 게임이 재미있을지를 가르는 물음 하나'),
+  field('test', '해 볼 방법', '그 물음에 답할 가장 작은 판과, 무엇을 볼지')
 ]
 const PILLAR = field('pillar', '지킬 것', '무엇을 넣고 뺄지 가르는 이 게임만의 원칙. 짧은 한 문장', 20)
 
@@ -167,7 +173,7 @@ const pieceFields = (kind: PieceKind): IdeaField[] => (kind === 'work' ? [] : PI
 export function ideaFields(plan: Plan, target: IdeaTarget): IdeaField[] {
   if (target.do === 'add') return addFields(plan, target)
   if (target.do === 'pillar') return [PILLAR]
-  if (target.do === 'intro') return chooseFields(INTRO_FIELDS, { ...plan.intro }, ['who', 'does', 'but'], target.fields)
+  if (target.do === 'intro') return chooseFields(target.fields ? [...INTRO_FIELDS, ...INTRO_MORE] : INTRO_FIELDS, { ...plan.intro }, ['who', 'does', 'but'], target.fields)
   const ref = activePieces(plan).get(target.piece)
   if (!ref) return []
   return chooseFields(pieceFields(ref.kind), { ...ref.piece }, MAIN_FIELDS[ref.kind] ?? ['line'], target.fields)
