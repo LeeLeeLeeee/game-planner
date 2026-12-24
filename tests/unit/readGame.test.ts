@@ -35,6 +35,22 @@ describe('게임 폴더 읽기', () => {
     expect(game.rooms).toMatchObject([{ folder: 'ruin', name: '노을 폐허', inGame: true, foes: [{ folder: 'spear', count: 3 }], leads: ['tower', 'gate'] }])
   })
 
+  it('만들기 시작한 때와 게임에 넣은 때를 읽고, 한쪽만 남아 있으면 적지 않는다', () => {
+    const folder = makeGame()
+    const library = makeLibrary()
+    const [started, imported] = ['2026-12-01T03:00:00.000Z', '2026-12-04T03:00:00.000Z']
+    expect(read(folder).assets.every((asset) => !('dates' in asset))).toBe(true)
+    writeAsset(library, HERO, { createdAt: started })
+    write(folder, `.workbench/aixel-imports/${HERO}/registered-v2.json`, { updatedAt: imported })
+    write(folder, `.workbench/aixel-imports/${SPEAR}/registered-v2.json`, { updatedAt: imported })
+    write(folder, 'art/make/ruin/spec.json', { kind: 'map', createdAt: started })
+    write(folder, 'art/make/ruin/room-versions/index.json', { inGame: 1, versions: [{ version: 1, savedAt: imported }, { version: 2, savedAt: '2026-12-20T03:00:00.000Z' }] })
+    const game = read(folder, library)
+    expect(game.assets.map((asset) => asset.dates)).toEqual([{ from: started, to: imported }, undefined])
+    expect(game.rooms[0].dates).toEqual({ from: started, to: imported })
+    expect(game.problems).toEqual([])
+  })
+
   it('적혀 있지 않은 화면과 방향은 기본값이라고 한다', () => {
     const folder = tempFolder('plain')
     write(folder, 'project.godot', '[application]\n')

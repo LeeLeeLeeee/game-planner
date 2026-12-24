@@ -8,7 +8,7 @@ import { SYSTEM_KINDS, type ItemSet, type Plan, type Shape } from './plan'
 
 // AI 후보: 무엇의 후보를 부르나, 후보의 모양, 고른 것을 기획에 넣기, 거절 기록. 후보는 고르기 전까지 기획의 조각이 아니다.
 
-export const ADDABLE = ['similar', 'law', 'place', 'side', 'past', 'person', 'scene', 'system', 'step', 'action', 'hud', 'music', 'item', 'foe', 'unit'] as const
+export const ADDABLE = ['similar', 'law', 'place', 'side', 'past', 'person', 'scene', 'system', 'step', 'action', 'hud', 'music', 'item', 'foe', 'unit', 'work'] as const
 export type AddableKind = (typeof ADDABLE)[number]
 export type IntroField = 'who' | 'does' | 'but' | 'audience' | 'unknown' | 'test'
 
@@ -95,7 +95,7 @@ const INTRO_MORE: IdeaField[] = [
 const PILLAR = field('pillar', '지킬 것', '무엇을 넣고 뺄지 가르는 이 게임만의 원칙. 짧은 한 문장', 20)
 
 /** 조각마다 AI가 채울 수 있는 글 칸. */
-const PIECE_FIELDS: Record<Exclude<PieceKind, 'work'>, IdeaField[]> = {
+const PIECE_FIELDS: Record<PieceKind, IdeaField[]> = {
   loop: [
     field('act', '무엇을 하면', '플레이어가 하는 일', 25), field('gain', '무엇을 얻고', '그 일로 바로 얻는 것', 25),
     field('change', '무엇이 달라지나', '얻은 것 때문에 다음에 달라지는 것', 25), field('why', '왜 또 하고 싶나', '바로 한 번 더 하고 싶어지는 까닭')
@@ -116,13 +116,14 @@ const PIECE_FIELDS: Record<Exclude<PieceKind, 'work'>, IdeaField[]> = {
   day: named('때의 이름', '그때 하는 일'),
   action: [field('name', '행동', '플레이어가 버튼으로 하는 일', NAME)],
   hud: named('보이는 것의 이름', '플레이어가 이것을 보고 무엇을 정하나'),
-  music: named('음악 이름', '어떤 소리가 들리나')
+  music: named('음악 이름', '어떤 소리가 들리나'),
+  work: [field('name', '만들 일', '무엇을 만드는지. 끝났는지 눈으로 보고 알 수 있는 것', 25)]
 }
 /** 더할 때는 카드를 짧게 두려고 덜 받는 종류. 나머지 칸은 넣은 뒤 채우기로 부른다. */
 const ADD_FIELDS: Partial<Record<AddableKind, string[]>> = { law: ['text'], person: ['name', 'want'], item: ['name', 'line'] }
 /** 채울 빈 칸이 없을 때 바꿀 칸. 여기 없으면 `line`. */
 const MAIN_FIELDS: Partial<Record<PieceKind, string[]>> = {
-  loop: ['act', 'gain', 'change', 'why'], similar: ['different'], law: ['text'], seed: ['text'], person: ['want'], action: ['name']
+  loop: ['act', 'gain', 'change', 'why'], similar: ['different'], law: ['text'], seed: ['text'], person: ['want'], action: ['name'], work: ['name']
 }
 
 const AXIS = 'axis:'
@@ -168,8 +169,6 @@ export function rewriting(plan: Plan, target: IdeaTarget): IdeaPart[] {
   return parts.every((part) => part.text) ? parts : []
 }
 
-const pieceFields = (kind: PieceKind): IdeaField[] => (kind === 'work' ? [] : PIECE_FIELDS[kind])
-
 /** 이 대상의 후보가 채울 칸들. 채울 것이 없거나 대상이 사라졌으면 빈 목록이다. 이때는 단추를 보이지 않는다. */
 export function ideaFields(plan: Plan, target: IdeaTarget): IdeaField[] {
   if (target.do === 'add') return addFields(plan, target)
@@ -177,7 +176,7 @@ export function ideaFields(plan: Plan, target: IdeaTarget): IdeaField[] {
   if (target.do === 'intro') return chooseFields(target.fields ? [...INTRO_FIELDS, ...INTRO_MORE] : INTRO_FIELDS, { ...plan.intro }, ['who', 'does', 'but'], target.fields)
   const ref = activePieces(plan).get(target.piece)
   if (!ref) return []
-  return chooseFields(pieceFields(ref.kind), { ...ref.piece }, MAIN_FIELDS[ref.kind] ?? ['line'], target.fields)
+  return chooseFields(PIECE_FIELDS[ref.kind], { ...ref.piece }, MAIN_FIELDS[ref.kind] ?? ['line'], target.fields)
 }
 
 // ── 기획에 넣기 ──

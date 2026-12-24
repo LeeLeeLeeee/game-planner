@@ -56,10 +56,10 @@ describe('채울 칸', () => {
     expect(namesOf({ do: 'intro' })).toEqual(['who', 'does', 'but'])
   })
 
-  it('사라진 조각과 만들 일에는 부를 것이 없다', () => {
+  it('사라진 조각에는 부를 것이 없고, 만들 일은 이름을 다르게 적는다', () => {
     const plan = example('hunt')
     expect(ideaFields(plan, { do: 'fill', piece: 'none' })).toEqual([])
-    expect(ideaFields(plan, { do: 'fill', piece: plan.make.work[0].id })).toEqual([])
+    expect(rewriting(plan, { do: 'fill', piece: plan.make.work[0].id })).toMatchObject([{ field: 'name', text: plan.make.work[0].name }])
   })
 
   it('대상마다 열쇠가 다르다', () => {
