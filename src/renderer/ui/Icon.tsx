@@ -4,6 +4,7 @@ const PATHS = {
   story: 'M4 6h16M4 12h10M4 18h13',
   items: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   level: 'M3 18l5-6 4 3 5-9 4 4M3 21h18',
+  make: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
   redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3',
   down: 'M6 9l6 6 6-6',

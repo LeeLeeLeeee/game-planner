@@ -48,6 +48,7 @@ export interface PlanContextValue {
   /** 아이템과 적 화면에서 보고 있는 목록. 다른 화면에 다녀와도 남는다. 고른 조각이 든 목록이 먼저다. */
   openSet: string | null
   setOpenSet: (id: string) => void
+  /** 잠깐 떴다 사라지는 알림. 빈 글이면 떠 있는 것을 지운다. */
   say: (text: string) => void
   screen: Screen
   go: (screen: Screen, piece?: string | null, field?: string | null) => void

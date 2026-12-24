@@ -8,7 +8,7 @@ test('왼쪽 줄, 판의 영역 이름, 「다시 볼 것」에서 알맞은 화
   const { app, page } = await launch(root)
   await page.locator('.examples .plan', { hasText: '마지막 사전' }).click()
   const rail = page.locator('.rail')
-  await expect(rail.getByRole('button')).toHaveText(['기획 전체', '세계관', '이야기와 인물', '낱말, 잊힌 것', '레벨과 난이도'])
+  await expect(rail.getByRole('button')).toHaveText(['기획 전체', '세계관', '이야기와 인물', '낱말, 잊힌 것', '레벨과 난이도', '만들기'])
 
   await page.locator('.law').first().click({ position: { x: 3, y: 8 } })
   const picked = await page.locator('.lead-name').innerText()

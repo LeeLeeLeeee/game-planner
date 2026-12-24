@@ -1,7 +1,10 @@
+import { useState } from 'react'
+import { planBrief } from '../../shared/brief'
 import { findings, type Finding } from '../../shared/checks'
 import { putBack, removeReview } from '../../shared/edit'
 import { removeDeclined } from '../../shared/ideas'
 import { drawer, pieceName } from '../../shared/pieces'
+import { useGame } from '../game/context'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
 import { kindLabel } from './kinds'
@@ -28,6 +31,7 @@ export function TopBar({ view, onHome, onUndo, onRedo }: Props) {
         <Popover className="review-menu" label={<>다시 볼 것 <b className={found.length ? 'gold' : ''}>{found.length}</b></>}>
           {(close) => <ReviewList found={found} close={close} />}
         </Popover>
+        <Popover className="brief-menu" label="기획 글">{(close) => <BriefMenu close={close} />}</Popover>
         {out.length + plan.declined.length > 0 && (
           <Popover className="drawer-menu" label={<>서랍 <b>{out.length + plan.declined.length}</b></>}>{() => <DrawerList />}</Popover>
         )}
@@ -35,6 +39,42 @@ export function TopBar({ view, onHome, onUndo, onRedo }: Props) {
         <button className="btn icon" disabled={!view.redo} onClick={onRedo} aria-label="다시 하기" title={view.redo ? `다시 하기: ${view.redo}` : '다시 할 것이 없음'}><Icon name="redo" /></button>
       </div>
     </header>
+  )
+}
+
+/** 두 앱에 받을 자리가 없는 것까지 모두 글로 적는다. 게임에 저절로 들어가지 않는다. */
+function BriefMenu({ close }: { close: () => void }) {
+  const { plan, say } = usePlan()
+  const { game, view } = useGame()
+  const [problem, setProblem] = useState<string | null>(null)
+  const text = (): string => planBrief(plan, game && view ? { game, view } : undefined)
+  const run = (work: () => Promise<string | null>) => async (): Promise<void> => {
+    try {
+      const done = await work()
+      if (!done) return
+      say(done)
+      close()
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error))
+    }
+  }
+  const copy = run(async () => {
+    await window.planner.copyText(text())
+    return '기획 글을 복사했습니다'
+  })
+  const save = run(async () => {
+    const answer = await window.planner.saveText(`${plan.title || '이름 없는 게임'} 기획.md`, text())
+    if (!answer) return null
+    if (!answer.ok) throw new Error(answer.reason)
+    return `저장했습니다: ${answer.picked}`
+  })
+  return (
+    <>
+      <h3>기획 글</h3>
+      <p className="dim-text">세계관, 이야기, 성장, 난이도까지 기획 전체를 글 하나로 적습니다. AI에게 게임을 짜게 할 때 읽히세요. 게임에 저절로 들어가지는 않습니다.</p>
+      {problem && <p className="bad-text" role="alert">{problem}</p>}
+      <div className="brief-row"><button className="btn sm pri" onClick={() => void copy()}>복사</button><button className="btn sm" onClick={() => void save()}>파일로 저장</button></div>
+    </>
   )
 }
 

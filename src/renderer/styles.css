@@ -13,6 +13,7 @@
   --sky: #8ec6ff;
   --bad: #f1a6a0;
   --gold: #e9c277;
+  --made: #a8d7b1;
   --g1: var(--fire);
   --g2: var(--sky);
   --p0: #15181d;
@@ -677,3 +678,15 @@ input::-webkit-inner-spin-button { display: none; }
 .drawer-row.two { grid-template-columns: 1fr auto; }
 .drawer-row.two small { display: block; }
 .drawer-row + .declined, .declined:not(:first-child) { margin-top: 16px; }
+
+/* 게임에 어디까지 있나: 여러 화면이 함께 쓰는 표시 */
+.made-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; border: 1.5px dashed var(--slate); }
+.made-dot.inGame { border: 0; background: var(--made); }
+.made-dot.making { border: 1.5px solid var(--gold); background: linear-gradient(90deg, var(--gold) 50%, transparent 50%); }
+.made-tag { display: inline-block; font-size: 11px; font-weight: 500; line-height: 1.4; white-space: nowrap; color: var(--made); }
+.made-tag.making { color: var(--gold); }
+.item { position: relative; }
+.item > .made-dot { position: absolute; top: 3px; left: calc(50% + 14px); margin: 0; }
+.room-name .made-tag { margin-left: 6px; }
+.brief-menu { width: 320px; }
+.brief-row { display: flex; gap: 8px; margin-top: 12px; }

@@ -1,0 +1,104 @@
+/* 만들기 화면. 게임에 있음은 초록 테와 진짜 그림, 만드는 중은 금색, 아직은 점선과 흐린 그림이다. */
+.mk > .work-body { display: flex; flex-direction: column; overflow: hidden; }
+.mk .notice .cross { margin-left: auto; }
+.mk-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.mk-wait { padding: 28px 24px; color: var(--fog); }
+.mk-start { padding: 48px 40px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; max-width: 640px; }
+.mk-start h2 { font-size: 22px; }
+.mk-start > p:not(.dim-text) { font-size: 14px; }
+.mk-start .mk-row { margin: 8px 0 2px; }
+.mk-games { width: 420px; }
+.mk-head .mk-games { left: auto; right: 0; }
+.mk-games .mk-row { margin-top: 10px; }
+.mk-game { display: grid; width: 100%; text-align: left; padding: 7px 8px; border-top: 1px solid var(--line); }
+.mk-game:first-of-type { margin-top: 8px; }
+.mk-game:hover:not(:disabled) { background: #262626; }
+.mk-game:disabled { cursor: default; }
+.mk-game span { color: var(--fog); font-size: 12px; overflow-wrap: anywhere; }
+.mk-game em { font-style: normal; font-size: 12px; color: var(--gold); }
+
+.mk-head { flex: none; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 20px; border-bottom: 1px solid var(--line); }
+.mk-head h2 { font-size: 16px; }
+.mk-counts { display: flex; gap: 16px; margin-left: auto; font-size: 12px; color: var(--fog); white-space: nowrap; }
+.mk-counts b { color: #fff; font-size: 14px; margin-left: 3px; }
+.mk-trouble { flex: none; padding: 6px 20px; font-size: 12px; color: var(--pearl); border-bottom: 1px solid var(--line); }
+.mk-trouble .btn { margin-left: 8px; }
+
+.mk-body { flex: 1; min-height: 0; display: flex; }
+.mk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mk-scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 20px 20px; }
+.mk-side { width: 324px; }
+.mk-group + .mk-group { margin-top: 20px; }
+.mk-group > header, .mk-loose > header { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 6px; }
+.mk-group h3, .mk-loose h3, .mk-gaps h3 { font-size: 13px; font-weight: 600; color: var(--g1); }
+.mk-group > header > span, .mk-loose > header > span, .mk-gaps h3 span { color: var(--fog); font-size: 12px; }
+.mk-group > header .mk-row { margin-left: auto; }
+
+.mk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 10px; }
+.mk-cards.wide { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+.mk-card { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 8px 9px; border: 1px solid var(--iron); }
+.mk-card > b { font-size: 12.5px; line-height: 1.35; margin-top: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-card > small { font-size: 11px; color: var(--ash); }
+.mk-card.inGame { border-color: color-mix(in srgb, var(--made) 60%, #000); background-color: #111613; }
+.mk-card.inGame > small { color: var(--made); }
+.mk-card.making { border-color: color-mix(in srgb, var(--gold) 55%, #000); }
+.mk-card.making > small { color: var(--gold); }
+.mk-plain-all { margin-left: auto; }
+.mk-plain { display: flex; gap: 14px; margin: 8px 0 6px; }
+.mk-card.none { border-style: dashed; }
+.mk-card.noArt { border-color: var(--line); }
+.mk-card.noArt .mk-art, .mk-picked .mk-art.noArt { opacity: 0.6; }
+.mk-card.none > b { color: var(--pearl); font-weight: 500; }
+.mk-card.none .mk-art, .mk-picked .mk-art.none { filter: grayscale(1); opacity: 0.42; }
+.mk-card > small.gold { color: var(--gold); }
+.mk-card > small.bad-text { color: var(--bad); }
+.mk-card:hover { border-color: #fff; }
+.mk-card.sel { background-color: color-mix(in srgb, var(--g1) 24%, #000); }
+.mk.picked .dim { opacity: 0.8; }
+.mk-check { position: absolute; top: 0; left: 0; padding: 8px; cursor: pointer; }
+.mk-check input { display: block; width: 17px; height: 17px; margin: 0; accent-color: var(--g1); cursor: pointer; }
+
+.mk-art { height: 78px; display: grid; place-items: center; overflow: hidden; }
+.mk-art .picture { max-width: 100%; max-height: 78px; min-height: 0; object-fit: contain; object-position: center; }
+.wide .mk-art { height: auto; aspect-ratio: 16 / 9; border-radius: 3px; background: var(--p0); }
+.wide .mk-art .picture, .mk-art.room .picture { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.mk-art .unit-picture { width: 100%; height: 100%; margin: 0; }
+
+.mk-loose { flex: none; padding: 6px 20px 10px; border-top: 1px solid var(--line); background: #0b0b0b; }
+.mk-loose > header { margin-bottom: 2px; }
+.mk-loose .text-button { margin-left: auto; }
+.mk-loose-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.mk-loose-card { flex: none; width: 96px; padding: 5px 7px; border: 1px solid var(--iron); border-radius: 5px; background: var(--card); cursor: grab; touch-action: none; user-select: none; line-height: 1.35; }
+.mk-loose-card:hover { border-color: #fff; }
+.mk-loose-card.fixed { cursor: default; border-color: var(--line); background: none; }
+.mk-loose-card .mk-art, .mk-loose-card .picture { height: 46px; max-height: 46px; }
+.mk-loose-card b, .mk-loose-card small { display: block; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-loose-card small { color: var(--ash); font-size: 11px; }
+
+.mk-picked { display: flex; flex-direction: column; gap: 9px; padding-bottom: 16px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.mk-picked .mk-art { height: 128px; border-radius: 5px; background: #0b0b0b; }
+.mk-picked .mk-art .picture { max-height: 116px; height: 116px; }
+.mk-picked .mk-art.room { height: auto; aspect-ratio: 16 / 9; }
+.mk-picked .mk-art.room .picture { height: 100%; max-height: none; }
+.mk-picked h3 { font-size: 15px; line-height: 1.35; }
+.mk-state { font-size: 12px; color: var(--pearl); margin-top: -6px; }
+.mk-suggest { border: 1px solid color-mix(in srgb, var(--gold) 55%, #000); border-radius: 6px; padding: 8px 10px; font-size: 12px; display: grid; gap: 7px; justify-items: start; }
+.mk-picked select { width: 100%; height: 30px; background: #0c0c0c; border: 1px solid var(--iron); border-radius: 5px; padding: 0 7px; font-size: 12px; }
+
+.mk-gaps h4 { margin: 14px 0 0; font-size: 12px; color: var(--fog); font-weight: 600; }
+.mk-gap { display: flex; flex-wrap: wrap; gap: 0 11px; padding: 11px 0; border-top: 1px solid var(--line); }
+.mk-gaps h3 + .mk-gap { border-top: 0; }
+.mk-gap > .mk-art { flex: none; width: 58px; height: 48px; }
+.mk-gap .picture { max-height: 48px; }
+.mk-gap > div:not(.mk-art, .mk-row) { min-width: 0; flex: 1; }
+.mk-gap p { font-size: 12px; line-height: 1.45; color: var(--pearl); display: flex; gap: 7px; }
+.mk-gap p small { color: var(--ash); flex: none; font-size: 12px; }
+.mk-gap .mk-row { width: 100%; margin-top: 8px; gap: 6px; }
+.mk .btn.pri:disabled { background: none; border-color: var(--iron); color: var(--ash); }
+.mk-gap.todo { opacity: 0.75; }
+.mk-gaps details { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; font-size: 12px; }
+.mk-gaps summary { cursor: pointer; color: var(--fog); }
+.mk-gaps details p { margin-top: 8px; }
+.mk-gaps details b { display: block; font-weight: 600; }
+.mk-gaps details span { color: var(--ash); }
+@media (max-width: 1120px) { .mk-side { width: 276px; } }

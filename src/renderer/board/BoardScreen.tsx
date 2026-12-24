@@ -11,6 +11,7 @@ import { AiDock } from '../ai/AiDock'
 import { Glyph, PlaceArt } from '../art/Glyph'
 import { hasScene, SceneArt } from '../art/SceneArt'
 import { BesideDetail } from '../detail/BesideDetail'
+import { MadeTag } from '../game/GameArt'
 import { Lead } from '../plan/Lead'
 import { ConfDot, FoldButton, Mark, PieceBox, PieceText, Plus, ZoneLink } from '../plan/parts'
 import { kindLabel } from '../plan/kinds'
@@ -190,7 +191,7 @@ function PeopleZone() {
         {(person) => (
           <>
             <Mark piece={{ ...person, icon: person.icon || 'person' }} size={32} />
-            <div><PieceText kind="person" piece={person} field="name" placeholder="이름" /><p><PieceText kind="person" piece={person} field="want" placeholder="무엇을 원하나" /></p></div>
+            <div><PieceText kind="person" piece={person} field="name" placeholder="이름" /> <MadeTag id={person.id} /><p><PieceText kind="person" piece={person} field="want" placeholder="무엇을 원하나" /></p></div>
           </>
         )}
       </PieceList>
@@ -290,7 +291,7 @@ function Tray({ itemSet }: { itemSet: ItemSet }) {
       {items.length > 0 && <div className="tray-items">
         {items.map((item) => {
           const { className, ...drag } = reorder(item.id)
-          return <PieceBox key={item.id} id={item.id} className={`item ${className}`} {...drag}><Mark piece={item} size={22} /><PieceText kind={itemSet.role} piece={item} field="name" placeholder="이름" /></PieceBox>
+          return <PieceBox key={item.id} id={item.id} className={`item ${className}`} {...drag}><Mark piece={item} size={22} /><MadeTag dot id={item.id} /><PieceText kind={itemSet.role} piece={item} field="name" placeholder="이름" /></PieceBox>
         })}
       </div>}
       {!items.length && <button className="slot" onClick={(event) => { event.stopPropagation(); add(itemSet.role, itemSet.id) }}>+ {itemSet.name || '첫 이름'}</button>}

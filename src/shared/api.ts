@@ -1,3 +1,4 @@
+import type { AixelRequest, GameLink, GamePicture, GameResult, KnownGame, OpenAppResult, WorkbenchRequest } from './game'
 import type { Idea, IdeaTarget } from './ideas'
 import type { FirstIdea, Genre, Plan, Shape } from './plan'
 
@@ -15,7 +16,19 @@ export const IPC = {
   picture: 'plans:picture',
   changed: 'plans:changed',
   askIdeas: 'ideas:ask',
-  stopIdeas: 'ideas:stop'
+  stopIdeas: 'ideas:stop',
+  games: 'game:list',
+  pickGame: 'game:pick',
+  pickLibrary: 'game:pick-library',
+  readGame: 'game:read',
+  gamePicture: 'game:picture',
+  gameChanged: 'game:changed',
+  gamesChanged: 'game:list-changed',
+  newGameFolder: 'game:new-folder',
+  openAixel: 'game:open-aixel',
+  openWorkbench: 'game:open-workbench',
+  saveText: 'text:save',
+  copyText: 'text:copy'
 } as const
 
 /** 시작 화면의 기획 하나. 못 읽는 파일도 까닭과 함께 보인다. */
@@ -113,6 +126,14 @@ export type IdeaResult =
   | { status: 'stopped' }
   | { status: 'failed'; problem: IdeaProblem; reason: string }
 
+/** 고른 것. 창을 닫았으면 null이 온다. */
+export type Picked<T> = { ok: true; picked: T } | { ok: false; reason: string }
+
+export interface GameChanged {
+  link: GameLink
+  result: GameResult
+}
+
 export interface PlannerApi {
   list(): Promise<PlanListing[]>
   create(input: NewPlan): Promise<OpenResult>
@@ -129,6 +150,29 @@ export interface PlannerApi {
   askIdeas(request: IdeaRequest): Promise<IdeaResult>
   /** 멈춘다. askIdeas는 곧바로 `stopped`로 끝난다. */
   stopIdeas(id: string): Promise<void>
+
+  /** Workbench의 게임 목록. 목록이 없거나 못 읽으면 빈 목록이다. */
+  games(): Promise<KnownGame[]>
+  /** 폴더 고르기 창으로 게임을 고른다. Workbench 목록에 있는 게임이면 라이브러리까지 채워 온다. */
+  pickGame(): Promise<Picked<GameLink> | null>
+  /** aixel 라이브러리 폴더를 고른다. */
+  pickLibrary(): Promise<Picked<string> | null>
+  /** 게임과 라이브러리를 읽는다. 마지막에 읽은 게임 하나를 계속 보고, 바뀌면 onGameChanged로 알린다. */
+  readGame(link: GameLink): Promise<GameResult>
+  /** 그림의 data URL. 여백은 잘라 낸다. 이은 게임과 라이브러리의 그림 폴더 밖이거나 읽을 수 없으면 null. */
+  gamePicture(link: GameLink, picture: GamePicture): Promise<string | null>
+  /** 새 게임을 만들 빈 폴더의 경로를 정한다. 폴더는 만들지 않는다. */
+  newGameFolder(title: string): Promise<string>
+  /** 다른 앱을 연다. 사람이 눌렀을 때만 부른다. 앱을 새로 띄우면 몇십 초 걸릴 수 있다. */
+  openAixel(request: AixelRequest): Promise<OpenAppResult>
+  openWorkbench(request: WorkbenchRequest): Promise<OpenAppResult>
+  /** 저장할 곳을 물어 글을 저장한다. 저장한 경로를 돌려주고, 창을 닫았으면 null. */
+  saveText(name: string, text: string): Promise<Picked<string> | null>
+  copyText(text: string): Promise<void>
+  onGameChanged(listener: (change: GameChanged) => void): () => void
+  /** Workbench의 게임 목록이 바뀜. 새 게임이 만들어졌을 때도 온다. */
+  onGamesChanged(listener: (games: KnownGame[]) => void): () => void
+
   /** 돌려받은 함수를 부르면 그만 듣는다. */
   onChanged(listener: (change: PlanChanged) => void): () => void
 }

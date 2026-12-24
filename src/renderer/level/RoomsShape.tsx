@@ -3,6 +3,8 @@ import { setDoorNeed } from '../../shared/edit'
 import { goodHomes, reachable, whyStuck } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Unit } from '../../shared/plan'
+import { useMade } from '../game/context'
+import { GameArt, MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
 import { ConfDot, PieceText } from '../plan/parts'
 import { Picture } from '../plan/Picture'
@@ -48,7 +50,7 @@ export function RoomsShape({ lit }: { lit: ReadonlySet<string> | null }) {
             <div className="room-gains">
               {unit.gains.flatMap((id) => pieces.get(id) ?? []).map((ref) => <button key={ref.piece.id} title="끌어서 다른 방으로 옮김" onPointerDown={(event) => begin(event, ref.piece.id)}>{pieceName(ref)}</button>)}
             </div>
-            <span className="room-name"><ConfDot conf={unit.conf} /><PieceText kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} /></span>
+            <span className="room-name"><ConfDot conf={unit.conf} /><PieceText kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} /><MadeTag id={unit.id} /></span>
           </>
         )}
       </Canvas>
@@ -73,6 +75,8 @@ const nameOf = (pieces: ReturnType<typeof activePieces>, id: string): string => 
 }
 
 function RoomPicture({ unit }: { unit: Unit }) {
+  const picture = useMade(unit.id)?.picture
+  if (picture) return <div className="room-picture"><GameArt picture={picture} /></div>
   if (unit.picture) return <div className="room-picture"><Picture path={unit.picture} /></div>
   return (
     <div className="room-picture">
