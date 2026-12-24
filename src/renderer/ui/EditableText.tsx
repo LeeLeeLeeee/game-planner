@@ -5,8 +5,8 @@ interface Props {
   placeholder: string
   onCommit: (value: string) => void
   className?: string
-  /** 새로 만든 조각이면 바로 적을 수 있게 커서를 둔다. */
-  autoFocus?: boolean
+  /** 0이 아닌 새 값이 오면 바로 적을 수 있게 커서를 둔다. */
+  focusToken?: number
   /** Enter로 끝냈을 때. 이름을 이어서 적는 곳에서 쓴다. */
   onEnter?: (value: string) => void
   /** Esc로 그만뒀을 때 */
@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** 문장 속에서 바로 고치는 글. 적는 동안은 화면이 다시 그려져도 글과 커서를 건드리지 않는다. */
-export function EditableText({ value, placeholder, onCommit, className = '', autoFocus = false, onEnter, onEscape }: Props) {
+export function EditableText({ value, placeholder, onCommit, className = '', focusToken = 0, onEnter, onEscape }: Props) {
   const ref = useRef<HTMLSpanElement>(null)
   const skipCommit = useRef(false)
 
@@ -26,11 +26,11 @@ export function EditableText({ value, placeholder, onCommit, className = '', aut
 
   useLayoutEffect(() => {
     const element = ref.current
-    if (!element || !autoFocus) return
+    if (!element || !focusToken) return
     element.focus()
     window.getSelection()?.selectAllChildren(element)
     element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [autoFocus])
+  }, [focusToken])
 
   const typed = (): string => ref.current?.textContent?.trim() ?? ''
 
@@ -76,4 +76,9 @@ export function EditableText({ value, placeholder, onCommit, className = '', aut
       onKeyDown={onKeyDown}
     />
   )
+}
+
+/** 적고 있던 글을 저장으로 넘긴다. 화면을 바꾸거나 되돌리기 전에 부른다. */
+export function commitTyping(): void {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
 }

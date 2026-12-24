@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { addPiece, addUnit, discard, takeOut } from '../../shared/edit'
+import { josa } from '../../shared/korean'
+import { addLink, connections, litBy, removeLink } from '../../shared/links'
+import { findPiece, pieceName, updatePiece, type PieceKind } from '../../shared/pieces'
+import type { Plan } from '../../shared/plan'
+import { BoardScreen } from '../board/BoardScreen'
+import { LevelScreen } from '../level/LevelScreen'
+import { commitTyping } from '../ui/EditableText'
+import { Icon } from '../ui/Icon'
+import { PlanContext, type Nearness, type PlanContextValue, type Screen } from './context'
+import type { PlanSession } from './session'
+import { SaveNotice } from './SaveNotice'
+import { TopBar } from './TopBar'
+
+/** 새 조각의 이름이 든 칸. */
+const NAME_FIELD: Partial<Record<PieceKind, string>> = { law: 'text', scene: 'title', loop: 'act' }
+
+export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: () => void }) {
+  const view = useSyncExternalStore(session.subscribe, session.getView)
+  const { plan } = view
+  const [screen, setScreen] = useState<Screen>('board')
+  const [picked, setPicked] = useState<string | null>(null)
+  const [linking, setLinking] = useState(false)
+  const [focus, setFocus] = useState({ key: '', token: 0 })
+  const [fresh, setFresh] = useState<string | null>(null)
+  const [shapeIndex, setShapeAt] = useState(0)
+  const [toast, setToast] = useState<{ text: string } | null>(null)
+  const [today] = useState(() => new Date())
+
+  // 되돌리거나 밖에서 바뀌어 사라진 조각은 고른 것으로 치지 않는다.
+  const selectedRef = picked ? findPiece(plan, picked) : null
+  const selected = selectedRef && !selectedRef.piece.out ? picked : null
+  const shapeAt = Math.min(shapeIndex, plan.level.shapes.length - 1)
+  const shape = plan.level.shapes[shapeAt]
+
+  const joined = useMemo(() => connections(plan), [plan])
+  const lit = useMemo(() => (selected ? litBy(plan, selected, joined) : null), [plan, selected, joined])
+
+  useEffect(() => window.planner.onChanged((change) => session.receive(change)), [session])
+  useLeaveSaved(session)
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), 3200)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  const edit = useCallback((change: (before: Plan) => Plan, label: string, group?: string) => session.edit(change, label, group), [session])
+  const focusOn = useCallback((key: string) => setFocus((before) => ({ key, token: before.token + 1 })), [])
+  const say = useCallback((text: string) => setToast({ text }), [])
+  const select = useCallback((id: string | null) => {
+    setPicked(id)
+    setLinking(false)
+    setFresh(null)
+    setFocus((before) => ({ ...before, key: '' }))
+  }, [])
+
+  const value: PlanContextValue = {
+    folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, fresh, shape, shapeAt, setShapeAt, say,
+    set: (kind, id, values, group) => {
+      const ref = findPiece(plan, id)
+      edit((before) => updatePiece(before, kind, id, values), ref ? `「${pieceName(ref)}」 고치기` : '고치기', group ?? (id === fresh ? `new:${id}` : undefined))
+    },
+    add: (kind, setId) => {
+      let made = ''
+      edit((before) => {
+        const result = addPiece(before, kind, {}, setId)
+        made = result.id
+        return result.plan
+      }, '더하기')
+      startNaming(made, NAME_FIELD[kind] ?? 'name')
+    },
+    addUnit: (after) => {
+      let made = ''
+      edit((before) => {
+        const result = addUnit(before, shape, after)
+        made = result.id
+        return result.plan
+      }, `${plan.words.unit} 더하기`)
+      startNaming(made, 'name')
+    },
+    remove: (id) => {
+      const ref = findPiece(plan, id)
+      if (!ref) return
+      const name = pieceName(ref)
+      edit((before) => takeOut(before, id), `「${name}」 빼기`)
+      select(null)
+      say(`${josa(name, '을', '를')} 서랍에 넣었습니다`)
+    },
+    giveUpFresh: () => {
+      if (!fresh) return
+      setFresh(null)
+      select(null)
+      edit((before) => discard(before, fresh), '빈 조각 지우기', `new:${fresh}`)
+    },
+    press: (id) => {
+      if (!linking || !selected) {
+        select(id === selected ? null : id)
+        return
+      }
+      if (id === selected) return
+      const link = joined.get(selected)?.get(id)
+      if (link === null) {
+        say('레벨이나 이야기의 다른 칸에서 저절로 이어진 것입니다. 그 칸을 고치면 끊깁니다')
+        return
+      }
+      if (link) edit((before) => removeLink(before, selected, id), '이음 끊기')
+      else edit((before) => addLink(before, selected, id), '잇기')
+    },
+    near: (id): Nearness => {
+      if (!lit) return ''
+      if (id === selected) return 'sel'
+      return lit.has(id) ? 'lit' : 'dim'
+    },
+    go: (to, piece = null, field = null) => {
+      setScreen(to)
+      select(piece)
+      if (field) focusOn(`${piece ?? 'intro'}:${field}`)
+    }
+  }
+
+  function startNaming(id: string, field: string): void {
+    select(id)
+    setFresh(id)
+    focusOn(`${id}:${field}`)
+  }
+
+  const step = (kind: 'undo' | 'redo'): void => {
+    commitTyping()
+    void session[kind]()
+  }
+  const goHome = async (): Promise<void> => {
+    commitTyping()
+    await session.flush()
+    const { error, conflict } = session.getView()
+    if (!error && !conflict) onHome()
+  }
+
+  const keys = useRef<(event: KeyboardEvent) => void>(() => undefined)
+  keys.current = (event) => {
+    const typing = event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault()
+      step(event.shiftKey ? 'redo' : 'undo')
+      return
+    }
+    if (event.key === 'Escape') {
+      if (linking) setLinking(false)
+      else select(null)
+      return
+    }
+    if (typing || !selectedRef || selectedRef.kind !== 'unit' || !selected) return
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    const tension = Math.max(1, Math.min(5, selectedRef.piece.tension + (event.key === 'ArrowUp' ? 1 : -1)))
+    if (tension !== selectedRef.piece.tension) value.set('unit', selected, { tension }, `tension:${selected}`)
+  }
+  useEffect(() => {
+    const listen = (event: KeyboardEvent): void => keys.current(event)
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
+  const [g1, g2] = plan.look.colors
+  const [p0, p1] = plan.look.palette
+  // 게임 색은 기획마다 다르므로 CSS 변수로 넘긴다. CSSProperties에는 변수 이름이 없다.
+  const colors = { '--g1': g1, '--g2': g2, '--p0': p0, '--p1': p1 } as CSSProperties
+
+  return (
+    <PlanContext.Provider value={value}>
+      <div className="app" style={colors}>
+        <TopBar view={view} onHome={() => void goHome()} onUndo={() => step('undo')} onRedo={() => step('redo')} />
+        <SaveNotice session={session} view={view} />
+        <div className="body">
+          <nav className="rail" aria-label="화면">
+            <button className={screen === 'board' ? 'on' : ''} aria-current={screen === 'board' ? 'page' : undefined} onClick={() => value.go('board', selected)}><Icon name="board" /><span>기획 전체</span></button>
+            <button className={screen === 'level' ? 'on' : ''} aria-current={screen === 'level' ? 'page' : undefined} onClick={() => value.go('level', selected)}><Icon name="level" /><span>레벨과 난이도</span></button>
+          </nav>
+          {screen === 'board' ? <BoardScreen /> : <LevelScreen />}
+        </div>
+        {toast && <div className="toast" role="status">{toast.text}</div>}
+      </div>
+    </PlanContext.Provider>
+  )
+}
+
+/** 저장이 남았으면 창 닫기를 멈추고, 다 쓴 뒤에 닫는다. */
+function useLeaveSaved(session: PlanSession): void {
+  useEffect(() => {
+    const onLeave = (event: BeforeUnloadEvent): void => {
+      commitTyping()
+      const { saving, conflict, error } = session.getView()
+      if (!saving || conflict || error) return
+      event.preventDefault()
+      void session.flush().then(() => window.close())
+    }
+    window.addEventListener('beforeunload', onLeave)
+    return () => window.removeEventListener('beforeunload', onLeave)
+  }, [session])
+}
