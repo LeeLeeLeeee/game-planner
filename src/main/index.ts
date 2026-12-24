@@ -1,7 +1,8 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { IPC, type NewPlan, type PlanChanged, type SaveRequest } from '../shared/api'
+import { IPC, type IdeaRequest, type NewPlan, type PlanChanged, type SaveRequest } from '../shared/api'
+import { IdeaDesk } from './ideas'
 import { PlanStore } from './planStore'
 import { quietWindow } from './quietWindow'
 import { watchPlans } from './watchPlans'
@@ -52,8 +53,16 @@ function servePlans(): void {
   app.on('will-quit', () => watcher.close())
 }
 
+function serveIdeas(): void {
+  const desk = new IdeaDesk()
+  ipcMain.handle(IPC.askIdeas, (_event, request: IdeaRequest) => desk.ask(request))
+  ipcMain.handle(IPC.stopIdeas, (_event, id: string) => desk.stop(id))
+  app.on('will-quit', () => desk.stopAll())
+}
+
 void app.whenReady().then(() => {
   servePlans()
+  serveIdeas()
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
