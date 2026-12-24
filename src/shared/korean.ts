@@ -8,15 +8,22 @@ export function quoted(word: string, withFinal: string, withoutFinal: string): s
   return `「${word}」${particle(word, withFinal, withoutFinal)}`
 }
 
+/** 숫자를 읽는 소리의 받침: 영, 일, 삼, 육, 칠, 팔. */
+const DIGIT_FINALS: Record<string, 'ㄹ' | '다른 받침'> = { 0: '다른 받침', 1: 'ㄹ', 3: '다른 받침', 6: '다른 받침', 7: 'ㄹ', 8: 'ㄹ' }
+
 function particle(word: string, withFinal: string, withoutFinal: string): string {
-  const last = word.trim()
-  const code = last.charCodeAt(last.length - 1) - 0xac00
-  const isHangul = code >= 0 && code < 11172
-  if (!isHangul) return withoutFinal
-  const final = code % 28
+  const final = finalOf(word.trim().slice(-1))
   // 「로」는 ㄹ 받침 뒤에서도 그대로다.
-  if (withFinal === '으로' && final === 8) return withoutFinal
-  return final ? withFinal : withoutFinal
+  if (!final || (withFinal === '으로' && final === 'ㄹ')) return withoutFinal
+  return withFinal
+}
+
+function finalOf(letter: string): 'ㄹ' | '다른 받침' | null {
+  const code = letter.charCodeAt(0) - 0xac00
+  const isHangul = code >= 0 && code < 11172
+  if (!isHangul) return DIGIT_FINALS[letter] ?? null
+  if (code % 28 === 0) return null
+  return code % 28 === 8 ? 'ㄹ' : '다른 받침'
 }
 
 export function minutesText(minutes: number): string {
