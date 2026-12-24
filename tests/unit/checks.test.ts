@@ -96,6 +96,7 @@ describe('만들 양', () => {
 
 it('조사와 시간을 우리말로 적는다', () => {
   expect([josa('종탑', '이', '가'), josa('방패', '이', '가'), josa('겨울', '으로', '로'), josa('봄', '으로', '로')]).toEqual(['종탑이', '방패가', '겨울로', '봄으로'])
+  expect([josa('구역 1', '이', '가'), josa('구역 2', '이', '가'), josa('1', '으로', '로'), josa('3', '으로', '로'), josa('', '이', '가')]).toEqual(['구역 1이', '구역 2가', '1로', '3으로', '가'])
   expect(quoted('Undertale', '을', '를')).toBe('「Undertale」를')
   expect([minutesText(1.5), minutesText(60), minutesText(245)]).toEqual(['1.5분', '1시간', '4시간 5분'])
 })

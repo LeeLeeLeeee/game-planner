@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { whyUnreadable } from './unreadable'
 
 // 기획 파일(plan.json)의 형식.
 //
@@ -433,13 +434,10 @@ export type PlanParse = { ok: true; plan: Plan } | { ok: false; reason: string }
 
 /** 읽은 JSON을 기획으로 바꾼다. 못 읽으면 사람이 읽을 까닭을 돌려준다. */
 export function parsePlan(json: unknown): PlanParse {
-  const format = typeof json === 'object' && json !== null && 'format' in json ? json.format : undefined
-  if (typeof format === 'number' && format > PLAN_FORMAT) {
-    return { ok: false, reason: `더 새로운 앱에서 만든 기획입니다(형식 ${format}). 앱을 새로 고친 뒤 여세요.` }
-  }
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) return { ok: false, reason: '기획 파일이 아닙니다. 파일 전체가 { }로 묶여 있어야 합니다.' }
+  const format = 'format' in json ? json.format : undefined
+  if (typeof format === 'number' && format > PLAN_FORMAT) return { ok: false, reason: '더 새로운 기획판에서 만든 파일입니다. 앱을 새로 받아 주세요.' }
   const result = planSchema.safeParse(json)
   if (result.success) return { ok: true, plan: result.data }
-  const [issue] = result.error.issues
-  const where = issue.path.join('.')
-  return { ok: false, reason: where ? `「${where}」 칸을 읽을 수 없습니다: ${issue.message}` : issue.message }
+  return { ok: false, reason: whyUnreadable(json, result.error.issues) }
 }

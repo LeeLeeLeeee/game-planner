@@ -4,8 +4,10 @@ import type { ExampleListing, NewPlan, OpenResult, PlanListing, PlanState, SaveR
 import { blankPlan } from '../shared/blank'
 import { newId } from '../shared/id'
 import { parsePlan, type Plan, type PlanParse } from '../shared/plan'
+import { whyBrokenJson } from '../shared/unreadable'
 import { hashOf, jsonBytes, writeFileAtomic } from './files'
 import { moveTo, pushState, readHistory, stateBytes, type History } from './history'
+import { reasonOf } from './problems'
 
 const PLAN_FILE = 'plan.json'
 const PICTURE_TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' }
@@ -120,7 +122,7 @@ export class PlanStore {
       this.known.set(folder, hash)
       return { status: 'ok', state: stateOf(folder, { hash, plan: next.plan }, next.history) }
     } catch (error) {
-      return { status: 'failed', reason: error instanceof Error ? error.message : String(error) }
+      return { status: 'failed', reason: reasonOf(error) }
     }
   }
 
@@ -170,7 +172,7 @@ export class PlanStore {
       bytes = readFileSync(this.file(folder))
     } catch (error) {
       const isGone = error instanceof Error && 'code' in error && error.code === 'ENOENT'
-      return { ok: false, hash: null, reason: isGone ? GONE : `기획 파일을 읽지 못했습니다: ${error instanceof Error ? error.message : String(error)}` }
+      return { ok: false, hash: null, reason: isGone ? GONE : `기획 파일을 읽지 못했습니다. ${reasonOf(error)}` }
     }
     const hash = hashOf(bytes)
     const parsed = parseBytes(bytes)
@@ -195,7 +197,7 @@ export class PlanStore {
       return this.open(folder)
     } catch (error) {
       rmSync(this.folder(folder), { recursive: true, force: true })
-      return { ok: false, reason: `기획을 만들지 못했습니다: ${error instanceof Error ? error.message : String(error)}` }
+      return { ok: false, reason: `기획을 만들지 못했습니다. ${reasonOf(error)}` }
     }
   }
 
@@ -221,11 +223,13 @@ export class PlanStore {
 const isFolderName = (name: string): boolean => name !== '' && !name.startsWith('.') && !/[/\\]/.test(name)
 
 function parseBytes(bytes: Buffer): PlanParse {
+  let json: unknown
   try {
-    return parsePlan(JSON.parse(bytes.toString('utf8')))
+    json = JSON.parse(bytes.toString('utf8'))
   } catch (error) {
-    return { ok: false, reason: `JSON 문법이 깨져 있습니다: ${error instanceof Error ? error.message : String(error)}` }
+    return { ok: false, reason: whyBrokenJson(error) }
   }
+  return parsePlan(json)
 }
 
 function stateOf(folder: string, { hash, plan }: { hash: string; plan: Plan }, { at, states }: History): PlanState {
