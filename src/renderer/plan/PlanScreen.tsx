@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { nextStep } from '../../shared/checks'
-import { addPiece, addUnit, discard, takeOut } from '../../shared/edit'
+import { addPiece, addUnit, discard, takeOut, type Added } from '../../shared/edit'
 import { applyIdea, declineIdea, isTooEmpty, targetKey } from '../../shared/ideas'
 import { josa } from '../../shared/korean'
 import { addLink, connections, litBy, removeLink } from '../../shared/links'
 import { findPiece, pieceName, updatePiece, type PieceKind } from '../../shared/pieces'
 import type { Plan } from '../../shared/plan'
+import { SCREENS, type Screen } from '../../shared/screens'
 import { Asks } from '../ai/asks'
 import { AiContext, type AiContextValue } from '../ai/context'
 import { BoardScreen } from '../board/BoardScreen'
+import { ItemsScreen } from '../items/ItemsScreen'
 import { LevelScreen } from '../level/LevelScreen'
+import { StoryScreen } from '../story/StoryScreen'
 import { commitTyping } from '../ui/EditableText'
 import { Icon } from '../ui/Icon'
-import { PlanContext, type Nearness, type PlanContextValue, type Screen } from './context'
+import { WorldScreen } from '../world/WorldScreen'
+import { PlanContext, type Nearness, type PlanContextValue } from './context'
 import type { PlanSession } from './session'
 import { SaveNotice } from './SaveNotice'
 import { TopBar } from './TopBar'
@@ -21,7 +25,15 @@ import { TopBar } from './TopBar'
 const TOLD_KEY = 'ai-told'
 
 /** 새 조각의 이름이 든 칸. */
-const NAME_FIELD: Partial<Record<PieceKind, string>> = { law: 'text', scene: 'title', loop: 'act' }
+const NAME_FIELD: Partial<Record<PieceKind, string>> = { law: 'text', scene: 'title', loop: 'act', seed: 'text' }
+
+const VIEWS: Record<Screen, () => ReactNode> = { board: BoardScreen, world: WorldScreen, story: StoryScreen, items: ItemsScreen, level: LevelScreen }
+
+/** 아이템과 적 화면은 기획의 목록 이름으로 부른다. */
+function screenLabel(plan: Plan, screen: Screen): string {
+  if (screen === 'items') return plan.sets.map((set) => set.name).filter(Boolean).join(', ') || `${plan.words.item}, ${plan.words.foe}`
+  return { board: '기획 전체', world: '세계관', story: '이야기와 인물', level: '레벨과 난이도' }[screen]
+}
 
 export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: () => void }) {
   const view = useSyncExternalStore(session.subscribe, session.getView)
@@ -32,6 +44,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const [focus, setFocus] = useState({ key: '', token: 0 })
   const [fresh, setFresh] = useState<string | null>(null)
   const [shapeIndex, setShapeAt] = useState(0)
+  const [openSet, setOpenSet] = useState<string | null>(null)
   const [toast, setToast] = useState<{ text: string } | null>(null)
   const [told, setTold] = useState(() => localStorage.getItem(TOLD_KEY) !== null)
   const [asks] = useState(() => new Asks(window.planner, () => session.getView().plan))
@@ -68,29 +81,13 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   }, [])
 
   const value: PlanContextValue = {
-    folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, next, nextKey: next?.field ? `${next.piece ?? 'intro'}:${next.field}` : '', fresh, shape, shapeAt, setShapeAt, say,
+    folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, next, nextKey: next?.field ? `${next.piece ?? 'intro'}:${next.field}` : '', fresh, shape, shapeAt, setShapeAt, openSet, setOpenSet, say, screen, create,
     set: (kind, id, values, group) => {
       const ref = findPiece(plan, id)
       edit((before) => updatePiece(before, kind, id, values), ref ? `「${pieceName(ref)}」 고치기` : '고치기', group ?? (id === fresh ? `new:${id}` : undefined))
     },
-    add: (kind, setId) => {
-      let made = ''
-      edit((before) => {
-        const result = addPiece(before, kind, {}, setId)
-        made = result.id
-        return result.plan
-      }, '더하기')
-      startNaming(made, NAME_FIELD[kind] ?? 'name')
-    },
-    addUnit: (after) => {
-      let made = ''
-      edit((before) => {
-        const result = addUnit(before, shape, after)
-        made = result.id
-        return result.plan
-      }, `${plan.words.unit} 더하기`)
-      startNaming(made, 'name')
-    },
+    add: (kind, setId, values) => create(kind, (before) => addPiece(before, kind, values, setId), '더하기'),
+    addUnit: (after) => create('unit', (before) => addUnit(before, shape, after), `${plan.words.unit} 더하기`),
     remove: (id) => {
       const ref = findPiece(plan, id)
       if (!ref) return
@@ -108,7 +105,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
     giveUpFresh: () => {
       if (!fresh) return
       setFresh(null)
-      select(null)
+      if (selected === fresh) select(null)
       edit((before) => discard(before, fresh), '빈 조각 지우기', `new:${fresh}`)
     },
     press: (id) => {
@@ -144,7 +141,9 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const ai: AiContextValue = {
     view: askView, told, start: startAsk, stop: (key) => asks.stop(key), close: asks.close,
     press: (target) => {
-      if (askView.open === targetKey(target)) {
+      const key = targetKey(target)
+      // 다른 화면에서 열어 둔 것이면 닫지 않고 여기로 옮겨 온다.
+      if (askView.open === key && askView.asks.get(key)?.screen === screen) {
         asks.close()
         return
       }
@@ -176,10 +175,16 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
     }
   }
 
-  function startNaming(id: string, field: string): void {
-    select(id)
+  function create(kind: PieceKind, make: (before: Plan) => Added, label: string, keep = false): void {
+    let id = ''
+    edit((before) => {
+      const result = make(before)
+      id = result.id
+      return result.plan
+    }, label)
+    if (!keep) select(id)
     setFresh(id)
-    focusOn(`${id}:${field}`)
+    focusOn(`${id}:${NAME_FIELD[kind] ?? 'name'}`)
   }
 
   const step = (kind: 'undo' | 'redo'): void => {
@@ -206,6 +211,8 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       else select(null)
       return
     }
+    // 긴장은 곡선이 보이는 화면에서만 바꾼다.
+    if (screen !== 'board' && screen !== 'level') return
     if (typing || !selectedRef || selectedRef.kind !== 'unit' || !selected) return
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
     event.preventDefault()
@@ -218,6 +225,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
     return () => window.removeEventListener('keydown', listen)
   }, [])
 
+  const View = VIEWS[screen]
   const [g1, g2] = plan.look.colors
   const [p0, p1] = plan.look.palette
   // 게임 색은 기획마다 다르므로 CSS 변수로 넘긴다. CSSProperties에는 변수 이름이 없다.
@@ -230,10 +238,12 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
         <SaveNotice session={session} view={view} />
         <div className="body">
           <nav className="rail" aria-label="화면">
-            <button className={screen === 'board' ? 'on' : ''} aria-current={screen === 'board' ? 'page' : undefined} onClick={() => value.go('board', selected)}><Icon name="board" /><span>기획 전체</span></button>
-            <button className={screen === 'level' ? 'on' : ''} aria-current={screen === 'level' ? 'page' : undefined} onClick={() => value.go('level', selected)}><Icon name="level" /><span>레벨과 난이도</span></button>
+            {SCREENS.map((one) => {
+              const label = screenLabel(plan, one)
+              return <button key={one} className={screen === one ? 'on' : ''} aria-current={screen === one ? 'page' : undefined} title={label} onClick={() => value.go(one, selected)}><Icon name={one} /><span>{label}</span></button>
+            })}
           </nav>
-          {screen === 'board' ? <BoardScreen /> : <LevelScreen />}
+          <View />
         </div>
         {toast && <div className="toast" role="status">{toast.text}</div>}
       </div>

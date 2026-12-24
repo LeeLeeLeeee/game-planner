@@ -1,7 +1,7 @@
 import type { IdeaResult, PlannerApi } from '../../shared/api'
 import { ideaText, targetKey, type Idea, type IdeaTarget } from '../../shared/ideas'
 import type { Plan } from '../../shared/plan'
-import type { Screen } from '../plan/context'
+import type { Screen } from '../../shared/screens'
 
 /** 한 자리에서 부른 후보. 다른 것을 골라도, 띠를 닫아도 그 자리에 남는다. */
 export interface Ask {
