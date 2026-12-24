@@ -54,7 +54,7 @@ export interface Unknown { id: string; what: string; why: string }
 export interface GameView {
   /** 만들 조각마다 하나. 서랍에 든 것은 없다. */
   made: Map<string, Made>
-  /** 기획의 어느 조각과도 안 이어진 것. */
+  /** 이 게임의 것인데 기획의 어느 조각과도 안 이어진 것. aixel에서 만드는 중인 것도 있다(`where`). */
   loose: { assets: GameAsset[]; rooms: GameRoom[] }
   differences: Difference[]
   unknown: Unknown[]
@@ -107,7 +107,7 @@ function matchPieces(plan: Plan, game: GameReading): Pick<GameView, 'made' | 'lo
 
   const all = [...assets, ...rooms]
   const loose = {
-    assets: game.assets.filter((asset) => !assets.some((made) => made.asset === asset)),
+    assets: game.assets.filter((asset) => (asset.isForGame || asset.plannedAs?.id === plan.id) && !assets.some((made) => made.asset === asset)),
     rooms: game.rooms.filter((room) => !rooms.some((made) => made.room === room))
   }
   const refs = new Map(pieces.map((ref) => [ref.piece.id, ref]))

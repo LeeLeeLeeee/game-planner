@@ -24,3 +24,9 @@ export function writeFileAtomic(file: string, bytes: Buffer): void {
     throw error
   }
 }
+
+/** 적은 말에서 폴더 이름을 짓는다. 글자와 숫자가 하나도 없으면 `fallback`. */
+export function folderName(text: string, fallback: string): string {
+  const words = text.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
+  return [...words].slice(0, 24).join('').replace(/-+$/, '') || fallback
+}
