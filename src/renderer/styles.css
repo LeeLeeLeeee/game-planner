@@ -1,0 +1,65 @@
+/* 색: 검은 바탕에 게임마다 두 색(--g1, --g2)과 어두운 바탕 둘(--p0, --p1)을 얹는다. 게임 색은 화면 뿌리에서 넣는다. */
+:root {
+  --stage: #0b0d11;
+  --card: #171717;
+  --line: #262626;
+  --iron: #404040;
+  --slate: #525252;
+  --ash: #8f8f8f;
+  --fog: #a3a3a3;
+  --pearl: #d4d4d5;
+  --fire: #eb8058;
+  --fire2: #f3a583;
+  --sky: #8ec6ff;
+  --bad: #f1a6a0;
+  --gold: #e9c277;
+  --g1: var(--fire);
+  --g2: var(--sky);
+  --p0: #15181d;
+  --p1: #2b313a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: #000;
+  color: #fff;
+  font: 13px/1.5 Inter, 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+p, h1, h2, h3, ol, ul { margin: 0; padding: 0; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #626262; border-radius: 9px; }
+.gl, .pa { display: block; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--iron);
+  border-radius: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { background: var(--card); }
+.btn:disabled { color: #5e5e5e; cursor: default; }
+.btn.sm { height: 30px; padding: 0 10px; font-size: 12px; }
+.btn.pri { background: var(--fire); border-color: var(--fire); color: #160b06; }
+.btn.pri:hover:not(:disabled) { background: var(--fire2); }
+
+/* 그 자리에서 고치는 글 */
+.ed { border-radius: 3px; outline: 0; cursor: text; }
+.ed:hover { box-shadow: 0 1px 0 #777; }
+.ed:focus { background: #ffffff1c; box-shadow: 0 0 0 2px var(--sky); }
+.ed:empty::before { content: attr(data-ph); color: var(--ash); }
+
+body.dragging { cursor: grabbing; user-select: none; }
