@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { SCENE_KIND_LABELS } from '../../shared/genres'
 import { active } from '../../shared/pieces'
 import type { Loop, Plan } from '../../shared/plan'
+import { AiButton } from '../ai/AiButton'
 import { PieceBox, PieceText } from '../plan/parts'
 import { usePlan } from '../plan/context'
 import { EditableText } from '../ui/EditableText'
@@ -38,6 +39,7 @@ export function Center() {
         <Minutes label="한 번에" unit="분" field="sessionMinutes" scale={1} step={5} />
         <Minutes label="모두" unit="시간" field="totalMinutes" scale={60} step={0.5} />
         <Popover className="intro-menu" buttonClass="text-button" label="소개 더 적기">{() => <IntroMore />}</Popover>
+        <AiButton target={{ do: 'intro' }} name="한 줄 소개" label="한 줄 후보" />
       </div>
       <p className="say">
         <IntroLine field="who" placeholder="누가" label="한 줄 소개" />{' '}
@@ -118,7 +120,7 @@ function Rings() {
         {center === 'arc' && <path className={`way ${selected ? 'dim' : ''}`} d={`M${from.x} ${from.y}A${WAY.rx} ${WAY.ry} 0 0 1 ${to.x} ${to.y}`} vectorEffect="non-scaling-stroke" />}
         {loops.map((loop, index) => <ellipse key={loop.id} className={`ring r${index} ${near(loop.id)} ${loop.act && loop.gain && loop.change ? '' : 'open'}`} cx="50" cy={cy} rx={rings[index].rx} ry={rings[index].ry} vectorEffect="non-scaling-stroke" />).reverse()}
       </svg>
-      <div className="hub" style={{ top: `${cy}%` }}><small>지킬 것</small><IntroLine field="pillar" placeholder="이것만은 지킨다" label="지킬 것" /></div>
+      <div className="hub" style={{ top: `${cy}%` }}><small>지킬 것 <AiButton target={{ do: 'pillar' }} name="지킬 것" /></small><IntroLine field="pillar" placeholder="이것만은 지킨다" label="지킬 것" /></div>
       {center === 'arc' && <Way cy={cy} onAdd={() => add('scene')} />}
       {loops.map((loop, index) => <LoopNodes key={loop.id} loop={loop} index={index} cy={cy} aspect={aspect} center={center} />)}
     </div>

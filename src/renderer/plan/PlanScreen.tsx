@@ -5,6 +5,9 @@ import { josa } from '../../shared/korean'
 import { addLink, connections, litBy, removeLink } from '../../shared/links'
 import { findPiece, pieceName, updatePiece, type PieceKind } from '../../shared/pieces'
 import type { Plan } from '../../shared/plan'
+import { Asks, keyOf } from '../ai/asks'
+import { AiContext, type AiContextValue } from '../ai/context'
+import { isTooEmpty, putCandidate, stubAsker } from '../ai/stub'
 import { BoardScreen } from '../board/BoardScreen'
 import { LevelScreen } from '../level/LevelScreen'
 import { commitTyping } from '../ui/EditableText'
@@ -13,6 +16,9 @@ import { PlanContext, type Nearness, type PlanContextValue, type Screen } from '
 import type { PlanSession } from './session'
 import { SaveNotice } from './SaveNotice'
 import { TopBar } from './TopBar'
+
+/** 기획이 Claude에 보내진다는 것을 알렸다는 표시. 이 컴퓨터에만 남는다. */
+const TOLD_KEY = 'ai-told'
 
 /** 새 조각의 이름이 든 칸. */
 const NAME_FIELD: Partial<Record<PieceKind, string>> = { law: 'text', scene: 'title', loop: 'act' }
@@ -27,6 +33,9 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const [fresh, setFresh] = useState<string | null>(null)
   const [shapeIndex, setShapeAt] = useState(0)
   const [toast, setToast] = useState<{ text: string } | null>(null)
+  const [told, setTold] = useState(() => localStorage.getItem(TOLD_KEY) !== null)
+  const [asks] = useState(() => new Asks(stubAsker, () => session.getView().plan))
+  const askView = useSyncExternalStore(asks.subscribe, asks.getView)
   const [today] = useState(() => new Date())
 
   // 되돌리거나 밖에서 바뀌어 사라진 조각은 고른 것으로 치지 않는다.
@@ -41,6 +50,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
 
   useEffect(() => window.planner.onChanged((change) => session.receive(change)), [session])
   useLeaveSaved(session)
+  useEffect(() => () => asks.stopAll(), [asks])
   useEffect(() => {
     if (!toast) return
     const timer = setTimeout(() => setToast(null), 3200)
@@ -127,6 +137,45 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
     }
   }
 
+  const startAsk = (key: string): void => {
+    commitTyping()
+    if (told && !isTooEmpty(session.getView().plan)) void asks.start(key)
+  }
+  const ai: AiContextValue = {
+    view: askView, told, start: startAsk, stop: (key) => asks.stop(key), close: asks.close,
+    press: (target) => {
+      if (askView.open === keyOf(target)) {
+        asks.close()
+        return
+      }
+      const ask = asks.open(target, screen)
+      if (!ask.cards && !ask.running) startAsk(ask.key)
+    },
+    agree: (key) => {
+      localStorage.setItem(TOLD_KEY, new Date().toISOString())
+      setTold(true)
+      void asks.start(key)
+    },
+    pick: (ask, card, texts) => {
+      const put = putCandidate(session.getView().plan, ask.target, card, texts)
+      if (!put) {
+        say('넣을 자리가 없어졌습니다')
+        return
+      }
+      const name = `「${texts[0]?.text ?? ''}」`
+      edit(() => put.plan, `AI 후보 ${name} 넣기`)
+      if (ask.target.do === 'add') asks.take(ask.key, card)
+      else asks.forget(ask.key)
+      asks.close()
+      select(put.id)
+      say(`${name} 짐작으로 넣었습니다`)
+    },
+    decline: (ask, card, why) => {
+      edit((before) => ({ ...before, declined: [...before.declined, { kind: ask.key, text: card.texts.map((one) => one.text).join(': '), why }] }), '이건 아님')
+      asks.take(ask.key, card)
+    }
+  }
+
   function startNaming(id: string, field: string): void {
     select(id)
     setFresh(id)
@@ -175,7 +224,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const colors = { '--g1': g1, '--g2': g2, '--p0': p0, '--p1': p1 } as CSSProperties
 
   return (
-    <PlanContext.Provider value={value}>
+    <PlanContext.Provider value={value}><AiContext.Provider value={ai}>
       <div className="app" style={colors}>
         <TopBar view={view} onHome={() => void goHome()} onUndo={() => step('undo')} onRedo={() => step('redo')} />
         <SaveNotice session={session} view={view} />
@@ -188,7 +237,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
         </div>
         {toast && <div className="toast" role="status">{toast.text}</div>}
       </div>
-    </PlanContext.Provider>
+    </AiContext.Provider></PlanContext.Provider>
   )
 }
 

@@ -3,8 +3,10 @@ import { addShape, changeShape, keepShape } from '../../shared/shapes'
 import { mainGenre, SHAPE_INFO } from '../../shared/genres'
 import { josa, minutesText } from '../../shared/korean'
 import { activeUnits, levelMinutes, reachableWith, saidMinutes } from '../../shared/level'
-import { active, findPiece } from '../../shared/pieces'
+import { active, findPiece, pieceName } from '../../shared/pieces'
 import { SHAPES, type Shape } from '../../shared/plan'
+import { AiButton } from '../ai/AiButton'
+import { AiDock } from '../ai/AiDock'
 import { Detail } from '../detail/Detail'
 import { usePlan } from '../plan/context'
 import { ScoreCurve } from '../score/ScoreCurve'
@@ -40,14 +42,16 @@ export function LevelScreen() {
         </div>
         <Popover className="shape-menu" buttonClass="btn sm" label="모양 바꾸기">{(close) => <ShapeMenu close={close} />}</Popover>
         <button className="btn sm" onClick={() => addUnit(selectedRef?.kind === 'unit' ? selected : null)}>{plan.words.unit} 더하기</button>
+        <AiButton target={{ do: 'add', kind: 'unit', after: selectedRef?.kind === 'unit' ? selected : null, shape }} name={plan.words.unit} />
         <p className={isOff ? 'bad-text' : 'spec'}>{said ? `소개에 적은 시간 ${minutesText(said)}, 지금 ${minutesText(made)}` : `${plan.words.unit} ${units.length}개, ${minutesText(made)}`}</p>
       </header>
+      <AiDock at="level" />
       <div className="level-body" onClick={() => select(null)}>
         <div className="shape-area">
           {units.length ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
           {shape === 'rooms' && units.length > 0 && <GainStrip reached={reached} onReach={setReached} />}
         </div>
-        {selectedRef && <aside className="side" onClick={(event) => event.stopPropagation()}><Detail /></aside>}
+        {selectedRef && <aside className="side" onClick={(event) => event.stopPropagation()}><Detail /><AiButton target={{ do: 'fill', kind: selectedRef.kind, id: selectedRef.piece.id }} name={pieceName(selectedRef)} label="AI 후보" className="btn sm ai" /></aside>}
       </div>
       {units.length > 0 && <ScoreCurve shape={shape} lit={lit} />}
     </main>

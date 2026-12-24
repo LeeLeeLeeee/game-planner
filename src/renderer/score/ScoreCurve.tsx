@@ -4,6 +4,7 @@ import { josa, minutesText } from '../../shared/korean'
 import { playOrder } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Scene, Shape, Unit } from '../../shared/plan'
+import { AiButton } from '../ai/AiButton'
 import { Glyph } from '../art/Glyph'
 import { Mark, PieceText } from '../plan/parts'
 import { usePlan } from '../plan/context'
@@ -35,6 +36,7 @@ export function ScoreCurve({ shape, lit }: { shape: Shape; lit?: ReadonlySet<str
         <div className="score-empty">
           <p><b>레벨은 아직 안 정함.</b> {mainGenre(plan).questions[0]}</p>
           <button className={`btn ${next?.screen === 'level' ? 'asked' : ''}`} onClick={(event) => { event.stopPropagation(); addUnit(null) }}>첫 {josa(plan.words.unit, '을', '를')} 적기</button>
+          <AiButton target={{ do: 'add', kind: 'unit', after: null, shape }} name={plan.words.unit} label="후보 셋 보기" />
         </div>
       )}
       {!isEmpty && size.width > 0 && <Curve {...size} shape={shape} order={order} stuck={stuck} lit={lit ?? null} />}

@@ -5,6 +5,9 @@ import { josa, minutesText } from '../../shared/korean'
 import { activeUnits, levelMinutes } from '../../shared/level'
 import { active, activePieces, findPiece, pieceName, type PieceKind, type PieceTypes } from '../../shared/pieces'
 import { CONFIDENCES, VIEWS, type Area, type ItemSet, type SystemKind } from '../../shared/plan'
+import { AiButton } from '../ai/AiButton'
+import { AiDock } from '../ai/AiDock'
+import type { AskTarget } from '../ai/asks'
 import { Glyph, PlaceArt } from '../art/Glyph'
 import { hasScene, SceneArt } from '../art/SceneArt'
 import { BesideDetail } from '../detail/BesideDetail'
@@ -29,6 +32,7 @@ export function BoardScreen() {
     <main className="board-scroll">
       <div className={`board ${selected ? 'picked' : ''} ${linking ? 'linking' : ''}`} onClick={() => select(null)}>
         <Lead />
+        <AiDock at="top" />
         <div className="board-main">
           <Side>
             <WorldZone />
@@ -42,17 +46,19 @@ export function BoardScreen() {
           </Side>
         </div>
         <Trays />
+        <AiDock at="trays" />
         <div className="board-foot">
           <section className="flow-band">
             <header className="zone-head">
               <button className="zone-link" onClick={() => go('level', selected)}>레벨과 난이도 ›</button>
               <span className="spec">{shapes.map((one) => SHAPE_INFO[one].label).join(' + ')}{units.length > 0 && `, ${plan.words.unit} ${units.length}개, ${minutesText(levelMinutes(plan))}`}</span>
-              {units.length > 0 && <Plus label={plan.words.unit} onClick={() => addUnit(null)} />}
+              {units.length > 0 && <><Plus label={plan.words.unit} onClick={() => addUnit(null)} /><AiButton target={{ do: 'add', kind: 'unit', after: null, shape: shapes[0] }} name={plan.words.unit} /></>}
             </header>
             <ScoreCurve shape={shapes[0] ?? shape} />
           </section>
           <MakeSummary />
         </div>
+        <AiDock at="foot" />
       </div>
       <BesideDetail />
     </main>
@@ -90,6 +96,7 @@ function Lead() {
         {!linking && joined.slice(0, 5).map((other) => <button key={other.piece.id} onClick={() => press(other.piece.id)}>{pieceName(other)}</button>)}
         {!linking && joined.length > 5 && <em>+{joined.length - 5}</em>}
       </div>
+      {!linking && <AiButton target={{ do: 'fill', kind: ref.kind, id: ref.piece.id }} name={pieceName(ref)} label="AI 후보" className="btn sm ai" />}
       <button className={`btn sm ${linking ? 'on' : ''}`} aria-pressed={linking} onClick={() => setLinking(!linking)}>{linking ? '다 이음' : '잇기'}</button>
       {ref.kind !== 'loop' && <button className="text-button" onClick={() => remove(ref.piece.id)}>빼기</button>}
       <button className="text-button" onClick={() => select(null)}>닫기</button>
@@ -100,6 +107,8 @@ function Lead() {
 const Plus = ({ label, onClick }: { label: string; onClick: () => void }) => (
   <button className="plus" aria-label={`${label} 더하기`} title={`${label} 더하기`} onClick={(event) => { event.stopPropagation(); onClick() }}>+</button>
 )
+
+const adding = (kind: PieceKind, setId?: string): AskTarget => ({ do: 'add', kind, setId })
 
 interface PieceListProps<K extends PieceKind> {
   kind: K
@@ -135,13 +144,15 @@ function PieceList<K extends PieceKind>({ kind, pieces, limits, className = '', 
   )
 }
 
-function Empty({ why, action, onClick }: { why: string; action: string; onClick: () => void }) {
+function Empty({ kind, why, action, onClick }: { kind: PieceKind; why: string; action: string; onClick: () => void }) {
+  const { plan } = usePlan()
   return (
     <div className="void">
       <b>아직 안 정함</b>
       <em>나중이어도 됨</em>
       <p>{why}</p>
       <button className="btn sm" onClick={(event) => { event.stopPropagation(); onClick() }}>{action}</button>
+      <AiButton target={adding(kind)} name={kindLabel(plan, kind)} label="후보 셋 보기" />
     </div>
   )
 }
@@ -166,8 +177,8 @@ function WorldZone() {
   const past = active(plan.world.past)
   return (
     <section className="zone">
-      <header className="zone-head"><h2>세계관</h2><Plus label="세계의 규칙" onClick={() => add('law')} /></header>
-      {!laws.length && <Empty why="규칙 하나만 있어도 적과 레벨이 거기서 나옵니다" action="세계의 규칙 적기" onClick={() => add('law')} />}
+      <header className="zone-head"><h2>세계관</h2>{laws.length > 0 && <AiButton target={adding('law')} name="세계의 규칙" />}<Plus label="세계의 규칙" onClick={() => add('law')} /></header>
+      {!laws.length && <Empty kind="law" why="규칙 하나만 있어도 적과 레벨이 거기서 나옵니다" action="세계의 규칙 적기" onClick={() => add('law')} />}
       <PieceList kind="law" pieces={laws} limits={[4, 3, 3, 2, 2]} boxClass="law">
         {(law) => <><ConfDot conf={law.conf} /><PieceText kind="law" piece={law} field="text" placeholder="이 세계에서는" /></>}
       </PieceList>
@@ -186,6 +197,9 @@ function WorldZone() {
     </section>
   )
 }
+
+/** 곁들이는 종류 가운데 후보를 내는 것. */
+const AI_EXTRAS: PieceKind[] = ['side', 'past', 'step']
 
 /** 곁들이는 종류는 「세력 2」처럼 줄여 두고 누른 것만 편다. 없는 종류는 더하는 단추로 보인다. */
 function Extras<K extends PieceKind>({ kinds, adds = [], children }: { kinds: K[]; adds?: PieceKind[]; children: (kind: K) => ReactNode }) {
@@ -210,6 +224,7 @@ function Extras<K extends PieceKind>({ kinds, adds = [], children }: { kinds: K[
           return <button key={kind} className={`has ${shown === kind ? 'on' : ''} ${isLit ? 'lit' : ''}`} aria-expanded={shown === kind} onClick={act(() => setOpen(shown === kind ? null : kind))}>{label} <b>{mine.length}</b></button>
         })}
         {shown && <button className="plus" aria-label={`${kindLabel(plan, shown)} 더하기`} onClick={act(() => add(shown))}>+</button>}
+        {shown && AI_EXTRAS.includes(shown) && <AiButton target={adding(shown)} name={kindLabel(plan, shown)} />}
       </div>
       {shown && children(shown)}
     </>
@@ -223,8 +238,8 @@ function PeopleZone() {
   if (folded) return <section className="zone"><header className="zone-head"><h2>인물</h2><FoldButton label="펴기" onClick={toggle} /></header></section>
   return (
     <section className="zone">
-      <header className="zone-head"><h2>인물</h2>{!people.length && <FoldButton label="접기" onClick={toggle} />}<Plus label="인물" onClick={() => add('person')} /></header>
-      {!people.length && <Empty why="인물이 없는 게임도 됩니다" action="인물 하나 적기" onClick={() => add('person')} />}
+      <header className="zone-head"><h2>인물</h2>{!people.length && <FoldButton label="접기" onClick={toggle} />}{people.length > 0 && <AiButton target={adding('person')} name="인물" />}<Plus label="인물" onClick={() => add('person')} /></header>
+      {!people.length && <Empty kind="person" why="인물이 없는 게임도 됩니다" action="인물 하나 적기" onClick={() => add('person')} />}
       <PieceList kind="person" pieces={people} limits={[4, 4, 3, 2, 1]} boxClass="person">
         {(person) => (
           <>
@@ -251,7 +266,7 @@ function StoryZone() {
   }
   return (
     <section className="zone">
-      <header className="zone-head"><h2>이야기</h2><FoldButton label="접기" onClick={toggle} /><Plus label="이야기" onClick={() => add('scene')} /></header>
+      <header className="zone-head"><h2>이야기</h2><FoldButton label="접기" onClick={toggle} /><AiButton target={adding('scene')} name="이야기" /><Plus label="이야기" onClick={() => add('scene')} /></header>
       {!scenes.length && <p className="dim-text">결말이나 가장 큰 순간부터 적어도 됩니다.</p>}
       <PieceList kind="scene" pieces={scenes} limits={[6, 4, 2, 2, 1]} className="tags" boxClass="tag scene-tag">
         {(scene) => <>{(scene.kind === 'peak' || scene.kind === 'ending') && <small>{SCENE_KIND_LABELS[scene.kind]}</small>}<PieceText kind="scene" piece={scene} field="title" placeholder="무슨 일이 일어나나" /></>}
@@ -297,8 +312,8 @@ function RulesZone() {
   const steps = active(plan.rules.steps)
   return (
     <section className="zone">
-      <header className="zone-head"><h2>규칙과 성장</h2><Plus label="규칙" onClick={() => add('system')} /></header>
-      {!systems.length && <Empty why="무엇이 늘고 무엇이 줄어드는지" action="규칙 하나 적기" onClick={() => add('system')} />}
+      <header className="zone-head"><h2>규칙과 성장</h2>{systems.length > 0 && <AiButton target={adding('system')} name="규칙" />}<Plus label="규칙" onClick={() => add('system')} /></header>
+      {!systems.length && <Empty kind="system" why="무엇이 늘고 무엇이 줄어드는지" action="규칙 하나 적기" onClick={() => add('system')} />}
       <PieceList kind="system" pieces={systems} limits={[7, 7, 7, 5, 3]} boxClass="system">
         {(system) => <><Glyph name={SYSTEM_GLYPHS[system.kind]} size={15} /><PieceText kind="system" piece={system} field="name" placeholder="규칙" /><small>{SYSTEM_KIND_LABELS[system.kind]}</small></>}
       </PieceList>
@@ -334,6 +349,7 @@ function Tray({ itemSet }: { itemSet: ItemSet }) {
       </div>}
       {!items.length && <button className="slot" onClick={(event) => { event.stopPropagation(); add(itemSet.role, itemSet.id) }}>+ {itemSet.name || '첫 이름'}</button>}
       {items.length > 0 && <Plus label={itemSet.name} onClick={() => add(itemSet.role, itemSet.id)} />}
+      <AiButton target={adding(itemSet.role, itemSet.id)} name={itemSet.name} />
     </section>
   )
 }
