@@ -1,5 +1,5 @@
 import { addLink, removeLink, type Connections } from './links'
-import { active, activePieces, type PieceKind, type PieceRef, updatePiece } from './pieces'
+import { active, activePieces, pieceName, type PieceKind, type PieceRef, updatePiece } from './pieces'
 import type { Plan } from './plan'
 
 // 세계관 화면: 규칙, 세력, 장소에 이을 수 있는 것과 잇고 끊기.
@@ -40,7 +40,8 @@ export interface TrayGroup {
 /** `target` 종류에 이을 수 있는 것을 묶음마다. 규칙, 세력, 장소 가운데 어디와 이어졌는지로 `loose`와 `used`를 가른다. */
 export function trayGroups(plan: Plan, links: Connections, target: WorldTarget): TrayGroup[] {
   const pieces = activePieces(plan)
-  const all = [...pieces.values()]
+  // 새 기획에 처음부터 있는, 아직 안 적은 고리와 행동은 이을 것이 아니다.
+  const all = [...pieces.values()].filter((ref) => pieceName(ref) !== '이름 없음')
   const isUsed = (ref: PieceRef): boolean => joinedTo(pieces, links, ref.piece.id).some((other) => other.kind === target)
   const group = (key: string, name: string, refs: PieceRef[]): TrayGroup => ({ key, name, loose: refs.filter((ref) => !isUsed(ref)), used: refs.filter(isUsed) })
   const of = (name: string, ...kinds: PieceKind[]): TrayGroup => group(kinds[0], name, all.filter((ref) => kinds.includes(ref.kind)))

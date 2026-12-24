@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { blankPlan } from '../../src/shared/blank'
 import { takeOut } from '../../src/shared/edit'
 import { connections } from '../../src/shared/links'
 import { activePieces } from '../../src/shared/pieces'
@@ -43,6 +44,10 @@ describe('이을 것의 목록', () => {
   it('접은 이야기의 장면은 나오지 않는다', () => {
     const folded = { ...plan, folded: ['story' as const] }
     expect(trayGroups(folded, connections(folded), 'law').some((group) => group.key === 'scene')).toBe(false)
+  })
+  it('아직 안 적은 빈 조각은 나오지 않는다', () => {
+    const blank = blankPlan({ first: 'play', text: '', genres: [] }, new Date())
+    expect(trayGroups(blank, connections(blank), 'law')).toEqual([])
   })
   it('뺀 것은 이어진 것에 나오지 않는다', () => {
     const [first] = joinedTo(activePieces(plan), connections(plan), law.id)
