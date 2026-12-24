@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["*.config.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "tests/**/*"]
+  "include": ["*.config.ts", "*.config.mts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "tests/**/*"]
 }

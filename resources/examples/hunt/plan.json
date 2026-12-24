@@ -1,0 +1,1331 @@
+{
+  "format": 1,
+  "id": "example-hunt",
+  "title": "첫차 전까지",
+  "genres": [
+    "survivors",
+    "survival"
+  ],
+  "words": {
+    "unit": "구간",
+    "foe": "분실물 떼",
+    "item": "청소 도구"
+  },
+  "tensionWords": "fight",
+  "folded": [
+    "story"
+  ],
+  "intro": {
+    "who": "야간 청소원이",
+    "does": "막차 끊긴 환승역에서 떼로 일어난 분실물을 쓸어 담으며",
+    "but": "첫차가 들어올 때까지 버틴다",
+    "pillar": "서 있으면 쌓인다",
+    "audience": "자기 전에 딱 한 판만 하려는 사람",
+    "sessionMinutes": 15,
+    "totalMinutes": 0,
+    "center": "loop",
+    "unknown": "걷기만 하는데도 손이 바쁘게 느껴지나?",
+    "test": "분실물 두 종류와 대걸레 하나로 5분. 스스로 한 판 더 누르는지 본다",
+    "loops": [
+      {
+        "id": "lp0",
+        "conf": "tried",
+        "tag": "몇 초",
+        "act": "떼를 끌고 돈다",
+        "gain": "이름표가 떨어진다",
+        "change": "빗질이 넓어진다",
+        "why": "한 바퀴만 더 돌면 이름표 한 장이라서"
+      },
+      {
+        "id": "lp1",
+        "conf": "tried",
+        "tag": "한 판",
+        "act": "이름표 열 장을 채운다",
+        "gain": "셋 중 하나를 고른다",
+        "change": "도구 둘이 맞물린다",
+        "why": "물호스 다음에 왁스가 나오면 어떨지 궁금해서"
+      },
+      {
+        "id": "lp2",
+        "conf": "guess",
+        "tag": "며칠",
+        "act": "첫차를 맞는다",
+        "gain": "물건 하나가 주인을 찾는다",
+        "change": "다음 밤 새 도구로 나간다",
+        "why": "수첩에 남은 빈 줄이 셋뿐이라서"
+      }
+    ],
+    "similar": [
+      {
+        "id": "k1",
+        "conf": "decided",
+        "name": "Vampire Survivors",
+        "same": "도구가 저절로 나가고 나는 걷기만 한다",
+        "different": "쓸어 담은 것이 바닥에 쌓여 길을 막는다. 치우러 돌아가야 한다"
+      },
+      {
+        "id": "k2",
+        "conf": "guess",
+        "name": "PowerWash Simulator",
+        "same": "더러운 곳이 깨끗해지는 맛",
+        "different": "깨끗해진 자리도 3분이면 다시 어질러진다"
+      }
+    ]
+  },
+  "world": {
+    "laws": [
+      {
+        "id": "u1",
+        "conf": "decided",
+        "text": "사흘 동안 아무도 찾지 않은 물건은 밤에 일어난다",
+        "why": "지난봄 유실물 창고가 없어져 갈 곳이 없다"
+      },
+      {
+        "id": "u2",
+        "conf": "tried",
+        "text": "이름표가 붙으면 다시 얌전해진다",
+        "why": "화가 난 것이 아니라 주인을 잊었을 뿐이다"
+      },
+      {
+        "id": "u3",
+        "conf": "decided",
+        "text": "첫차 소리가 들리면 모두 제자리로 돌아간다",
+        "why": "사람 눈에 띄었다가 한꺼번에 버려진 밤이 있었다"
+      },
+      {
+        "id": "u4",
+        "conf": "guess",
+        "text": "전광판이 꺼진 승강장에 더 많이 모인다",
+        "why": ""
+      }
+    ],
+    "places": [
+      {
+        "id": "pl1",
+        "conf": "tried",
+        "name": "3번 승강장",
+        "line": "한 판이 시작되는 곳. 기둥 넷 사이를 돈다",
+        "art": "platform"
+      },
+      {
+        "id": "pl2",
+        "conf": "guess",
+        "name": "환승 통로",
+        "line": "좁고 길다. 떼가 한 줄로 늘어선다",
+        "art": "corridor"
+      },
+      {
+        "id": "pl3",
+        "conf": "guess",
+        "name": "창고가 있던 자리",
+        "line": "빈 선반만 남았다. 물건이 여기서 솟는다",
+        "art": "store"
+      },
+      {
+        "id": "pl4",
+        "conf": "guess",
+        "name": "역무실",
+        "line": "판과 판 사이에 머무는 곳",
+        "art": "office"
+      }
+    ],
+    "sides": [
+      {
+        "id": "f1",
+        "conf": "guess",
+        "name": "야간 청소반",
+        "line": "버리는 사람이 아니라 치우는 사람",
+        "color": "#f0c94c"
+      },
+      {
+        "id": "f2",
+        "conf": "guess",
+        "name": "분실물 떼",
+        "line": "주인을 찾는 중이라 사람을 따라온다",
+        "color": "#e66b5b"
+      }
+    ],
+    "past": [
+      {
+        "id": "p1",
+        "conf": "guess",
+        "name": "유실물 창고가 없어졌다",
+        "line": "지난봄, 그 자리에 광고판이 섰다"
+      },
+      {
+        "id": "p2",
+        "conf": "guess",
+        "name": "우산 이백 개를 버린 밤",
+        "line": "작년 장마 마지막 날"
+      }
+    ]
+  },
+  "story": {
+    "backdrop": "유실물 창고가 없어진 뒤, 찾아가지 않은 물건들이 밤마다 주인을 찾아 나선다.",
+    "scenes": [],
+    "seeds": [],
+    "people": [
+      {
+        "id": "c1",
+        "conf": "decided",
+        "name": "고만석",
+        "want": "첫차보다 먼저 집에 가고 싶다",
+        "can": "대걸레를 크게 돌린다",
+        "x": 24,
+        "y": 34,
+        "icon": "cap",
+        "color": "#f0c94c"
+      },
+      {
+        "id": "c2",
+        "conf": "tried",
+        "name": "신입 유리",
+        "want": "잃어버린 이어폰 한 짝을 찾는다",
+        "can": "물호스로 멀리 민다",
+        "x": 74,
+        "y": 30,
+        "icon": "bun",
+        "color": "#7fd0da"
+      },
+      {
+        "id": "c3",
+        "conf": "guess",
+        "name": "옛 역장 도식",
+        "want": "창고를 없앤 서류에 서명한 일을 되돌리고 싶다",
+        "can": "호루라기로 떼를 세운다",
+        "x": 48,
+        "y": 78,
+        "icon": "tall",
+        "color": "#c9b8f0"
+      }
+    ]
+  },
+  "rules": {
+    "systems": [
+      {
+        "id": "y1",
+        "conf": "decided",
+        "name": "도구는 저절로 나간다",
+        "line": "플레이어는 걷기만 한다",
+        "kind": "fight",
+        "x": 36,
+        "y": 20
+      },
+      {
+        "id": "y2",
+        "conf": "tried",
+        "name": "이름표",
+        "line": "쓸어 담은 물건에서 떨어진다",
+        "kind": "resource",
+        "x": 62,
+        "y": 20
+      },
+      {
+        "id": "y3",
+        "conf": "tried",
+        "name": "셋 중 하나 고르기",
+        "line": "이름표 열 장마다 도구를 얻거나 키운다",
+        "kind": "growth",
+        "x": 82,
+        "y": 50
+      },
+      {
+        "id": "y4",
+        "conf": "guess",
+        "name": "바닥에 쌓인 물건",
+        "line": "세 걸음 안에 쌓이면 느려진다",
+        "kind": "resource",
+        "x": 16,
+        "y": 52
+      },
+      {
+        "id": "y5",
+        "conf": "tried",
+        "name": "숨이 차면 끝",
+        "line": "부딪힐 때마다 숨이 준다",
+        "kind": "lose",
+        "x": 36,
+        "y": 82
+      },
+      {
+        "id": "y6",
+        "conf": "decided",
+        "name": "첫차가 들어온다",
+        "line": "20분을 버티면 이긴다",
+        "kind": "win",
+        "x": 62,
+        "y": 82
+      },
+      {
+        "id": "y7",
+        "conf": "guess",
+        "name": "주인 찾은 물건 수첩",
+        "line": "한 판에 하나씩 주인을 찾고 새 도구가 열린다",
+        "kind": "keep",
+        "x": 84,
+        "y": 82
+      }
+    ],
+    "steps": [
+      {
+        "id": "g1",
+        "conf": "guess",
+        "name": "도구 두 번째 칸",
+        "line": "1분이면 처음으로 고른다",
+        "at": "1분"
+      },
+      {
+        "id": "g2",
+        "conf": "guess",
+        "name": "도구끼리 맞물림",
+        "line": "물호스와 왁스가 만나면 미끄럼길",
+        "at": "6분"
+      },
+      {
+        "id": "g3",
+        "conf": "guess",
+        "name": "도구 여섯 칸이 다 참",
+        "line": "여기부터는 키우기만 한다",
+        "at": "12분"
+      },
+      {
+        "id": "g4",
+        "conf": "guess",
+        "name": "새 청소원",
+        "line": "신입 유리로 시작할 수 있다",
+        "at": "3판"
+      },
+      {
+        "id": "g5",
+        "conf": "guess",
+        "name": "새 도구 열림",
+        "line": "수첩 다섯 줄마다",
+        "at": "5판"
+      }
+    ]
+  },
+  "sets": [
+    {
+      "id": "item",
+      "name": "청소 도구",
+      "role": "item",
+      "x": "reach",
+      "y": "form",
+      "axes": [
+        {
+          "id": "reach",
+          "name": "닿는 거리",
+          "options": [
+            {
+              "id": "reach-0",
+              "name": "바로 옆"
+            },
+            {
+              "id": "reach-1",
+              "name": "몇 걸음"
+            },
+            {
+              "id": "reach-2",
+              "name": "화면 끝"
+            }
+          ]
+        },
+        {
+          "id": "form",
+          "name": "나가는 모양",
+          "options": [
+            {
+              "id": "form-0",
+              "name": "둥글게"
+            },
+            {
+              "id": "form-1",
+              "name": "한 줄로"
+            },
+            {
+              "id": "form-2",
+              "name": "흩뿌려"
+            }
+          ]
+        },
+        {
+          "id": "when",
+          "name": "언제 좋나",
+          "options": [
+            {
+              "id": "when-0",
+              "name": "처음 5분"
+            },
+            {
+              "id": "when-1",
+              "name": "떼가 몰릴 때"
+            },
+            {
+              "id": "when-2",
+              "name": "큰 것 하나"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "t1",
+          "conf": "decided",
+          "name": "대걸레",
+          "line": "둘레를 한 바퀴 쓸어 낸다",
+          "icon": "mop",
+          "color": "#ffe9a8",
+          "lose": "한 바퀴 도는 동안 뒤가 빈다",
+          "at": {
+            "reach": "reach-0",
+            "form": "form-0",
+            "when": "when-0"
+          }
+        },
+        {
+          "id": "t2",
+          "conf": "tried",
+          "name": "물호스",
+          "line": "앞으로 길게 밀어낸다",
+          "icon": "hose",
+          "color": "#7fd0da",
+          "lose": "밀린 것이 벽에 뭉친다",
+          "at": {
+            "reach": "reach-1",
+            "form": "form-1",
+            "when": "when-1"
+          }
+        },
+        {
+          "id": "t3",
+          "conf": "guess",
+          "name": "안내 방송",
+          "line": "10초마다 온 화면이 잠깐 멈춘다",
+          "icon": "horn",
+          "color": "#f2a07b",
+          "lose": "나도 반걸음 느려진다",
+          "at": {
+            "reach": "reach-2",
+            "form": "form-0",
+            "when": "when-1"
+          }
+        },
+        {
+          "id": "t4",
+          "conf": "tried",
+          "name": "바닥 왁스",
+          "line": "지나간 자리에 미끄럼길이 남는다",
+          "icon": "wax",
+          "color": "#c9b8f0",
+          "lose": "세 번 밟으면 닳는다",
+          "at": {
+            "reach": "reach-0",
+            "form": "form-2",
+            "when": "when-1"
+          }
+        },
+        {
+          "id": "t5",
+          "conf": "guess",
+          "name": "긴 집게",
+          "line": "가장 큰 것 하나를 집어 던진다",
+          "icon": "tongs",
+          "color": "#e6e6e6",
+          "lose": "작은 떼에는 거의 헛손질",
+          "at": {
+            "reach": "reach-1",
+            "form": "form-1",
+            "when": "when-2"
+          }
+        },
+        {
+          "id": "t6",
+          "conf": "guess",
+          "name": "비눗물 양동이",
+          "line": "거품이 튀어 이름표를 두 배로 떨군다",
+          "icon": "bucket",
+          "color": "#8fb7ff",
+          "lose": "피해는 거의 없다",
+          "at": {
+            "reach": "reach-1",
+            "form": "form-2",
+            "when": "when-0"
+          }
+        },
+        {
+          "id": "t7",
+          "conf": "guess",
+          "name": "호루라기",
+          "line": "한 줄로 세운 뒤 3초 동안 서 있게 한다",
+          "icon": "whistle",
+          "color": "#f0c94c",
+          "lose": "못 들은 이어폰은 그대로 온다",
+          "at": {
+            "reach": "reach-2",
+            "form": "form-1",
+            "when": "when-2"
+          }
+        },
+        {
+          "id": "t8",
+          "conf": "guess",
+          "name": "낙엽 송풍기",
+          "line": "바닥에 쌓인 물건까지 날려 길을 낸다",
+          "icon": "blower",
+          "color": "#a8d7b1",
+          "lose": "이름표도 함께 날아간다",
+          "at": {
+            "reach": "reach-1",
+            "form": "form-2",
+            "when": "when-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "foe",
+      "name": "분실물 떼",
+      "role": "foe",
+      "x": "move",
+      "y": "big",
+      "axes": [
+        {
+          "id": "move",
+          "name": "다가오는 길",
+          "options": [
+            {
+              "id": "move-0",
+              "name": "곧장"
+            },
+            {
+              "id": "move-1",
+              "name": "빙 돌아"
+            },
+            {
+              "id": "move-2",
+              "name": "멀리서"
+            }
+          ]
+        },
+        {
+          "id": "big",
+          "name": "크기",
+          "options": [
+            {
+              "id": "big-0",
+              "name": "떼로"
+            },
+            {
+              "id": "big-1",
+              "name": "두셋씩"
+            },
+            {
+              "id": "big-2",
+              "name": "하나가 크게"
+            }
+          ]
+        },
+        {
+          "id": "left",
+          "name": "남기는 것",
+          "options": [
+            {
+              "id": "left-0",
+              "name": "없음"
+            },
+            {
+              "id": "left-1",
+              "name": "길을 막음"
+            },
+            {
+              "id": "left-2",
+              "name": "이름표 많이"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "e1",
+          "conf": "tried",
+          "name": "외짝 장갑",
+          "line": "짝을 만나면 둘이 함께 빨라진다",
+          "icon": "glove",
+          "color": "#e66b5b",
+          "lose": "",
+          "at": {
+            "move": "move-0",
+            "big": "big-0",
+            "left": "left-0"
+          }
+        },
+        {
+          "id": "e2",
+          "conf": "tried",
+          "name": "접이우산",
+          "line": "펴지면서 빙 돌아온다. 쓰러지면 길을 막는다",
+          "icon": "umbrella",
+          "color": "#8fd0d8",
+          "lose": "",
+          "at": {
+            "move": "move-1",
+            "big": "big-0",
+            "left": "left-1"
+          }
+        },
+        {
+          "id": "e3",
+          "conf": "guess",
+          "name": "교통카드",
+          "line": "멀리서 삑 소리와 함께 튀어 온다",
+          "icon": "card",
+          "color": "#a8d7b1",
+          "lose": "",
+          "at": {
+            "move": "move-2",
+            "big": "big-0",
+            "left": "left-2"
+          }
+        },
+        {
+          "id": "e4",
+          "conf": "guess",
+          "name": "바퀴 가방",
+          "line": "한번 구르면 벽까지 못 멈춘다",
+          "icon": "suitcase",
+          "color": "#d59a6a",
+          "lose": "",
+          "at": {
+            "move": "move-0",
+            "big": "big-1",
+            "left": "left-1"
+          }
+        },
+        {
+          "id": "e5",
+          "conf": "guess",
+          "name": "엉킨 이어폰",
+          "line": "귀가 막혀 호루라기를 못 듣는다",
+          "icon": "earphone",
+          "color": "#d8d8e6",
+          "lose": "",
+          "at": {
+            "move": "move-1",
+            "big": "big-0",
+            "left": "left-0"
+          }
+        },
+        {
+          "id": "e6",
+          "conf": "guess",
+          "name": "전동 킥보드",
+          "line": "화면 끝에서 끝까지 가로지른다",
+          "icon": "scooter",
+          "color": "#9cc27a",
+          "lose": "",
+          "at": {
+            "move": "move-2",
+            "big": "big-1",
+            "left": "left-0"
+          }
+        },
+        {
+          "id": "e7",
+          "conf": "guess",
+          "name": "이민 가방",
+          "line": "맞을 때마다 옷가지를 쏟는다",
+          "icon": "bigbag",
+          "color": "#e66b5b",
+          "lose": "",
+          "at": {
+            "move": "move-0",
+            "big": "big-2",
+            "left": "left-2"
+          },
+          "boss": true
+        },
+        {
+          "id": "e8",
+          "conf": "guess",
+          "name": "주인 없는 짐수레 열차",
+          "line": "여섯 칸이 이어져 승강장을 감는다",
+          "icon": "train",
+          "color": "#f0c94c",
+          "lose": "",
+          "at": {
+            "move": "move-1",
+            "big": "big-2",
+            "left": "left-1"
+          },
+          "boss": true
+        }
+      ]
+    }
+  ],
+  "level": {
+    "shapes": [
+      "time"
+    ],
+    "start": "n1",
+    "seasons": [],
+    "day": [],
+    "doors": [],
+    "units": [
+      {
+        "id": "n1",
+        "conf": "tried",
+        "name": "빈 승강장",
+        "line": "걷는 법만 배운다. 장갑이 하나둘 일어난다",
+        "tension": 1,
+        "minutes": 2,
+        "place": "pl1",
+        "foes": [
+          "e1"
+        ],
+        "gains": [
+          "t1"
+        ],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 1
+          }
+        }
+      },
+      {
+        "id": "n2",
+        "conf": "tried",
+        "name": "장갑이 짝을 찾는다",
+        "line": "둘씩 붙으면서 빨라진다",
+        "tension": 2,
+        "minutes": 2,
+        "place": "pl1",
+        "foes": [
+          "e1"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 1
+          }
+        }
+      },
+      {
+        "id": "n3",
+        "conf": "tried",
+        "name": "우산꽂이가 쓰러진다",
+        "line": "빙 돌아오는 우산 때문에 처음으로 도는 방향을 바꾼다",
+        "tension": 3,
+        "minutes": 3,
+        "place": "pl1",
+        "foes": [
+          "e1",
+          "e2"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 2
+          }
+        }
+      },
+      {
+        "id": "n4",
+        "conf": "guess",
+        "name": "승강기 점검",
+        "line": "30초 동안 아무것도 오지 않는다. 쌓인 것을 치운다",
+        "tension": 1,
+        "minutes": 1.5,
+        "place": "pl2",
+        "foes": [],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 1
+          }
+        }
+      },
+      {
+        "id": "n5",
+        "conf": "guess",
+        "name": "이민 가방이 넘어진다",
+        "line": "옷가지에 갇히기 전에 큰 것부터 집는다",
+        "tension": 4,
+        "minutes": 2.5,
+        "place": "pl2",
+        "foes": [
+          "e2",
+          "e7"
+        ],
+        "gains": [
+          "t5"
+        ],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 1
+          }
+        }
+      },
+      {
+        "id": "n6",
+        "conf": "guess",
+        "name": "환승 통로가 이어진다",
+        "line": "좁은 길에서 바퀴 가방이 굴러온다",
+        "tension": 3,
+        "minutes": 3,
+        "place": "pl2",
+        "foes": [
+          "e3",
+          "e4"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 2
+          }
+        }
+      },
+      {
+        "id": "n7",
+        "conf": "guess",
+        "name": "전광판이 꺼진다",
+        "line": "내 둘레만 보인다. 소리로 방향을 안다",
+        "tension": 4,
+        "minutes": 2.5,
+        "place": "pl3",
+        "foes": [
+          "e4",
+          "e5"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 1
+          }
+        }
+      },
+      {
+        "id": "n8",
+        "conf": "guess",
+        "name": "모두 한꺼번에",
+        "line": "여섯 도구가 다 있어야 버틴다",
+        "tension": 5,
+        "minutes": 2,
+        "place": "pl3",
+        "foes": [
+          "e2",
+          "e5",
+          "e6"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 1
+          }
+        }
+      },
+      {
+        "id": "n9",
+        "conf": "guess",
+        "name": "첫차가 들어온다",
+        "line": "열차 소리가 커질수록 떼가 느려진다",
+        "tension": 4,
+        "minutes": 1.5,
+        "boss": true,
+        "place": "pl1",
+        "foes": [
+          "e8"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "time": {
+            "picks": 0
+          }
+        }
+      }
+    ]
+  },
+  "look": {
+    "colors": [
+      "#f0c94c",
+      "#7fd0da"
+    ],
+    "palette": [
+      "#122a30",
+      "#27474f",
+      "#4b7a82",
+      "#f0c94c"
+    ],
+    "art": "hunt",
+    "view": "top",
+    "width": 640,
+    "height": 360,
+    "heroPercent": 14,
+    "picked": "A",
+    "candidates": [
+      {
+        "id": "A",
+        "name": "새벽 승강장",
+        "line": "차가운 형광등과 노란 안전선",
+        "basis": "첫 구간 「빈 승강장」",
+        "cost": "어두운 맛이 없다",
+        "spots": [
+          {
+            "id": "A-spot-0",
+            "kind": "hero",
+            "label": "주인공",
+            "name": "고만석",
+            "x": 292,
+            "y": 164,
+            "width": 58,
+            "height": 52
+          },
+          {
+            "id": "A-spot-1",
+            "kind": "foe",
+            "label": "적",
+            "name": "이민 가방",
+            "x": 504,
+            "y": 238,
+            "width": 82,
+            "height": 66
+          },
+          {
+            "id": "A-spot-2",
+            "kind": "foe",
+            "label": "적",
+            "name": "접이우산 떼",
+            "x": 420,
+            "y": 110,
+            "width": 110,
+            "height": 80
+          },
+          {
+            "id": "A-spot-3",
+            "kind": "prop",
+            "label": "소품",
+            "name": "이름표",
+            "x": 226,
+            "y": 286,
+            "width": 200,
+            "height": 32
+          },
+          {
+            "id": "A-spot-4",
+            "kind": "ground",
+            "label": "바닥",
+            "name": "승강장 타일",
+            "x": 0,
+            "y": 300,
+            "width": 220,
+            "height": 60
+          },
+          {
+            "id": "A-spot-5",
+            "kind": "back",
+            "label": "배경",
+            "name": "기둥과 안전선",
+            "x": 88,
+            "y": 56,
+            "width": 44,
+            "height": 104
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "name": "환승 통로",
+        "line": "벽 광고가 켜진 따뜻한 통로",
+        "basis": "구간 「환승 통로가 이어진다」",
+        "cost": "떼와 벽 색이 비슷해진다",
+        "spots": []
+      },
+      {
+        "id": "C",
+        "name": "꺼진 전광판",
+        "line": "손전등 둘레만 보인다",
+        "basis": "세계의 규칙 「전광판이 꺼진 승강장」",
+        "cost": "화면 끝의 떼가 안 보인다",
+        "spots": []
+      }
+    ],
+    "actions": [
+      {
+        "id": "a1",
+        "conf": "decided",
+        "name": "걷기",
+        "key": "방향키"
+      },
+      {
+        "id": "a2",
+        "conf": "guess",
+        "name": "한 번 미끄러지기",
+        "key": "Space"
+      },
+      {
+        "id": "a3",
+        "conf": "tried",
+        "name": "고르기",
+        "key": "Z"
+      }
+    ],
+    "music": [
+      {
+        "id": "m1",
+        "conf": "guess",
+        "name": "승강장",
+        "line": "형광등 웅 소리와 낮은 북 하나",
+        "tempo": 70,
+        "unit": "n1"
+      },
+      {
+        "id": "m2",
+        "conf": "guess",
+        "name": "떼가 몰릴 때",
+        "line": "바퀴 구르는 소리가 박자가 된다",
+        "tempo": 128,
+        "unit": "n5"
+      },
+      {
+        "id": "m3",
+        "conf": "guess",
+        "name": "첫차",
+        "line": "멀리서 다가오는 기적과 새소리",
+        "tempo": 96,
+        "unit": "n9"
+      }
+    ]
+  },
+  "make": {
+    "daysPerWeek": 4,
+    "due": "2027-05-31",
+    "amounts": [
+      {
+        "id": "hero",
+        "name": "청소원",
+        "daysEach": 5,
+        "recorded": false,
+        "done": 0,
+        "count": 3,
+        "counts": "people"
+      },
+      {
+        "id": "foe",
+        "name": "분실물 떼",
+        "daysEach": 2,
+        "done": 0,
+        "count": null,
+        "counts": "foe"
+      },
+      {
+        "id": "item",
+        "name": "청소 도구",
+        "daysEach": 2,
+        "done": 0,
+        "count": null,
+        "counts": "item"
+      },
+      {
+        "id": "prop",
+        "name": "승강장 소품",
+        "daysEach": 0.5,
+        "done": 0,
+        "count": 14
+      },
+      {
+        "id": "fx",
+        "name": "빗질과 거품",
+        "daysEach": 1,
+        "done": 0,
+        "count": 10
+      },
+      {
+        "id": "sound",
+        "name": "소리",
+        "daysEach": 0.3,
+        "done": 0,
+        "count": 26
+      }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "name": "셋 중 하나 고르는 화면",
+        "days": 4,
+        "when": "now"
+      },
+      {
+        "id": "w2",
+        "name": "한 판 기록과 수첩",
+        "days": 3,
+        "when": "now"
+      },
+      {
+        "id": "w3",
+        "name": "둘이서 함께 청소",
+        "days": 25,
+        "when": "next"
+      },
+      {
+        "id": "w4",
+        "name": "역 세 곳 더",
+        "days": 30,
+        "when": "next"
+      },
+      {
+        "id": "w5",
+        "name": "가만히 서서 쏘는 포탑",
+        "days": 6,
+        "when": "never",
+        "clash": true
+      },
+      {
+        "id": "w6",
+        "name": "뽑기와 결제",
+        "days": 20,
+        "when": "never"
+      }
+    ],
+    "found": [],
+    "differences": []
+  },
+  "links": [
+    {
+      "id": "link-1",
+      "a": "y1",
+      "b": "y2",
+      "note": "떨어뜨린다"
+    },
+    {
+      "id": "link-2",
+      "a": "y2",
+      "b": "y3",
+      "note": "열 장"
+    },
+    {
+      "id": "link-3",
+      "a": "y3",
+      "b": "y1",
+      "note": "세진다"
+    },
+    {
+      "id": "link-4",
+      "a": "y1",
+      "b": "y4",
+      "note": "쌓인다"
+    },
+    {
+      "id": "link-5",
+      "a": "y4",
+      "b": "y5",
+      "note": "느려져 부딪힌다"
+    },
+    {
+      "id": "link-6",
+      "a": "y6",
+      "b": "y7",
+      "note": "하나 돌려준다"
+    },
+    {
+      "id": "link-7",
+      "a": "c1",
+      "b": "c2",
+      "note": "일을 가르친다"
+    },
+    {
+      "id": "link-8",
+      "a": "c1",
+      "b": "c3",
+      "note": "스무 해 동안 말을 안 섞었다"
+    },
+    {
+      "id": "link-9",
+      "a": "c2",
+      "b": "c3",
+      "note": "누군지 모르고 인사한다"
+    },
+    {
+      "id": "link-10",
+      "a": "u1",
+      "b": "y2"
+    },
+    {
+      "id": "link-11",
+      "a": "u1",
+      "b": "f2"
+    },
+    {
+      "id": "link-12",
+      "a": "u1",
+      "b": "pl3"
+    },
+    {
+      "id": "link-13",
+      "a": "u1",
+      "b": "e1"
+    },
+    {
+      "id": "link-14",
+      "a": "u1",
+      "b": "e2"
+    },
+    {
+      "id": "link-15",
+      "a": "u2",
+      "b": "y2"
+    },
+    {
+      "id": "link-16",
+      "a": "u2",
+      "b": "y3"
+    },
+    {
+      "id": "link-17",
+      "a": "u2",
+      "b": "t6"
+    },
+    {
+      "id": "link-18",
+      "a": "u2",
+      "b": "lp1"
+    },
+    {
+      "id": "link-19",
+      "a": "u3",
+      "b": "y6"
+    },
+    {
+      "id": "link-20",
+      "a": "u3",
+      "b": "n9"
+    },
+    {
+      "id": "link-21",
+      "a": "u3",
+      "b": "e8"
+    },
+    {
+      "id": "link-22",
+      "a": "c1",
+      "b": "t1"
+    },
+    {
+      "id": "link-23",
+      "a": "c2",
+      "b": "t2"
+    },
+    {
+      "id": "link-24",
+      "a": "c3",
+      "b": "t7"
+    },
+    {
+      "id": "link-25",
+      "a": "c3",
+      "b": "p1"
+    },
+    {
+      "id": "link-26",
+      "a": "f1",
+      "b": "c1"
+    },
+    {
+      "id": "link-27",
+      "a": "f1",
+      "b": "c2"
+    },
+    {
+      "id": "link-28",
+      "a": "y4",
+      "b": "e2"
+    },
+    {
+      "id": "link-29",
+      "a": "y4",
+      "b": "t8"
+    },
+    {
+      "id": "link-30",
+      "a": "lp0",
+      "b": "y1"
+    },
+    {
+      "id": "link-31",
+      "a": "lp0",
+      "b": "y2"
+    },
+    {
+      "id": "link-32",
+      "a": "lp1",
+      "b": "y3"
+    },
+    {
+      "id": "link-33",
+      "a": "lp2",
+      "b": "y7"
+    },
+    {
+      "id": "link-34",
+      "a": "g2",
+      "b": "t4"
+    },
+    {
+      "id": "link-35",
+      "a": "g2",
+      "b": "t2"
+    },
+    {
+      "id": "link-36",
+      "a": "g4",
+      "b": "c2"
+    },
+    {
+      "id": "link-37",
+      "a": "pl4",
+      "b": "y7"
+    },
+    {
+      "id": "link-38",
+      "a": "c2",
+      "b": "e5"
+    },
+    {
+      "id": "link-39",
+      "a": "p2",
+      "b": "e2"
+    },
+    {
+      "id": "link-40",
+      "a": "u1",
+      "b": "p1"
+    },
+    {
+      "id": "link-41",
+      "a": "u3",
+      "b": "p2"
+    },
+    {
+      "id": "link-42",
+      "a": "t1",
+      "b": "t4"
+    },
+    {
+      "id": "link-43",
+      "a": "t2",
+      "b": "t4"
+    },
+    {
+      "id": "link-44",
+      "a": "t3",
+      "b": "t7"
+    }
+  ]
+}

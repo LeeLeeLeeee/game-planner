@@ -217,6 +217,8 @@ const levelSchema = z.looseObject({
   /** 쓰는 모양 하나 또는 둘. 첫째가 겪는 차례를 정한다. */
   shapes: z.array(z.enum(SHAPES)).min(1).max(2).default(['free']),
   units: z.array(unitSchema).default([]),
+  /** 단위 목록의 차례를 겪는 차례로 써 본 적이 있음. 그 뒤로는 모양을 바꿔도 목록의 차례를 건드리지 않는다. */
+  sequenced: flag,
   /** 이어진 방과 내 방식이 함께 쓴다. */
   doors: z.array(doorSchema).default([]),
   start: nullableId,
@@ -380,7 +382,17 @@ export const planSchema = planShape.superRefine((plan, context) => {
   }
 })
 
-export type Plan = z.infer<typeof planSchema>
+/**
+ * looseObject의 형식은 모르는 칸도 모두 `unknown`으로 받아들여, 칸 이름을 잘못 적어도 걸리지 않는다. 그 표시만 걷어 낸다.
+ * 값에는 모르는 칸이 그대로 남아 있다.
+ */
+type Known<T> = T extends readonly unknown[]
+  ? { [K in keyof T]: Known<T[K]> }
+  : T extends object
+    ? { [K in keyof T as string extends K ? (unknown extends T[K] ? never : K) : K]: Known<T[K]> }
+    : T
+
+export type Plan = Known<z.infer<typeof planSchema>>
 export type Confidence = (typeof CONFIDENCES)[number]
 export type Shape = (typeof SHAPES)[number]
 export type Genre = (typeof GENRES)[number]
@@ -390,32 +402,32 @@ export type Area = (typeof AREAS)[number]
 export type SceneKind = (typeof SCENE_KINDS)[number]
 export type SystemKind = (typeof SYSTEM_KINDS)[number]
 export type View = (typeof VIEWS)[number]
-export type Loop = z.infer<typeof loopSchema>
-export type Similar = z.infer<typeof similarSchema>
-export type Law = z.infer<typeof lawSchema>
-export type Place = z.infer<typeof placeSchema>
-export type Side = z.infer<typeof sideSchema>
-export type Past = z.infer<typeof pastSchema>
-export type Scene = z.infer<typeof sceneSchema>
-export type Seed = z.infer<typeof seedSchema>
-export type Person = z.infer<typeof personSchema>
-export type System = z.infer<typeof systemSchema>
-export type Step = z.infer<typeof stepSchema>
-export type Item = z.infer<typeof itemSchema>
-export type Axis = z.infer<typeof axisSchema>
-export type ItemSet = z.infer<typeof setSchema>
-export type Unit = z.infer<typeof unitSchema>
-export type Todo = z.infer<typeof todoSchema>
-export type Door = z.infer<typeof doorSchema>
-export type Season = z.infer<typeof seasonSchema>
-export type DayPart = z.infer<typeof dayPartSchema>
-export type Action = z.infer<typeof actionSchema>
-export type Music = z.infer<typeof musicSchema>
-export type Candidate = z.infer<typeof candidateSchema>
-export type Amount = z.infer<typeof amountSchema>
-export type Work = z.infer<typeof workSchema>
-export type Link = z.infer<typeof linkSchema>
-export type Review = z.infer<typeof reviewSchema>
+export type Loop = Known<z.infer<typeof loopSchema>>
+export type Similar = Known<z.infer<typeof similarSchema>>
+export type Law = Known<z.infer<typeof lawSchema>>
+export type Place = Known<z.infer<typeof placeSchema>>
+export type Side = Known<z.infer<typeof sideSchema>>
+export type Past = Known<z.infer<typeof pastSchema>>
+export type Scene = Known<z.infer<typeof sceneSchema>>
+export type Seed = Known<z.infer<typeof seedSchema>>
+export type Person = Known<z.infer<typeof personSchema>>
+export type System = Known<z.infer<typeof systemSchema>>
+export type Step = Known<z.infer<typeof stepSchema>>
+export type Item = Known<z.infer<typeof itemSchema>>
+export type Axis = Known<z.infer<typeof axisSchema>>
+export type ItemSet = Known<z.infer<typeof setSchema>>
+export type Unit = Known<z.infer<typeof unitSchema>>
+export type Todo = Known<z.infer<typeof todoSchema>>
+export type Door = Known<z.infer<typeof doorSchema>>
+export type Season = Known<z.infer<typeof seasonSchema>>
+export type DayPart = Known<z.infer<typeof dayPartSchema>>
+export type Action = Known<z.infer<typeof actionSchema>>
+export type Music = Known<z.infer<typeof musicSchema>>
+export type Candidate = Known<z.infer<typeof candidateSchema>>
+export type Amount = Known<z.infer<typeof amountSchema>>
+export type Work = Known<z.infer<typeof workSchema>>
+export type Link = Known<z.infer<typeof linkSchema>>
+export type Review = Known<z.infer<typeof reviewSchema>>
 
 export type PlanParse = { ok: true; plan: Plan } | { ok: false; reason: string }
 

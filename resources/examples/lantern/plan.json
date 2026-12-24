@@ -1,0 +1,1944 @@
+{
+  "format": 1,
+  "id": "example-lantern",
+  "title": "마지막 등불",
+  "genres": [
+    "metroidvania"
+  ],
+  "words": {
+    "unit": "방",
+    "foe": "적",
+    "item": "특성"
+  },
+  "tensionWords": "fight",
+  "folded": [],
+  "intro": {
+    "who": "등불 사냥꾼이",
+    "does": "무너진 성의 꺼진 화로에 불을 옮겨 붙이는데",
+    "but": "불을 던질 때마다 자기 둘레가 어두워진다",
+    "pillar": "불을 쓰면 내가 어두워진다",
+    "audience": "지도를 머릿속에 그리며 헤매기를 즐기는 사람",
+    "sessionMinutes": 30,
+    "totalMinutes": 105,
+    "center": "loop",
+    "unknown": "등불을 던지고 어두워진 채 싸우는 것이 답답하지 않고 짜릿한가?",
+    "test": "방 하나, 창병 하나. 다섯 번 져도 스스로 다시 시작하는지 본다",
+    "loops": [
+      {
+        "id": "lp0",
+        "conf": "tried",
+        "tag": "몇 초",
+        "act": "등불을 던진다",
+        "gain": "적이 돌아선다",
+        "change": "빈틈을 벤다",
+        "why": "어두워진 채로 한 대만 더 때리고 싶어서"
+      },
+      {
+        "id": "lp1",
+        "conf": "tried",
+        "tag": "한 번 앉아",
+        "act": "화로를 켠다",
+        "gain": "불씨 하나를 받는다",
+        "change": "등불이 더 멀리 간다",
+        "why": "켜진 방에서는 다음 방의 문틈이 보여서"
+      },
+      {
+        "id": "lp2",
+        "conf": "guess",
+        "tag": "며칠",
+        "act": "성이 한 칸 밝아진다",
+        "gain": "못 가던 곳이 보인다",
+        "change": "다른 특성을 단다",
+        "why": ""
+      }
+    ],
+    "similar": [
+      {
+        "id": "k1",
+        "conf": "decided",
+        "name": "Hollow Knight",
+        "same": "무너진 곳을 헤매며 길을 넓힌다",
+        "different": "빛을 던지면 내 둘레가 어두워진다. 멀리 볼지 나를 지킬지 고른다"
+      }
+    ]
+  },
+  "world": {
+    "laws": [
+      {
+        "id": "u1",
+        "conf": "decided",
+        "text": "불은 옮길 수만 있고 새로 피울 수 없다",
+        "why": "포위 때 부싯돌을 모두 녹여 화살촉으로 썼다"
+      },
+      {
+        "id": "u2",
+        "conf": "tried",
+        "text": "종이 울려야 근무가 끝난다",
+        "why": "종지기가 떠난 밤부터 아무도 교대하지 못했다"
+      },
+      {
+        "id": "u3",
+        "conf": "guess",
+        "text": "불이 꺼진 방부터 얼어붙는다",
+        "why": ""
+      }
+    ],
+    "places": [
+      {
+        "id": "pl1",
+        "conf": "decided",
+        "name": "노을 폐허",
+        "line": "해가 지기 전 마지막 빛",
+        "art": "stairs"
+      },
+      {
+        "id": "pl2",
+        "conf": "guess",
+        "name": "지하 수로",
+        "line": "물에 닿으면 불이 꺼진다",
+        "art": "well"
+      },
+      {
+        "id": "pl3",
+        "conf": "guess",
+        "name": "종탑",
+        "line": "멈춘 교대 종",
+        "art": "light"
+      },
+      {
+        "id": "pl4",
+        "conf": "guess",
+        "name": "꺼진 왕좌",
+        "line": "마지막 화로가 있다",
+        "art": "dark"
+      }
+    ],
+    "sides": [
+      {
+        "id": "f1",
+        "conf": "guess",
+        "name": "등지기들",
+        "line": "불을 끄지 않는 것이 일이다",
+        "color": "#e9c277"
+      },
+      {
+        "id": "f2",
+        "conf": "guess",
+        "name": "교대 못 받은 창병",
+        "line": "종이 울릴 때까지 서 있다",
+        "color": "#a9b4c4"
+      }
+    ],
+    "past": [
+      {
+        "id": "p1",
+        "conf": "guess",
+        "name": "성이 포위된 겨울",
+        "line": "부싯돌을 모두 녹여 화살촉으로 썼다"
+      },
+      {
+        "id": "p2",
+        "conf": "guess",
+        "name": "종지기가 떠난 밤",
+        "line": "그 뒤로 아무도 교대하지 못했다"
+      }
+    ]
+  },
+  "story": {
+    "backdrop": "",
+    "scenes": [
+      {
+        "id": "s1",
+        "conf": "tried",
+        "kind": "scene",
+        "title": "해가 진다",
+        "line": "사냥꾼이 걷는 동안 하늘이 한 칸씩 어두워진다",
+        "unit": "ruin",
+        "people": [
+          "hunter"
+        ],
+        "words": 0,
+        "plants": [],
+        "needs": []
+      },
+      {
+        "id": "s2",
+        "conf": "guess",
+        "kind": "plant",
+        "title": "빈 등불걸이 아홉",
+        "line": "걸이마다 이름이 새겨져 있다. 마지막 걸이의 이름은 「오월」",
+        "unit": "tower",
+        "people": [
+          "hunter"
+        ],
+        "words": 60,
+        "plants": [
+          "seed-oweol"
+        ],
+        "needs": []
+      },
+      {
+        "id": "s3",
+        "conf": "guess",
+        "kind": "plant",
+        "title": "교대를 기다리는 창병",
+        "line": "창병이 묻는다. 「종은 언제 울리나?」",
+        "unit": "gate",
+        "people": [
+          "captain"
+        ],
+        "words": 120,
+        "plants": [
+          "seed-bellstop"
+        ],
+        "needs": []
+      },
+      {
+        "id": "s4",
+        "conf": "guess",
+        "kind": "plant",
+        "title": "의자 두 개",
+        "line": "난로 옆 의자 하나는 먼지가 없다. 누가 어제까지 앉아 있었다",
+        "unit": "keeper",
+        "people": [
+          "oweol"
+        ],
+        "words": 90,
+        "plants": [
+          "seed-alive"
+        ],
+        "needs": []
+      },
+      {
+        "id": "s5",
+        "conf": "guess",
+        "kind": "peak",
+        "title": "종이 울린다",
+        "line": "창병들이 창을 내려놓고 침대로 걸어간다. 싸움이 끝난다",
+        "unit": "bell",
+        "people": [
+          "captain",
+          "ringer"
+        ],
+        "words": 40,
+        "plants": [],
+        "needs": [
+          "seed-bellstop",
+          "seed-beds"
+        ]
+      },
+      {
+        "id": "s6",
+        "conf": "guess",
+        "kind": "ending",
+        "title": "등불을 두고 나온다",
+        "line": "왕좌의 화로에 등불을 내려놓는다. 성은 밝고, 돌아가는 길은 어둡다",
+        "unit": "throne",
+        "people": [
+          "hunter",
+          "oweol"
+        ],
+        "words": 180,
+        "plants": [],
+        "needs": [
+          "seed-oweol",
+          "seed-alive",
+          "seed-onelamp"
+        ]
+      }
+    ],
+    "seeds": [
+      {
+        "id": "seed-oweol",
+        "text": "오월이 이 성의 등지기였다"
+      },
+      {
+        "id": "seed-bellstop",
+        "text": "교대 종이 멈췄다"
+      },
+      {
+        "id": "seed-alive",
+        "text": "누군가 아직 살아 있다"
+      },
+      {
+        "id": "seed-beds",
+        "text": "창병의 침대가 비어 있다"
+      },
+      {
+        "id": "seed-onelamp",
+        "text": "등불은 하나뿐이고 새로 만들 수 없다"
+      }
+    ],
+    "people": [
+      {
+        "id": "hunter",
+        "conf": "decided",
+        "name": "사냥꾼 하람",
+        "want": "맡은 불을 끝까지 옮기고 집에 간다",
+        "can": "등불을 던지고 되받는다",
+        "x": 18,
+        "y": 28,
+        "icon": "cap",
+        "color": "#f3a583",
+        "picture": "pictures/hero.png"
+      },
+      {
+        "id": "oweol",
+        "conf": "tried",
+        "name": "등지기 오월",
+        "want": "불을 다시 켜지 못하게 한다",
+        "can": "불을 끄고 그림자에 숨는다",
+        "x": 72,
+        "y": 20,
+        "icon": "person",
+        "color": "#e9c277"
+      },
+      {
+        "id": "captain",
+        "conf": "guess",
+        "name": "창병 대장 한설",
+        "want": "교대하고 눕고 싶다",
+        "can": "창병을 셋씩 줄 세운다",
+        "x": 70,
+        "y": 74,
+        "icon": "spear",
+        "color": "#a9b4c4",
+        "picture": "pictures/spear.png"
+      },
+      {
+        "id": "ringer",
+        "conf": "guess",
+        "name": "종지기 모루",
+        "want": "종을 버리고 떠난 일을 들키지 않는다",
+        "can": "종 치는 순서를 안다",
+        "x": 22,
+        "y": 78,
+        "icon": "bell",
+        "color": "#c9b8f0"
+      }
+    ]
+  },
+  "rules": {
+    "systems": [
+      {
+        "id": "y1",
+        "conf": "decided",
+        "name": "불을 던지면 어두워진다",
+        "line": "멀리 비추는 만큼 내 둘레가 안 보인다",
+        "kind": "fight",
+        "x": 36,
+        "y": 20
+      },
+      {
+        "id": "y2",
+        "conf": "tried",
+        "name": "불씨",
+        "line": "화로 하나에 하나",
+        "kind": "resource",
+        "x": 64,
+        "y": 20
+      },
+      {
+        "id": "y3",
+        "conf": "guess",
+        "name": "특성 바꿔 달기",
+        "line": "불씨 셋이면 하나를 바꾼다",
+        "kind": "growth",
+        "x": 84,
+        "y": 50
+      },
+      {
+        "id": "y4",
+        "conf": "tried",
+        "name": "꺼진 채 맞으면 끝",
+        "line": "마지막으로 켠 화로로 돌아간다",
+        "kind": "lose",
+        "x": 20,
+        "y": 60
+      },
+      {
+        "id": "y5",
+        "conf": "guess",
+        "name": "켠 화로는 남는다",
+        "line": "다시 켜도 성은 밝다",
+        "kind": "keep",
+        "x": 60,
+        "y": 82
+      }
+    ],
+    "steps": [
+      {
+        "id": "g1",
+        "conf": "guess",
+        "name": "등불 던지기",
+        "line": "망루에서 얻는다",
+        "at": "15분"
+      },
+      {
+        "id": "g2",
+        "conf": "guess",
+        "name": "첫 특성",
+        "line": "불씨 셋",
+        "at": "30분"
+      },
+      {
+        "id": "g3",
+        "conf": "guess",
+        "name": "벽 오르기",
+        "line": "세로로 길이 열린다",
+        "at": "55분"
+      },
+      {
+        "id": "g4",
+        "conf": "guess",
+        "name": "불꽃 베기",
+        "line": "언 것을 깬다",
+        "at": "80분"
+      }
+    ]
+  },
+  "sets": [
+    {
+      "id": "item",
+      "name": "특성",
+      "role": "item",
+      "x": "fire",
+      "y": "reach",
+      "axes": [
+        {
+          "id": "fire",
+          "name": "불을 얼마나 쓰나",
+          "options": [
+            {
+              "id": "fire-0",
+              "name": "불을 아낀다"
+            },
+            {
+              "id": "fire-1",
+              "name": "반반"
+            },
+            {
+              "id": "fire-2",
+              "name": "불을 쏟는다"
+            }
+          ]
+        },
+        {
+          "id": "reach",
+          "name": "거리",
+          "options": [
+            {
+              "id": "reach-0",
+              "name": "멀리서"
+            },
+            {
+              "id": "reach-1",
+              "name": "몇 걸음"
+            },
+            {
+              "id": "reach-2",
+              "name": "붙어서"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "t1",
+          "conf": "guess",
+          "name": "긴 심지",
+          "line": "던진 등불이 두 배 오래 탄다",
+          "icon": "rope",
+          "color": "#e9c277",
+          "lose": "손에 돌아오는 데도 두 배 걸린다",
+          "at": {
+            "fire": "fire-0",
+            "reach": "reach-0"
+          }
+        },
+        {
+          "id": "t2",
+          "conf": "tried",
+          "name": "되돌아오는 끈",
+          "line": "버튼을 떼면 등불이 손으로 돌아온다",
+          "icon": "rope",
+          "color": "#a9b4c4",
+          "lose": "화로에 붙은 불까지 함께 떨어진다",
+          "at": {
+            "fire": "fire-0",
+            "reach": "reach-1"
+          }
+        },
+        {
+          "id": "t3",
+          "conf": "guess",
+          "name": "기름 자국",
+          "line": "등불이 구른 자리에 불길이 남는다",
+          "icon": "flame",
+          "color": "#eb8058",
+          "lose": "나도 밟으면 덴다",
+          "at": {
+            "fire": "fire-2",
+            "reach": "reach-1"
+          }
+        },
+        {
+          "id": "t4",
+          "conf": "tried",
+          "name": "어둠에 익은 눈",
+          "line": "등불이 없을 때 공격이 두 배",
+          "icon": "eye",
+          "color": "#c9b8f0",
+          "lose": "밝은 방에서는 절반",
+          "at": {
+            "fire": "fire-0",
+            "reach": "reach-2"
+          }
+        },
+        {
+          "id": "t5",
+          "conf": "guess",
+          "name": "끌어당긴 창",
+          "line": "돌아오는 등불이 창을 낚아챈다",
+          "icon": "spear",
+          "color": "#a9b4c4",
+          "lose": "잡는 순간 멈춰 선다",
+          "at": {
+            "fire": "fire-1",
+            "reach": "reach-1"
+          }
+        },
+        {
+          "id": "t6",
+          "conf": "guess",
+          "name": "맨손 불씨",
+          "line": "벨 때마다 앞으로 불똥이 튄다",
+          "icon": "star",
+          "color": "#f3a583",
+          "lose": "한 번 벨 때 등불이 한 칸 준다",
+          "at": {
+            "fire": "fire-2",
+            "reach": "reach-2"
+          }
+        },
+        {
+          "id": "t7",
+          "conf": "guess",
+          "name": "끌어안은 화로",
+          "line": "화로 옆에 서면 맞아도 밀리지 않는다",
+          "icon": "lamp",
+          "color": "#eb8058",
+          "lose": "화로가 그만큼 빨리 식는다",
+          "at": {
+            "fire": "fire-2",
+            "reach": "reach-2"
+          }
+        },
+        {
+          "id": "t8",
+          "conf": "guess",
+          "name": "잔불 갑옷",
+          "line": "맞을 때 불씨가 대신 꺼진다",
+          "icon": "shield",
+          "color": "#e9c277",
+          "lose": "불씨 셋을 모으기 어려워진다",
+          "at": {
+            "fire": "fire-2",
+            "reach": "reach-2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "foe",
+      "name": "적",
+      "role": "foe",
+      "x": "test",
+      "y": "hard",
+      "axes": [
+        {
+          "id": "test",
+          "name": "시험하는 행동",
+          "options": [
+            {
+              "id": "test-0",
+              "name": "달리고 뛰기"
+            },
+            {
+              "id": "test-1",
+              "name": "베기"
+            },
+            {
+              "id": "test-2",
+              "name": "등불 던지기"
+            },
+            {
+              "id": "test-3",
+              "name": "벽 오르기"
+            },
+            {
+              "id": "test-4",
+              "name": "불꽃 베기"
+            }
+          ]
+        },
+        {
+          "id": "hard",
+          "name": "얼마나 버거운가",
+          "options": [
+            {
+              "id": "hard-0",
+              "name": "가볍게"
+            },
+            {
+              "id": "hard-1",
+              "name": "체력 반쯤"
+            },
+            {
+              "id": "hard-2",
+              "name": "겨우"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "spear",
+          "conf": "tried",
+          "name": "교대 못 받은 창병",
+          "line": "긴 창. 찌르고 나면 안쪽이 빈다",
+          "icon": "spear",
+          "color": "#a9b4c4",
+          "picture": "pictures/spear.png",
+          "lose": "",
+          "at": {
+            "test": "test-0",
+            "hard": "hard-0"
+          },
+          "tests": "run"
+        },
+        {
+          "id": "shield",
+          "conf": "guess",
+          "name": "돌아서는 방패병",
+          "line": "불빛이 있는 쪽을 막는다. 등 뒤로 던지면 돌아선다",
+          "icon": "shield",
+          "color": "#a9b4c4",
+          "picture": "pictures/shield.png",
+          "lose": "",
+          "at": {
+            "test": "test-2",
+            "hard": "hard-1"
+          },
+          "tests": "lamp"
+        },
+        {
+          "id": "soot",
+          "conf": "guess",
+          "name": "그을음 떼",
+          "line": "등불에 모여든다. 손에 들고 있으면 나에게 온다",
+          "icon": "soot",
+          "color": "#8d8391",
+          "lose": "",
+          "at": {
+            "test": "test-2",
+            "hard": "hard-0"
+          },
+          "tests": "lamp"
+        },
+        {
+          "id": "leech",
+          "conf": "guess",
+          "name": "물때 거머리",
+          "line": "물속에서 등불만 노린다. 물 밖으로 나올 때 벤다",
+          "icon": "leech",
+          "color": "#7fb6a8",
+          "lose": "",
+          "at": {
+            "test": "test-1",
+            "hard": "hard-0"
+          },
+          "tests": "cut"
+        },
+        {
+          "id": "frost",
+          "conf": "guess",
+          "name": "언 파수꾼",
+          "line": "얼음 갑옷. 보통 칼은 튕긴다",
+          "icon": "eye",
+          "color": "#8ec6ff",
+          "lose": "",
+          "at": {
+            "test": "test-4",
+            "hard": "hard-1"
+          },
+          "tests": "flame"
+        },
+        {
+          "id": "oboss",
+          "conf": "guess",
+          "name": "등지기 오월",
+          "line": "방의 불을 모두 끈다. 던진 등불로 그림자를 찾는다",
+          "icon": "lamp",
+          "color": "#eb8058",
+          "lose": "",
+          "at": {
+            "test": "test-2",
+            "hard": "hard-2"
+          },
+          "tests": "flame",
+          "boss": true
+        }
+      ]
+    }
+  ],
+  "level": {
+    "shapes": [
+      "rooms"
+    ],
+    "start": "ruin",
+    "seasons": [],
+    "day": [],
+    "doors": [
+      {
+        "id": "d1",
+        "a": "ruin",
+        "b": "tower",
+        "need": null
+      },
+      {
+        "id": "d2",
+        "a": "tower",
+        "b": "gate",
+        "need": null
+      },
+      {
+        "id": "d3",
+        "a": "gate",
+        "b": "barracks",
+        "need": "lamp"
+      },
+      {
+        "id": "d4",
+        "a": "gate",
+        "b": "drain",
+        "need": null
+      },
+      {
+        "id": "d5",
+        "a": "drain",
+        "b": "keeper",
+        "need": null
+      },
+      {
+        "id": "d6",
+        "a": "keeper",
+        "b": "barracks",
+        "need": null
+      },
+      {
+        "id": "d7",
+        "a": "barracks",
+        "b": "hall",
+        "need": null
+      },
+      {
+        "id": "d8",
+        "a": "barracks",
+        "b": "bell",
+        "need": "wall"
+      },
+      {
+        "id": "d9",
+        "a": "bell",
+        "b": "trial",
+        "need": null
+      },
+      {
+        "id": "d10",
+        "a": "hall",
+        "b": "trial",
+        "need": "wall"
+      },
+      {
+        "id": "d11",
+        "a": "trial",
+        "b": "throne",
+        "need": "flame"
+      }
+    ],
+    "units": [
+      {
+        "id": "ruin",
+        "conf": "decided",
+        "name": "노을 폐허",
+        "line": "해가 지기 전 마지막 빛. 등불 없이 걷는 유일한 방",
+        "tension": 2,
+        "minutes": 6,
+        "foes": [
+          "spear"
+        ],
+        "gains": [],
+        "needs": [],
+        "made": true,
+        "picture": "pictures/room-ruin.png",
+        "byShape": {
+          "rooms": {
+            "x": 0,
+            "y": 190,
+            "blocks": [
+              [
+                0,
+                42,
+                96,
+                12
+              ],
+              [
+                0,
+                31,
+                40,
+                3
+              ],
+              [
+                44,
+                21,
+                26,
+                3
+              ],
+              [
+                74,
+                31,
+                22,
+                3
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "tower",
+        "conf": "tried",
+        "name": "무너진 망루",
+        "line": "빈 등불걸이 아홉 개. 하나에만 등불이 남아 있다",
+        "tension": 2,
+        "minutes": 8,
+        "foes": [],
+        "gains": [
+          "lamp"
+        ],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 215,
+            "y": 130,
+            "blocks": [
+              [
+                0,
+                44,
+                96,
+                10
+              ],
+              [
+                58,
+                8,
+                20,
+                36
+              ],
+              [
+                18,
+                30,
+                24,
+                3
+              ],
+              [
+                36,
+                18,
+                22,
+                3
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "gate",
+        "conf": "tried",
+        "name": "성문 앞",
+        "line": "성문 위 화로에 불을 던져 붙이면 문이 올라간다",
+        "tension": 3,
+        "minutes": 10,
+        "foes": [
+          "spear",
+          "soot"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 430,
+            "y": 190,
+            "blocks": [
+              [
+                0,
+                44,
+                96,
+                10
+              ],
+              [
+                40,
+                4,
+                6,
+                26
+              ],
+              [
+                68,
+                4,
+                6,
+                26
+              ],
+              [
+                40,
+                2,
+                34,
+                6
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "barracks",
+        "conf": "guess",
+        "name": "창병 막사",
+        "line": "침대 열둘, 창병 열둘. 셋씩 줄지어 교대하러 나온다",
+        "tension": 4,
+        "minutes": 12,
+        "foes": [
+          "spear",
+          "shield"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 645,
+            "y": 190,
+            "blocks": [
+              [
+                0,
+                44,
+                96,
+                10
+              ],
+              [
+                8,
+                34,
+                14,
+                3
+              ],
+              [
+                30,
+                34,
+                14,
+                3
+              ],
+              [
+                52,
+                34,
+                14,
+                3
+              ],
+              [
+                74,
+                34,
+                14,
+                3
+              ],
+              [
+                0,
+                0,
+                96,
+                5
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "hall",
+        "conf": "guess",
+        "name": "얼어붙은 회랑",
+        "line": "바닥이 미끄러워 던진 등불이 멀리 굴러간다",
+        "tension": 3,
+        "minutes": 10,
+        "foes": [
+          "soot"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 860,
+            "y": 190,
+            "blocks": [
+              [
+                0,
+                46,
+                96,
+                8
+              ],
+              [
+                14,
+                0,
+                5,
+                30
+              ],
+              [
+                36,
+                0,
+                5,
+                24
+              ],
+              [
+                58,
+                0,
+                5,
+                30
+              ],
+              [
+                80,
+                0,
+                5,
+                24
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "drain",
+        "conf": "guess",
+        "name": "지하 수로",
+        "line": "물에 닿으면 등불이 꺼진다. 발판 위로만 불을 옮긴다",
+        "tension": 2,
+        "minutes": 12,
+        "foes": [
+          "leech"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 430,
+            "y": 350,
+            "blocks": [
+              [
+                0,
+                48,
+                96,
+                6
+              ],
+              [
+                0,
+                0,
+                96,
+                8
+              ],
+              [
+                6,
+                34,
+                18,
+                3
+              ],
+              [
+                38,
+                30,
+                18,
+                3
+              ],
+              [
+                70,
+                34,
+                18,
+                3
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "keeper",
+        "conf": "tried",
+        "name": "등지기의 방",
+        "line": "작은 난로와 의자 두 개. 앉으면 등불이 다시 찬다",
+        "tension": 1,
+        "minutes": 4,
+        "foes": [],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 645,
+            "y": 350,
+            "blocks": [
+              [
+                0,
+                42,
+                96,
+                12
+              ],
+              [
+                0,
+                0,
+                96,
+                6
+              ],
+              [
+                62,
+                30,
+                14,
+                12
+              ],
+              [
+                28,
+                35,
+                8,
+                7
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "bell",
+        "conf": "guess",
+        "name": "종탑",
+        "line": "벽을 차며 오르는 세로 방. 꼭대기에 멈춘 교대 종",
+        "tension": 4,
+        "minutes": 14,
+        "foes": [
+          "frost"
+        ],
+        "gains": [
+          "wall"
+        ],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 752,
+            "y": -15,
+            "blocks": [
+              [
+                0,
+                48,
+                96,
+                6
+              ],
+              [
+                20,
+                0,
+                6,
+                48
+              ],
+              [
+                70,
+                0,
+                6,
+                48
+              ],
+              [
+                26,
+                32,
+                14,
+                3
+              ],
+              [
+                56,
+                20,
+                14,
+                3
+              ],
+              [
+                40,
+                4,
+                16,
+                10
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "trial",
+        "conf": "guess",
+        "name": "방패의 시험",
+        "line": "방패병 둘이 등을 맞대고 선다. 불로 한쪽을 돌려세워야 한다",
+        "tension": 4,
+        "minutes": 12,
+        "foes": [
+          "shield"
+        ],
+        "gains": [
+          "flame"
+        ],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 970,
+            "y": 25,
+            "blocks": [
+              [
+                0,
+                44,
+                96,
+                10
+              ],
+              [
+                0,
+                26,
+                14,
+                18
+              ],
+              [
+                82,
+                26,
+                14,
+                18
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "id": "throne",
+        "conf": "guess",
+        "name": "꺼진 왕좌",
+        "line": "오월이 마지막 화로를 끌어안고 앉아 있다",
+        "tension": 5,
+        "minutes": 15,
+        "boss": true,
+        "foes": [
+          "oboss"
+        ],
+        "gains": [],
+        "needs": [],
+        "byShape": {
+          "rooms": {
+            "x": 1190,
+            "y": 25,
+            "blocks": [
+              [
+                0,
+                46,
+                96,
+                8
+              ],
+              [
+                38,
+                38,
+                20,
+                8
+              ],
+              [
+                44,
+                14,
+                8,
+                24
+              ],
+              [
+                8,
+                6,
+                4,
+                40
+              ],
+              [
+                84,
+                6,
+                4,
+                40
+              ]
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "look": {
+    "colors": [
+      "#eb8058",
+      "#8ec6ff"
+    ],
+    "palette": [
+      "#1d1a24",
+      "#3b3340",
+      "#7a5148",
+      "#f3a583"
+    ],
+    "art": "lantern",
+    "view": "side",
+    "width": 960,
+    "height": 540,
+    "heroPercent": 17,
+    "picked": null,
+    "candidates": [
+      {
+        "id": "A",
+        "name": "노을 망루",
+        "line": "따뜻한 빛, 멀리까지 보이는 싸움터",
+        "basis": "첫 방 「노을 폐허」",
+        "cost": "어두워지는 재미가 잘 안 보인다",
+        "picture": "pictures/scene-A.png",
+        "spots": [
+          {
+            "id": "A-spot-0",
+            "kind": "hero",
+            "label": "주인공",
+            "name": "사냥꾼",
+            "x": 98,
+            "y": 200,
+            "width": 62,
+            "height": 90
+          },
+          {
+            "id": "A-spot-1",
+            "kind": "enemy",
+            "label": "적",
+            "name": "창병",
+            "x": 228,
+            "y": 208,
+            "width": 122,
+            "height": 82
+          },
+          {
+            "id": "A-spot-2",
+            "kind": "enemy",
+            "label": "적",
+            "name": "방패병",
+            "x": 512,
+            "y": 224,
+            "width": 62,
+            "height": 66
+          },
+          {
+            "id": "A-spot-3",
+            "kind": "prop",
+            "label": "소품",
+            "name": "상자",
+            "x": 62,
+            "y": 138,
+            "width": 44,
+            "height": 28
+          },
+          {
+            "id": "A-spot-4",
+            "kind": "prop",
+            "label": "소품",
+            "name": "레버",
+            "x": 416,
+            "y": 248,
+            "width": 46,
+            "height": 42
+          },
+          {
+            "id": "A-spot-5",
+            "kind": "ground",
+            "label": "바닥",
+            "name": "돌바닥",
+            "x": 0,
+            "y": 288,
+            "width": 640,
+            "height": 34
+          },
+          {
+            "id": "A-spot-6",
+            "kind": "back",
+            "label": "배경",
+            "name": "무너진 망루",
+            "x": 366,
+            "y": 6,
+            "width": 140,
+            "height": 276
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "name": "푸른 성문",
+        "line": "횃불 둘만 따뜻한 밤",
+        "basis": "지킬 것 「불을 쓰면 내가 어두워진다」",
+        "cost": "적의 윤곽이 배경에 묻히기 쉽다",
+        "picture": "pictures/scene-B.png",
+        "spots": [
+          {
+            "id": "B-spot-0",
+            "kind": "hero",
+            "label": "주인공",
+            "name": "사냥꾼",
+            "x": 494,
+            "y": 166,
+            "width": 60,
+            "height": 80
+          },
+          {
+            "id": "B-spot-1",
+            "kind": "enemy",
+            "label": "적",
+            "name": "창병",
+            "x": 90,
+            "y": 238,
+            "width": 86,
+            "height": 62
+          },
+          {
+            "id": "B-spot-2",
+            "kind": "enemy",
+            "label": "적",
+            "name": "석궁 파수",
+            "x": 322,
+            "y": 188,
+            "width": 60,
+            "height": 58
+          },
+          {
+            "id": "B-spot-3",
+            "kind": "prop",
+            "label": "소품",
+            "name": "나무 상자",
+            "x": 570,
+            "y": 208,
+            "width": 62,
+            "height": 40
+          },
+          {
+            "id": "B-spot-4",
+            "kind": "prop",
+            "label": "소품",
+            "name": "횃불",
+            "x": 62,
+            "y": 116,
+            "width": 26,
+            "height": 40
+          },
+          {
+            "id": "B-spot-5",
+            "kind": "ground",
+            "label": "바닥",
+            "name": "계단 바닥",
+            "x": 210,
+            "y": 244,
+            "width": 430,
+            "height": 60
+          },
+          {
+            "id": "B-spot-6",
+            "kind": "back",
+            "label": "배경",
+            "name": "성문 아치",
+            "x": 92,
+            "y": 38,
+            "width": 200,
+            "height": 220
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "name": "안개 숲",
+        "line": "흐린 빛, 부드러운 초록",
+        "basis": "불이 꺼져 성을 덮은 덩굴",
+        "cost": "성과 화로가 화면에서 멀어진다",
+        "picture": "pictures/scene-C.png",
+        "spots": [
+          {
+            "id": "C-spot-0",
+            "kind": "hero",
+            "label": "주인공",
+            "name": "사냥꾼",
+            "x": 196,
+            "y": 184,
+            "width": 66,
+            "height": 100
+          },
+          {
+            "id": "C-spot-1",
+            "kind": "enemy",
+            "label": "적",
+            "name": "덤불 짐승",
+            "x": 334,
+            "y": 236,
+            "width": 88,
+            "height": 48
+          },
+          {
+            "id": "C-spot-2",
+            "kind": "enemy",
+            "label": "적",
+            "name": "숲 창병",
+            "x": 512,
+            "y": 196,
+            "width": 116,
+            "height": 76
+          },
+          {
+            "id": "C-spot-3",
+            "kind": "prop",
+            "label": "소품",
+            "name": "이끼 상자",
+            "x": 290,
+            "y": 118,
+            "width": 44,
+            "height": 32
+          },
+          {
+            "id": "C-spot-4",
+            "kind": "prop",
+            "label": "소품",
+            "name": "손잡이 바퀴",
+            "x": 108,
+            "y": 238,
+            "width": 52,
+            "height": 44
+          },
+          {
+            "id": "C-spot-5",
+            "kind": "ground",
+            "label": "바닥",
+            "name": "이끼 바닥",
+            "x": 0,
+            "y": 278,
+            "width": 640,
+            "height": 30
+          },
+          {
+            "id": "C-spot-6",
+            "kind": "back",
+            "label": "배경",
+            "name": "큰 나무",
+            "x": 0,
+            "y": 0,
+            "width": 200,
+            "height": 280
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "run",
+        "conf": "tried",
+        "name": "달리고 뛰기",
+        "key": "방향키"
+      },
+      {
+        "id": "cut",
+        "conf": "tried",
+        "name": "베기",
+        "key": "Z"
+      },
+      {
+        "id": "lamp",
+        "conf": "tried",
+        "name": "등불 던지기",
+        "key": "X",
+        "ability": true
+      },
+      {
+        "id": "wall",
+        "conf": "guess",
+        "name": "벽 오르기",
+        "key": "Space",
+        "ability": true
+      },
+      {
+        "id": "flame",
+        "conf": "guess",
+        "name": "불꽃 베기",
+        "key": "C",
+        "ability": true
+      },
+      {
+        "id": "roll",
+        "conf": "guess",
+        "name": "구르기",
+        "key": null
+      }
+    ],
+    "music": [
+      {
+        "id": "m1",
+        "conf": "guess",
+        "name": "폐허",
+        "line": "바람과 낮은 현 하나",
+        "tempo": 62,
+        "unit": "ruin"
+      },
+      {
+        "id": "m2",
+        "conf": "guess",
+        "name": "창병 막사",
+        "line": "창 자루로 바닥을 치는 박자",
+        "tempo": 118,
+        "unit": "barracks"
+      },
+      {
+        "id": "m3",
+        "conf": "guess",
+        "name": "종이 울린 뒤",
+        "line": "아무 소리도 없이 열 박자",
+        "tempo": 50,
+        "unit": "bell"
+      }
+    ]
+  },
+  "make": {
+    "daysPerWeek": 4,
+    "due": "2027-06-30",
+    "amounts": [
+      {
+        "id": "hero",
+        "name": "주인공",
+        "daysEach": 6,
+        "recorded": true,
+        "done": 1,
+        "count": 1,
+        "counts": "people"
+      },
+      {
+        "id": "foe",
+        "name": "적",
+        "daysEach": 4,
+        "recorded": true,
+        "done": 2,
+        "count": null,
+        "counts": "foe"
+      },
+      {
+        "id": "unit",
+        "name": "방",
+        "daysEach": 3,
+        "recorded": true,
+        "done": 1,
+        "count": null,
+        "counts": "units"
+      },
+      {
+        "id": "prop",
+        "name": "소품",
+        "daysEach": 0.5,
+        "recorded": true,
+        "done": 2,
+        "count": 9
+      },
+      {
+        "id": "fx",
+        "name": "이펙트",
+        "daysEach": 1,
+        "recorded": true,
+        "done": 3,
+        "count": 8
+      },
+      {
+        "id": "sound",
+        "name": "소리",
+        "daysEach": 0.3,
+        "done": 0,
+        "count": 24
+      }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "name": "능력을 얻을 때 짧은 연출",
+        "days": 3,
+        "when": "now"
+      },
+      {
+        "id": "w2",
+        "name": "화로를 켠 방 지도에 남기기",
+        "days": 2,
+        "when": "now"
+      },
+      {
+        "id": "w3",
+        "name": "대사 녹음",
+        "days": 12,
+        "when": "next"
+      },
+      {
+        "id": "w4",
+        "name": "무기 바꾸기",
+        "days": 15,
+        "when": "next"
+      },
+      {
+        "id": "w5",
+        "name": "둘이 함께 하기",
+        "days": 40,
+        "when": "never"
+      },
+      {
+        "id": "w6",
+        "name": "상점과 돈",
+        "days": 9,
+        "when": "never"
+      }
+    ],
+    "found": [
+      {
+        "name": "주인공",
+        "picture": "pictures/hero.png"
+      },
+      {
+        "name": "창병",
+        "picture": "pictures/spear.png"
+      },
+      {
+        "name": "방패병",
+        "picture": "pictures/shield.png"
+      },
+      {
+        "name": "상자",
+        "picture": "pictures/p1.png"
+      },
+      {
+        "name": "레버",
+        "picture": "pictures/p2.png"
+      },
+      {
+        "name": "노을 폐허",
+        "picture": "pictures/room-ruin.png"
+      }
+    ],
+    "differences": [
+      {
+        "id": "f1",
+        "what": "노을 폐허의 적",
+        "plan": "창병 하나",
+        "game": "창병 하나, 방패병 하나",
+        "picture": "pictures/room-ruin.png"
+      },
+      {
+        "id": "f2",
+        "what": "주인공 키",
+        "plan": "화면 높이의 17%",
+        "game": "화면 높이의 15.6% (84px)",
+        "picture": "pictures/hero.png"
+      }
+    ]
+  },
+  "links": [
+    {
+      "id": "link-1",
+      "a": "y1",
+      "b": "y4",
+      "note": "어두운 채 맞는다"
+    },
+    {
+      "id": "link-2",
+      "a": "y2",
+      "b": "y3",
+      "note": "셋"
+    },
+    {
+      "id": "link-3",
+      "a": "y3",
+      "b": "y1",
+      "note": "더 멀리 던진다"
+    },
+    {
+      "id": "link-4",
+      "a": "y5",
+      "b": "y2",
+      "note": "하나씩 준다"
+    },
+    {
+      "id": "link-5",
+      "a": "hunter",
+      "b": "oweol",
+      "note": "같은 스승의 등불을 나눠 받았다"
+    },
+    {
+      "id": "link-6",
+      "a": "captain",
+      "b": "ringer",
+      "note": "종소리만 기다린다"
+    },
+    {
+      "id": "link-7",
+      "a": "oweol",
+      "b": "ringer",
+      "note": "떠나라고 보내 준 사람"
+    },
+    {
+      "id": "link-8",
+      "a": "hunter",
+      "b": "captain",
+      "note": "길을 막지만 미워하지 않는다"
+    },
+    {
+      "id": "link-9",
+      "a": "u1",
+      "b": "lamp"
+    },
+    {
+      "id": "link-10",
+      "a": "u1",
+      "b": "y2"
+    },
+    {
+      "id": "link-11",
+      "a": "u1",
+      "b": "y1"
+    },
+    {
+      "id": "link-12",
+      "a": "u2",
+      "b": "spear"
+    },
+    {
+      "id": "link-13",
+      "a": "u2",
+      "b": "s5"
+    },
+    {
+      "id": "link-14",
+      "a": "u2",
+      "b": "f2"
+    },
+    {
+      "id": "link-15",
+      "a": "u3",
+      "b": "frost"
+    },
+    {
+      "id": "link-16",
+      "a": "u3",
+      "b": "hall"
+    },
+    {
+      "id": "link-17",
+      "a": "u3",
+      "b": "y4"
+    },
+    {
+      "id": "link-18",
+      "a": "pl1",
+      "b": "ruin"
+    },
+    {
+      "id": "link-19",
+      "a": "pl2",
+      "b": "drain"
+    },
+    {
+      "id": "link-20",
+      "a": "pl3",
+      "b": "bell"
+    },
+    {
+      "id": "link-21",
+      "a": "pl4",
+      "b": "throne"
+    },
+    {
+      "id": "link-22",
+      "a": "f1",
+      "b": "oweol"
+    },
+    {
+      "id": "link-23",
+      "a": "f1",
+      "b": "hunter"
+    },
+    {
+      "id": "link-24",
+      "a": "f2",
+      "b": "captain"
+    },
+    {
+      "id": "link-25",
+      "a": "oweol",
+      "b": "oboss"
+    },
+    {
+      "id": "link-26",
+      "a": "captain",
+      "b": "spear"
+    },
+    {
+      "id": "link-27",
+      "a": "ringer",
+      "b": "bell"
+    },
+    {
+      "id": "link-28",
+      "a": "hunter",
+      "b": "lamp"
+    },
+    {
+      "id": "link-29",
+      "a": "lp0",
+      "b": "y1"
+    },
+    {
+      "id": "link-30",
+      "a": "lp1",
+      "b": "y2"
+    },
+    {
+      "id": "link-31",
+      "a": "lp2",
+      "b": "y5"
+    },
+    {
+      "id": "link-32",
+      "a": "lp2",
+      "b": "y3"
+    },
+    {
+      "id": "link-33",
+      "a": "g1",
+      "b": "lamp"
+    },
+    {
+      "id": "link-34",
+      "a": "g3",
+      "b": "wall"
+    },
+    {
+      "id": "link-35",
+      "a": "g4",
+      "b": "flame"
+    },
+    {
+      "id": "link-36",
+      "a": "p2",
+      "b": "ringer"
+    },
+    {
+      "id": "link-37",
+      "a": "u1",
+      "b": "p1"
+    },
+    {
+      "id": "link-38",
+      "a": "u2",
+      "b": "p2"
+    },
+    {
+      "id": "link-39",
+      "a": "t1",
+      "b": "t4"
+    },
+    {
+      "id": "link-40",
+      "a": "t2",
+      "b": "t5"
+    },
+    {
+      "id": "link-41",
+      "a": "t3",
+      "b": "t6"
+    }
+  ]
+}
