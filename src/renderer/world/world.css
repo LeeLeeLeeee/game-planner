@@ -1,1 +1,65 @@
 /* 세계관 화면 */
+.world .work-body { display: flex; overflow: hidden; }
+.world-main { flex: 1; min-width: 0; overflow: auto; padding: 0 24px 28px; }
+.world-main h2, .world-tray h2 { font-size: 12px; font-weight: 600; color: var(--g1); }
+.world-main > section + section { margin-top: 22px; }
+.world-main .zone-head { margin-bottom: 8px; }
+.world-main .zone-head .plus { margin-left: 0; }
+
+.law-head, .law-row { display: grid; grid-template-columns: minmax(150px, 0.72fr) minmax(0, 1.25fr) minmax(0, 1.2fr); gap: 34px; }
+.law-head { margin-bottom: 4px; }
+.law-order + .law-order { border-top: 1px solid var(--line); }
+.law-order.drop-before { box-shadow: inset 0 2px 0 var(--sky) !important; }
+.law-order.drop-after { box-shadow: inset 0 -2px 0 var(--sky) !important; }
+.law-row { align-items: center; padding: 8px 0; border-radius: 6px; }
+.law-card { position: relative; padding: 5px 9px; margin: 0 -9px; cursor: grab; }
+.law-card p, .past-card p, .place-card p, .side-card p { color: var(--fog); font-size: 12px; line-height: 1.45; }
+.law-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.law-text { font-size: 16px; font-weight: 700; line-height: 1.4; }
+/* 지난 일에서 규칙으로, 규칙에서 놀이로 가는 선 */
+.law-past, .law-play { position: relative; min-width: 0; }
+.law-past::after, .law-play::before { content: ''; position: absolute; top: 50%; width: 18px; border-top: 2px solid var(--g2); }
+.law-past::after { right: -26px; }
+.law-play::before { left: -22px; border-color: var(--g1); }
+.law-past.none::after, .law-play.none::before { border-top: 2px dashed var(--slate); }
+.past-card { position: relative; padding: 4px 24px 4px 8px; margin-left: -8px; }
+.past-card .cross { position: absolute; right: 2px; top: 3px; }
+.past-slot { width: 100%; min-height: 34px; padding: 5px 10px; border: 1px dashed var(--slate); border-radius: 5px; color: var(--fog); font-size: 12px; text-align: left; }
+.past-slot:hover { border-color: #fff; color: #fff; }
+.play-slot { min-height: 34px; display: flex; align-items: center; padding: 5px 10px; border: 1px dashed var(--slate); border-radius: 5px; color: var(--fog); font-size: 12px; }
+.play-slot.bad-text { border-color: color-mix(in srgb, var(--bad) 55%, #000); color: var(--bad); }
+.world-other { display: flex; align-items: center; gap: 12px; margin-left: 8px; color: var(--fog); font-size: 12px; }
+.world-jumps { position: sticky; top: 0; z-index: 6; display: flex; gap: 16px; margin: 0 -24px 8px; padding: 8px 24px; background: #000; border-bottom: 1px solid var(--line); }
+.world-jumps button { color: var(--fog); font-size: 12px; font-weight: 600; min-height: 24px; }
+.world-jumps button:hover { color: #fff; }
+.world-jumps b { color: #fff; }
+.world-main > section { scroll-margin-top: 50px; }
+.world-main .bit { scroll-margin: 50px 0 20px; }
+.world-add { display: flex; gap: 8px; margin: 10px 0 14px; }
+.world-empty { font-size: 18px; font-weight: 600; padding: 12vh 0 6px; }
+
+.link-chips, .tray-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.link-chip, .tray-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 26px; border: 1px solid var(--iron); border-radius: 5px; padding: 0 9px; font-size: 12px; background-color: var(--card); }
+.link-chip { padding-right: 2px; }
+.link-chip > span, .tray-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-chip:hover, .tray-chip:hover { border-color: var(--ash); }
+.link-chip .cross { width: 20px; }
+
+.place-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px 20px; }
+.place-card { height: 100%; padding: 6px; margin: 0 -6px; cursor: grab; }
+.place-card .pop-root, .art-button { display: block; width: 100%; }
+.place-card .pop { width: 320px; }
+.place-pick button.on { outline: 2px solid #fff; border-radius: 3px; }
+.place-card > b, .side-card > b { display: block; }
+.place-card .link-chips, .side-card .link-chips { margin-top: 5px; }
+.side-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.side-card { height: 100%; border-left: 3px solid; border-radius: 0 5px 5px 0; padding: 4px 10px 6px 12px; cursor: grab; }
+.side-card .field { margin-top: 8px; }
+
+.world-tray { width: 232px; flex: none; overflow: auto; border-left: 1px solid var(--line); background: #0c0c0c; padding: 14px 14px 24px; display: flex; flex-direction: column; gap: 10px; }
+.world-tray > * { flex: none; }
+.world-tray h3 { font-size: 12px; font-weight: 500; color: var(--fog); margin-bottom: 5px; }
+.world-tray .text-button { align-self: flex-start; }
+.tray-chip { touch-action: none; cursor: grab; text-align: left; }
+.tray-chip.on { border-color: var(--g1); background-color: color-mix(in srgb, var(--g1) 22%, #000); }
+@media (max-width: 1320px) { .law-head, .law-row { gap: 28px; } .world-main { padding-inline: 18px; } .world-jumps { margin-inline: -18px; padding-inline: 18px; } .world-tray { width: 210px; } }
