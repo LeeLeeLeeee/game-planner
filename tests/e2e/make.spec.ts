@@ -70,6 +70,7 @@ test('상태 셋이 갈리고, 고른 적을 aixel로 넘긴다', async () => {
   await failOpening(app, 'aixel을 찾지 못했습니다')
   await page.getByRole('button', { name: 'aixel에서 만들기' }).click()
   await expect(page.getByRole('alert')).toContainText('aixel을 찾지 못했습니다')
+  await expect(page.locator('.toast')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/make-picked.png' })
   await finish(opened)
 })
@@ -94,6 +95,50 @@ test('게임에만 있는 것을 끌어다 잇고, 되돌리고, 끊는다', asy
   await expect(card(page, '돌아서는 방패병')).toHaveClass(/inGame/)
   await page.getByRole('button', { name: '직접 이은 것 끊기' }).click()
   await expect(shield).toBeVisible()
+  await finish(opened)
+})
+
+test('한 에셋을 이름이 같은 인물과 적에 함께 잇는다. 저절로 잇지는 않는다', async () => {
+  const opened = await openMake(true)
+  const { page, root } = opened
+  const both = card(page, '등지기 오월')
+  await expect(both).toHaveCount(2)
+  await dragTo(page, loose(page).locator('.mk-loose-card', { hasText: '방패병' }), both.first())
+  await expect(both.and(page.locator('.inGame'))).toHaveCount(1)
+  await page.getByRole('button', { name: '적에도 잇기' }).click()
+  await expect(both.and(page.locator('.inGame'))).toHaveCount(2)
+  await expect(page.getByRole('button', { name: '적에도 잇기' })).toHaveCount(0)
+  await expect(page.locator('.saved')).toHaveText('저장됨')
+  const plan = readPlan(root)
+  expect([plan.story.people.find((one) => one.id === 'oweol')?.asset, plan.sets.flatMap((set) => set.items).find((one) => one.id === 'oboss')?.asset]).toEqual(['shield', 'shield'])
+  // 되돌리면 적만 풀리고, 적 쪽에서도 같은 것을 권한다.
+  await page.getByRole('button', { name: '되돌리기' }).click()
+  await both.and(page.locator('.none')).click()
+  await page.getByRole('button', { name: '함께 쓰기' }).click()
+  await expect(both.and(page.locator('.inGame'))).toHaveCount(2)
+  await finish(opened)
+})
+
+test('기획 글을 복사하고 저장한다', async () => {
+  const opened = await openMake(true)
+  const { app, page } = opened
+  await app.evaluate(({ ipcMain }, { copy, save }) => {
+    const state = Object.assign(globalThis, { texts: [] as string[] })
+    for (const channel of [copy, save]) ipcMain.removeHandler(channel)
+    ipcMain.handle(copy, (_event, text: string) => { state.texts.push(text) })
+    ipcMain.handle(save, (_event, name: string, text: string) => { state.texts.push(text); return { ok: true, picked: `/글/${name}` } })
+  }, { copy: IPC.copyText, save: IPC.saveText })
+  const menu = page.getByRole('button', { name: '기획 글', exact: true })
+  await menu.click()
+  await page.getByRole('button', { name: '복사' }).click()
+  await expect(page.locator('.toast')).toContainText('복사했습니다')
+  await menu.click()
+  await page.getByRole('button', { name: '파일로 저장' }).click()
+  await expect(page.locator('.toast')).toContainText('/글/')
+  const texts = await app.evaluate(() => (globalThis as unknown as { texts: string[] }).texts)
+  expect(texts).toHaveLength(2)
+  expect(texts[0]).toContain('# 마지막 등불 기획')
+  expect(texts[0]).toContain('불은 옮길 수만 있고 새로 피울 수 없다')
   await finish(opened)
 })
 

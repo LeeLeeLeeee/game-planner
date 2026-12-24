@@ -60,7 +60,7 @@ function groupsOf(plan: Plan): Group[] {
 const ORDER: Record<Made['state'], number> = { inGame: 0, making: 1, none: 2 }
 
 function Linked({ view }: { view: GameView }) {
-  const { plan, edit, say } = usePlan()
+  const { plan, edit, say, select } = usePlan()
   const { game, link, opening, openWorkbench, setProblem } = useGame()
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const stateOf = (ref: PieceRef): Made['state'] => view.made.get(ref.piece.id)?.state ?? 'none'
@@ -72,6 +72,8 @@ function Linked({ view }: { view: GameView }) {
     if (!ref) return
     edit((before) => linkPiece(before, spot.id, id), `「${pieceName(ref)}」 게임과 잇기`)
     say(`${quoted(pieceName(ref), '을', '를')} 게임에 있는 것과 이었습니다`)
+    // 이름이 같은 다른 조각에도 이을지 옆 칸에서 바로 묻는다.
+    select(spot.id)
   })
   if (!game || !link) return null
 

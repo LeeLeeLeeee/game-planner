@@ -132,7 +132,7 @@ function suggestFor(ref: PieceRef | undefined, made: Made, loose: GameView['loos
   return same.length === 1 ? same[0] : null
 }
 
-const plainName = (name: string): string => name.normalize('NFC').replace(/\s+/g, '').toLowerCase()
+export const plainName = (name: string): string => name.normalize('NFC').replace(/\s+/g, '').toLowerCase()
 
 /** 조각을 에셋(assetId)이나 방(폴더 이름)에 직접 잇는다. null이면 직접 이은 것을 끊는다. */
 export function linkPiece(plan: Plan, id: string, target: string | null): Plan {

@@ -75,7 +75,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
 
   const edit = useCallback((change: (before: Plan) => Plan, label: string, group?: string) => session.edit(change, label, group), [session])
   const focusOn = useCallback((key: string) => setFocus((before) => ({ key, token: before.token + 1 })), [])
-  const say = useCallback((text: string) => setToast({ text }), [])
+  const say = useCallback((text: string) => setToast(text ? { text } : null), [])
   const game = useGameState(plan, say)
   const select = useCallback((id: string | null) => {
     setPicked(id)

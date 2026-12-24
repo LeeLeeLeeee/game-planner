@@ -12,7 +12,7 @@ export const LINK = { folder: '/games/lantern', id: 'g1', library: '/library' }
 const picture = (path: string): GamePicture => ({ from: 'game', path, frame: null, stamp: '1' })
 
 export const asset = (assetId: string, name: string, values: Partial<GameAsset> = {}): GameAsset => ({
-  id: assetId, assetId, name, kind: 'character', role: 'enemy', where: 'game', folder: `aixel_${assetId}`, plannedAs: null, picture: null, height: null, ...values
+  id: assetId, assetId, name, kind: 'character', role: 'enemy', where: 'game', isForGame: true, folder: `aixel_${assetId}`, plannedAs: null, picture: null, height: null, ...values
 })
 export const room = (folder: string, name: string, values: Partial<GameRoom> = {}): GameRoom => ({ folder, name, inGame: true, picture: null, foes: [], leads: [], ...values })
 

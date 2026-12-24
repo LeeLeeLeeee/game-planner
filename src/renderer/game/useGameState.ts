@@ -54,6 +54,7 @@ export function useGameState(plan: Plan, say: (text: string) => void): GameConte
   const view = useMemo(() => (game ? compareGame(plan, game) : null), [plan, game])
 
   const run = useCallback(async (app: 'aixel' | 'workbench', call: () => Promise<OpenAppResult>): Promise<boolean> => {
+    say('')
     setProblem(null)
     setOpening(app)
     const answer = await call().catch((error: unknown): OpenAppResult => ({ status: 'failed', reason: reasonOf(error) }))

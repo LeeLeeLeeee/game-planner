@@ -24,7 +24,7 @@ export function Loose({ loose, carry }: { loose: GameView['loose']; carry: Carry
       <header>
         <h3>게임에만 있는 것</h3><span>{only}</span>
         <p className="dim-text">{only ? '기획의 것과 같으면 끌어서 위의 그 칸에 놓으세요' : '모두 기획과 이어졌습니다'}</p>
-        {inAixel.length > 0 && <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'aixel에만 있는 것 접기' : `aixel에만 있는 것 ${inAixel.length}개 보기`}</button>}
+        {inAixel.length > 0 && <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'aixel에서 만드는 중인 것 접기' : `aixel에서 만드는 중인 것 ${inAixel.length}개 보기`}</button>}
       </header>
       <div className="mk-loose-list">
         {inGame.map((asset) => <LooseAsset key={asset.id} asset={asset} carry={carry} />)}

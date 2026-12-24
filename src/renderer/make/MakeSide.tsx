@@ -3,10 +3,12 @@ import type { GameReading } from '../../shared/game'
 import { newAssetRequest, type NewAssetKind } from '../../shared/handoff'
 import { linkPiece, type GameView, type Made } from '../../shared/match'
 import { findPiece, pieceName, type PieceRef } from '../../shared/pieces'
+import { twinAsset, twinsToLink } from '../../shared/twins'
 import { SelectField } from '../detail/fields'
 import { useGame } from '../game/context'
 import { GameArt, madeLabel } from '../game/GameArt'
 import { usePlan } from '../plan/context'
+import { kindLabel } from '../plan/kinds'
 import { canLink } from './Loose'
 import { Sketch } from './MakeCard'
 
@@ -34,6 +36,8 @@ function Picked({ item, made, view, game, onMakeRoom }: { item: PieceRef; made: 
   const { asset, room } = made
   const sketch = <Sketch item={item} size={56} />
   const busy = opening !== null
+  const used = made.suggest ? null : twinAsset(plan, view, id)
+  const twins = twinsToLink(plan, view, id)
 
   const link = (target: string | null): void => edit((before) => linkPiece(before, id, target), target === null ? `「${name}」 이음 끊기` : `「${name}」 게임과 잇기`)
   const make = (): void => {
@@ -49,6 +53,11 @@ function Picked({ item, made, view, game, onMakeRoom }: { item: PieceRef; made: 
 
       {made.lost && <p className="bad-text">직접 이었던 것이 이제 없습니다. <button className="text-button" onClick={() => link(null)}>이음 끊기</button></p>}
       {made.suggest && <div className="mk-suggest"><p>이름이 같은 「{made.suggest.name}」 하나가 이미 있습니다. 같은 것이면 이으세요.</p><button className="btn sm" onClick={() => link(made.suggest?.id ?? null)}>잇기</button></div>}
+
+      {used && <div className="mk-suggest"><p>이름이 같은 {kindLabel(plan, used.twin.kind)}의 그림이 이미 있습니다. 같은 것이면 함께 쓰세요.</p><button className="btn sm" onClick={() => link(used.assetId)}>함께 쓰기</button></div>}
+      {twins.map((twin) => (
+        <div key={twin.piece.id} className="mk-suggest"><p>이름이 같은 {kindLabel(plan, twin.kind)}도 있습니다. 같은 것이면 이 그림을 함께 쓰세요.</p><button className="btn sm" onClick={() => edit((before) => linkPiece(before, twin.piece.id, asset?.assetId ?? null), `「${name}」 그림 함께 쓰기`)}>{kindLabel(plan, twin.kind)}에도 잇기</button></div>
+      ))}
 
       {made.state === 'none' && isRoom && <button className="btn pri" disabled={busy} onClick={() => onMakeRoom(id)}>{opening === 'workbench' ? 'Workbench 여는 중' : '빈 방 만들기'}</button>}
       {made.state === 'none' && !isRoom && (
@@ -73,12 +82,17 @@ function LinkSelect({ isRoom, now, view, game, onPick }: { isRoom: boolean; now:
   const all = isRoom ? game.rooms.map((room) => ({ id: room.folder, name: room.name })) : game.assets.filter(canLink).map((asset) => ({ id: asset.assetId, name: asset.name }))
   const options = all.filter((one) => one.id !== now)
   if (!options.length) return null
-  const list = (isLoose: boolean) => options.filter((one) => loose.has(one.id) === isLoose).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)
+  const used = new Set([...view.made.values()].map((one) => one.asset?.assetId ?? one.room?.folder))
+  // 라이브러리에는 다른 게임의 에셋도 들어 있어 맨 뒤에 따로 둔다.
+  const groups = [
+    { label: '아직 안 이은 것', list: options.filter((one) => loose.has(one.id)) },
+    { label: '다른 조각에 이은 것', list: options.filter((one) => used.has(one.id)) },
+    { label: 'aixel 라이브러리의 다른 것', list: options.filter((one) => !loose.has(one.id) && !used.has(one.id)) }
+  ].filter((group) => group.list.length)
   return (
     <select className="mk-link" aria-label="이미 있는 것과 잇기" value="" onChange={(event) => onPick(event.target.value)}>
       <option value="" disabled>이미 있는 것과 잇기</option>
-      <optgroup label="아직 안 이은 것">{list(true)}</optgroup>
-      <optgroup label="다른 조각에 이은 것">{list(false)}</optgroup>
+      {groups.map((group) => <optgroup key={group.label} label={group.label}>{group.list.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</optgroup>)}
     </select>
   )
 }
