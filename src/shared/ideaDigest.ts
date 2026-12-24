@@ -6,17 +6,17 @@ import type { Item, ItemSet, Plan, Unit } from './plan'
 
 export interface Digest {
   text: string
-  /** 글에 적은 짧은 번호 → 조각 id. */
+  /** 글에 적은 짧은 번호 → 조각 id. 후보와 이을 까닭이 없는 것(비슷한 게임, 만들 일)에는 번호가 없다. */
   ids: Map<number, string>
 }
 
 /** 기획을 AI가 읽을 글로 적는다. 조각마다 짧은 번호를 붙인다. 색, 자리, 그림 파일 이름처럼 후보와 상관없는 것은 뺀다. */
 export function digest(plan: Plan): Digest {
   const pieces = activePieces(plan)
-  const ids = new Map([...pieces.keys()].map((id, i) => [i + 1, id]))
+  const ids = new Map([...pieces.values()].filter(({ kind }) => kind !== 'similar' && kind !== 'work').map(({ piece }, i) => [i + 1, piece.id]))
   const numbers = new Map([...ids].map(([number, id]) => [id, number]))
   const refs = (list: (string | null)[]): string => list.flatMap((id) => (id && numbers.has(id) ? [`[${numbers.get(id)}]`] : [])).join(' ')
-  const row = (piece: Piece, ...parts: string[]): string => `[${numbers.get(piece.id)}] ${parts.filter(Boolean).join('. ')}`
+  const row = (piece: Piece, ...parts: string[]): string => `${refs([piece.id]) || '-'}${piece.conf === 'decided' ? '(정함)' : ''} ${parts.filter(Boolean).join('. ')}`
   const noted = (label: string, value: string): string => (value ? `${label}: ${value}` : '')
   const block = (title: string, rows: string[]): string => (rows.length ? `## ${title}\n${rows.join('\n')}` : '')
 
