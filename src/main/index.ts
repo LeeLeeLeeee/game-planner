@@ -60,6 +60,10 @@ void app.whenReady().then(() => {
   })
 })
 
+// 끄라고 해도 화면이 적던 글을 저장하느라 한 번 멈춘다. 저장을 마치고 창이 스스로 닫히면 그때 이어서 끈다.
+let quitting = false
+app.on('before-quit', () => { quitting = true })
+
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  if (quitting || process.platform !== 'darwin') app.quit()
 })

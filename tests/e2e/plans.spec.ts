@@ -41,3 +41,23 @@ test('기획을 만들어 고치고, 껐다 켜서 되돌리고, 밖에서 고�
   await second.app.close()
   rmSync(root, { recursive: true, force: true })
 })
+
+test('화면이 저장하느라 닫기를 한 번 멈춰도, 저장한 뒤 앱까지 꺼진다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  // 크로미움은 사람이 한 번이라도 누른 화면에서만 beforeunload로 닫기를 멈출 수 있게 한다.
+  await page.locator('body').click()
+  await page.evaluate(() => {
+    let isSaved = false
+    window.addEventListener('beforeunload', (event) => {
+      if (isSaved) return
+      event.preventDefault()
+      isSaved = true
+      setTimeout(() => window.close(), 200)
+    })
+  })
+  const closed = app.waitForEvent('close', { timeout: 10_000 })
+  await app.evaluate(({ app: main }) => main.quit())
+  await closed
+  rmSync(root, { recursive: true, force: true })
+})
