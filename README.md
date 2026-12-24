@@ -6,7 +6,7 @@
 ```sh
 npm ci
 npx install-electron   # Electron 45는 npm ci 때 실행 파일을 받지 않는다
-npm run dev
+npm start                # 고치면서 볼 때는 npm run dev
 ```
 확인: `npm run typecheck`, `npm test`, `npm run test:e2e`(창은 보이지 않게 뜬다).
 

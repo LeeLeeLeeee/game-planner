@@ -210,15 +210,16 @@ export interface NextStep {
   why: string
   screen: Review['screen']
   piece: string | null
-  /** 고칠 칸. 소개의 칸(who, does, pillar, totalMinutes)이나 `piece`가 가리키는 고리의 칸(act, gain, change). */
-  field: 'who' | 'does' | 'pillar' | 'totalMinutes' | 'act' | 'gain' | 'change' | null
+  /** 고칠 칸. 소개의 칸(who, does, but, pillar, totalMinutes)이나 `piece`가 가리키는 고리의 칸(act, gain, change). */
+  field: 'who' | 'does' | 'but' | 'pillar' | 'totalMinutes' | 'act' | 'gain' | 'change' | null
 }
 
 /** 다음에 정할 것 하나. 권할 것이 없으면 null. */
 export function nextStep(plan: Plan, today: Date): NextStep | null {
   const step = (title: string, why: string, more: Partial<NextStep> = {}): NextStep => ({ title, why, screen: 'board', piece: null, field: null, ...more })
   const { intro } = plan
-  if (!intro.who || !intro.does) return step('한 줄 소개', '누가 무엇을 하는지가 있어야 나머지가 이어집니다', { field: intro.who ? 'does' : 'who' })
+  const blank = (['who', 'does', 'but'] as const).find((field) => !intro[field])
+  if (blank) return step('한 줄 소개', '누가 무엇을 하는데 무엇이 막는지가 있어야 나머지가 이어집니다', { field: blank })
   const [loop] = active(intro.loops)
   const gap = loop && (['act', 'gain', 'change'] as const).find((field) => !loop[field])
   if (gap) return step('몇 초마다 되풀이되는 일', '하면 무엇을 얻고 무엇이 달라지는지 세 마디로', { piece: loop.id, field: gap })

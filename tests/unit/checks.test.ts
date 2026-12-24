@@ -61,6 +61,8 @@ describe('다음에 정할 것', () => {
     const intro = (values: Partial<Plan['intro']>): void => { plan = { ...plan, intro: { ...plan.intro, ...values } } }
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'who' })
     intro({ who: '우산 장수가' })
+    expect(nextStep(plan, TODAY)).toMatchObject({ field: 'but' })
+    intro({ but: '젖은 우산은 튕기지 못한다' })
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'gain', piece: plan.intro.loops[0].id })
     plan = updatePiece(plan, 'loop', plan.intro.loops[0].id, { gain: '빗물', change: '우산이 커진다' })
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'pillar' })
@@ -90,7 +92,7 @@ describe('만들 양', () => {
 
   it('끝나는 때는 계절로만 말한다', () => {
     expect(aboutWhen(endDate(example('hunt'), TODAY))).toBe('2027년 봄쯤')
-    expect(aboutWhen(new Date(2027, 11, 3))).toBe('2028년 겨울쯤')
+    expect(aboutWhen(new Date(2027, 11, 3))).toBe('2027년 말쯤')
   })
 })
 

@@ -25,10 +25,9 @@ export function endDate(plan: Plan, today: Date): Date {
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() + calendarDays)
 }
 
-const SEASON_BY_MONTH = ['겨울', '겨울', '봄', '봄', '봄', '여름', '여름', '여름', '가을', '가을', '가을', '겨울']
+const WHEN_BY_MONTH = ['초', '초', '봄', '봄', '봄', '여름', '여름', '여름', '가을', '가을', '가을', '말']
 
-/** 「2027년 봄쯤」. 날수가 짐작이라 날짜로 말하지 않는다. 12월은 이듬해 겨울로 센다. */
+/** 「2027년 봄쯤」. 날수가 짐작이라 날짜로 말하지 않는다. 겨울은 해가 걸쳐 헷갈리므로 초와 말로 말한다. */
 export function aboutWhen(date: Date): string {
-  const year = date.getFullYear() + (date.getMonth() === 11 ? 1 : 0)
-  return `${year}년 ${SEASON_BY_MONTH[date.getMonth()]}쯤`
+  return `${date.getFullYear()}년 ${WHEN_BY_MONTH[date.getMonth()]}쯤`
 }

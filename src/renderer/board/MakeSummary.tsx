@@ -1,3 +1,4 @@
+import { activeUnits } from '../../shared/level'
 import { aboutWhen, countOf, daysLeft, endDate } from '../../shared/make'
 import { active } from '../../shared/pieces'
 import type { Amount, Plan } from '../../shared/plan'
@@ -16,8 +17,9 @@ export function MakeSummary() {
   return (
     <section className="make" onClick={(event) => event.stopPropagation()}>
       <header className="zone-head"><h2>만들 양</h2><Popover className="make-menu" buttonClass="text-button" label="고치기">{() => <MakeEditor />}</Popover></header>
-      <b className={late ? 'bad-text' : ''}>{aboutWhen(end)}</b>
-      <small>이대로 만들면 끝나는 때 <em>짐작</em></small>
+      {activeUnits(plan).length
+        ? <><b className={late ? 'bad-text' : ''}>{aboutWhen(end)}</b><small>이대로 만들면 끝나는 때 <em>짐작</em></small></>
+        : <small>레벨을 적으면 끝나는 때를 짐작합니다</small>}
       <div className="bars">
         {amounts.map((amount) => {
           const count = countOf(plan, amount)

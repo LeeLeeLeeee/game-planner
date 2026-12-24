@@ -51,6 +51,8 @@ export function EditableText({ value, placeholder, onCommit, className = '', foc
       event.preventDefault()
       const next = typed()
       ref.current?.blur()
+      // 선택이 남으면 이어 친 글이 방금 끝낸 칸에 들어간다.
+      window.getSelection()?.removeAllRanges()
       onEnter?.(next)
       return
     }

@@ -209,12 +209,12 @@ test('빈 기획에서는 빛나는 칸을 한 번 누르고 Enter만으로 다�
   await page.keyboard.type('해가 지면 바다가 굳는다')
   await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
   await page.locator('.ed.asked').click()
-  for (const text of ['등대지기가', '배를 꺼내는데', '바다를 두드린다', '조각을 얻는다', '새 길이 난다', '밤에만 걷는다']) {
+  for (const text of ['등대지기가', '배를 꺼내는데', '바다가 갈라진다', '바다를 두드린다', '조각을 얻는다', '새 길이 난다', '밤에만 걷는다']) {
     await expect(page.locator('.ed.asked')).toBeFocused()
     await page.keyboard.type(text)
     await page.keyboard.press('Enter')
   }
-  await expect(page.locator('.say')).toContainText('등대지기가 배를 꺼내는데')
+  await expect(page.locator('.say')).toContainText('바다가 갈라진다')
   await expect(page.locator('.hub')).toContainText('밤에만 걷는다')
   await expect(page.locator('.score-empty .asked')).toBeVisible()
   await app.close()
