@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { GameAsset, GameLink, GamePicture, GameReading, GameResult, GameRoom } from '../../shared/game'
 import type { View } from '../../shared/plan'
 import { effectFile, foldersIn, frameSize, JsonReader, kindOf, stampOf, word } from './files'
-import { drawnHeight } from './pictures'
+import { drawnHeight, ROOM_PICTURE } from './pictures'
 import { readLibrary } from './readLibrary'
 
 // 게임 폴더에서 있는 그대로의 사실을 읽는다. 파일의 자리와 뜻은 game-workbench가 정한 것이다.
@@ -154,7 +154,7 @@ function readRegistered(folder: string, assetDir: string, json: JsonReader): { a
     const info = json.read(join(folder, dir, 'asset.json'), assetFile)
     if (!info) continue
     if (info.kind === 'map') {
-      rooms.push(roomOf(folder, name, info.displayName, true, join(dir, 'map-preview.png'), json.read(join(folder, dir, 'map.json'), roomFile)))
+      rooms.push(roomOf(folder, name, info.displayName, true, join(dir, ROOM_PICTURE), json.read(join(folder, dir, 'map.json'), roomFile)))
       continue
     }
     const first = ['기준그림', name, 'tiles', ...Object.keys(info.motions)].find((motion) => stampOf(join(folder, dir, `${motion}.png`)))
@@ -181,7 +181,7 @@ function readDraftRooms(folder: string, inGame: Set<string>, json: JsonReader): 
     const dir = join(DRAFTS, name)
     if (json.read(join(folder, dir, 'spec.json'), specFile)?.kind !== 'map') return []
     const title = json.read(join(folder, dir, '_display.json'), displayFile)?.name
-    return [roomOf(folder, name, title, false, join(dir, 'map-preview.png'), json.read(join(folder, dir, '05-map/placement.json'), roomFile))]
+    return [roomOf(folder, name, title, false, join(dir, ROOM_PICTURE), json.read(join(folder, dir, '05-map/placement.json'), roomFile))]
   })
 }
 

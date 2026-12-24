@@ -126,6 +126,12 @@ describe('그림', () => {
     expect(pictureOf(folder, read(folder).assets[0].picture)).toMatchObject({ width: 20, height: 42 })
   })
 
+  it('방의 그림은 빈 곳이 많아도 방 전체를 보인다', () => {
+    const folder = makeGame()
+    write(folder, 'assets/characters/ruin/map-preview.png', png(960, 544, [0, 512, 960, 544]))
+    expect(pictureOf(folder, read(folder).rooms[0].picture)).toMatchObject({ width: 960, height: 544 })
+  })
+
   it('큰 그림은 비율을 지켜 줄인다', () => {
     const folder = makeGame()
     write(folder, 'assets/characters/ruin/map-preview.png', png(2048, 1024))

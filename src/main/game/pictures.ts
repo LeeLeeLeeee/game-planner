@@ -1,12 +1,15 @@
 import { readFileSync, statSync } from 'node:fs'
-import { join, sep } from 'node:path'
+import { basename, join, sep } from 'node:path'
 import { PNG } from 'pngjs'
 import { z } from 'zod'
 import type { GameLink, GamePicture } from '../../shared/game'
 import { effectFile, JsonReader, realInside } from './files'
 import { pictureStages } from './readLibrary'
 
-// 게임과 라이브러리의 그림을 화면에 보일 PNG로. 첫 컷만 남기고 둘레의 빈 곳을 잘라 낸다.
+// 게임과 라이브러리의 그림을 화면에 보일 PNG로. 첫 컷만 남기고 둘레의 빈 곳을 잘라 낸다. 방은 전체를 보인다.
+
+/** Workbench가 방 폴더마다 두는 방 전체의 그림. */
+export const ROOM_PICTURE = 'map-preview.png'
 
 const MAX_BYTES = 32 * 1024 * 1024
 /** 이보다 큰 그림(처음 디자인)은 줄여서 보낸다. */
@@ -22,8 +25,8 @@ export function gamePicture(link: GameLink, picture: GamePicture, dirs: string[]
   try {
     const image = picture.from === 'game' ? fromGame(link.folder, picture, dirs) : link.library && fromLibrary(link.library, picture.path)
     if (!image) return null
-    const trimmed = trim(image)
-    return trimmed && `data:image/png;base64,${PNG.sync.write(shrink(trimmed)).toString('base64')}`
+    const shown = basename(picture.path) === ROOM_PICTURE ? image : trim(image)
+    return shown && `data:image/png;base64,${PNG.sync.write(shrink(shown)).toString('base64')}`
   } catch (error) {
     console.error('그림을 읽지 못했습니다:', picture.path, error)
     return null
