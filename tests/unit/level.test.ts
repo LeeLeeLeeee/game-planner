@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import { floors, goodHomes, levelMinutes, moneyLeft, moveGain, playOrder, reachable, reachableWith, saidMinutes, startsOf, whyStuck } from '../../src/shared/level'
+import { addPiece, setDoorNeed, takeOut } from '../../src/shared/edit'
+import { changeShape } from '../../src/shared/shapes'
+import { example } from './examples'
+
+const ids = (units: { id: string }[]): string[] => units.map((unit) => unit.id)
+
+describe('이어진 방', () => {
+  it('벽 오르기가 그것으로 열리는 종탑 안에 있으면 뒤의 방까지 못 간다', () => {
+    const plan = example('lantern')
+    const { order, stuck } = playOrder(plan)
+    expect(ids(stuck).sort()).toEqual(['bell', 'throne', 'trial'])
+    expect(reachable(plan).size).toBe(order.length)
+    expect(whyStuck(plan, 'bell')).toBe('벽 오르기가 있어야 열리는데, 바로 이 방 안에 있음')
+    expect(whyStuck(plan, 'throne')).toContain('방패의 시험이 막혀서')
+    expect(whyStuck(plan, 'ruin')).toBeNull()
+  })
+
+  it('벽 오르기를 갈 수 있는 방으로 옮기면 모두 풀리고 왕좌가 마지막이다', () => {
+    const plan = example('lantern')
+    const homes = goodHomes(plan, 'wall')
+    expect(homes.has('hall')).toBe(true)
+    expect(homes.has('bell')).toBe(false)
+    const fixed = moveGain(plan, 'wall', 'hall')
+    expect(playOrder(fixed).stuck).toEqual([])
+    expect(playOrder(fixed).order.at(-1)?.id).toBe('throne')
+    expect(plan.level.units.find((unit) => unit.id === 'bell')?.gains).toContain('wall')
+  })
+
+  it('얻은 것이 없으면 잠기지 않은 문으로 이어진 방에만 간다', () => {
+    const plan = example('lantern')
+    expect(reachableWith(plan, new Set()).has('barracks')).toBe(true)
+    const shut = setDoorNeed(plan, 'd6', 'lamp')
+    expect(reachableWith(shut, new Set()).has('barracks')).toBe(false)
+    expect(reachableWith(shut, new Set(['lamp'])).has('barracks')).toBe(true)
+  })
+
+  it('서랍에 든 방은 지나갈 수 없고, 서랍에 든 능력은 문을 막지 않는다', () => {
+    const plan = example('lantern')
+    expect(playOrder(takeOut(plan, 'tower')).order.map((unit) => unit.id)).toEqual(['ruin'])
+    const alone = addPiece(plan, 'unit', { name: '외딴 방' })
+    expect(whyStuck(alone.plan, alone.id)).toBe('이어진 문이 없음')
+    expect(playOrder(takeOut(plan, 'wall')).stuck.map((unit) => unit.id)).toEqual([])
+  })
+})
+
+describe('시간과 차례', () => {
+  it('한 판의 시간은 차례와 길이로 시작 분을 센다', () => {
+    const plan = example('hunt')
+    expect([...startsOf(plan).values()]).toEqual([0, 2, 4, 7, 8.5, 11, 14, 16.5, 18.5])
+    expect(levelMinutes(plan)).toBe(20)
+    expect(saidMinutes(plan)).toBe(15)
+    expect(saidMinutes(example('rpg'))).toBe(360)
+  })
+
+  it('갈림길은 층마다 하나만 지나므로 나올 확률로 평균을 낸다', () => {
+    const plan = changeShape(example('hunt'), 0, 'fork')
+    const [, second] = floors(plan)
+    expect(second.units).toHaveLength(3)
+    const average = floors(plan).reduce((sum, { units }) => sum + units.reduce((all, unit) => all + unit.minutes, 0) / units.length, 0)
+    expect(levelMinutes(plan)).toBeCloseTo(average)
+    expect(levelMinutes(plan)).toBeLessThan(20)
+  })
+
+  it('철의 차례대로 남은 돈을 센다', () => {
+    const left = [...moneyLeft(example('shop')).values()]
+    expect(left.slice(0, 3)).toEqual([6, 22, 14])
+    expect(left).toHaveLength(9)
+  })
+})
