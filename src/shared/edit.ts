@@ -1,5 +1,6 @@
 import { newId } from './id'
 import { activeUnits, floorOf } from './level'
+import { newPersonSpot } from './peoplePlace'
 import { active, changeLists, updatePiece, type PieceKind, type PieceTypes } from './pieces'
 import {
   actionSchema, dayPartSchema, itemSchema, lawSchema, loopSchema, musicSchema, pastSchema, personSchema, placeSchema, sceneSchema, seedSchema,
@@ -21,7 +22,7 @@ function starting(plan: Plan, kind: PieceKind): Record<string, unknown> {
   const colors = [...plan.look.colors, ...COLORS]
   const { people, scenes } = plan.story
   const { systems } = plan.rules
-  if (kind === 'person') return { icon: 'person', color: pick(colors, people.length), x: 30 + ((people.length * 17) % 50), y: 30 + ((people.length * 29) % 50) }
+  if (kind === 'person') return { icon: 'person', color: pick(colors, people.length), ...newPersonSpot(plan) }
   if (kind === 'system') return { x: 20 + ((systems.length * 23) % 60), y: 20 + ((systems.length * 31) % 60) }
   if (kind === 'side') return { color: plan.look.colors[1] }
   if (kind === 'scene') return { kind: active(scenes).length ? 'scene' : 'ending' }
