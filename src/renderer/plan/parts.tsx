@@ -26,12 +26,12 @@ interface PieceTextProps<K extends PieceKind> {
 
 /** 조각의 글 한 칸. 누른 자리에서 바로 고친다. */
 export function PieceText<K extends PieceKind>({ kind, piece, field, placeholder, className, still = false }: PieceTextProps<K>) {
-  const { set, focus, fresh, giveUpFresh, addUnit } = usePlan()
+  const { set, focus, nextKey, fresh, giveUpFresh, addUnit } = usePlan()
   const value = String(piece[field as keyof typeof piece] ?? '')
   const isFresh = !still && fresh === piece.id
   return (
     <EditableText
-      className={className}
+      className={`${className ?? ''} ${!still && nextKey === `${piece.id}:${field}` ? 'asked' : ''}`}
       value={value}
       placeholder={placeholder}
       focusToken={!still && focus.key === `${piece.id}:${field}` ? focus.token : 0}

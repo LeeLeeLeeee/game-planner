@@ -1,10 +1,9 @@
-import { useState, type ReactNode } from 'react'
-import { nextStep } from '../../shared/checks'
+import { useContext, useState, type MouseEvent, type ReactNode } from 'react'
 import { CONFIDENCE_LABELS, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, VIEW_LABELS } from '../../shared/genres'
 import { movePiece } from '../../shared/edit'
 import { josa, minutesText } from '../../shared/korean'
 import { activeUnits, levelMinutes } from '../../shared/level'
-import { active, findPiece, pieceName, type PieceKind, type PieceTypes } from '../../shared/pieces'
+import { active, activePieces, findPiece, pieceName, type PieceKind, type PieceTypes } from '../../shared/pieces'
 import { CONFIDENCES, VIEWS, type Area, type ItemSet, type SystemKind } from '../../shared/plan'
 import { Glyph, PlaceArt } from '../art/Glyph'
 import { hasScene, SceneArt } from '../art/SceneArt'
@@ -17,6 +16,7 @@ import { EditableText } from '../ui/EditableText'
 import { useReorder } from '../ui/useReorder'
 import { Center } from './Center'
 import { MakeSummary } from './MakeSummary'
+import { FoldLevel, Side } from './Side'
 
 const SYSTEM_GLYPHS: Record<SystemKind, string> = { fight: 'fight', resource: 'coin', time: 'clock', growth: 'up', win: 'flag', lose: 'skull', keep: 'heart', relation: 'hand' }
 
@@ -30,16 +30,16 @@ export function BoardScreen() {
       <div className={`board ${selected ? 'picked' : ''} ${linking ? 'linking' : ''}`} onClick={() => select(null)}>
         <Lead />
         <div className="board-main">
-          <div className="board-side">
+          <Side>
             <WorldZone />
             <PeopleZone />
             <StoryZone />
-          </div>
+          </Side>
           <Center />
-          <div className="board-side">
+          <Side>
             <LookZone />
             <RulesZone />
-          </div>
+          </Side>
         </div>
         <Trays />
         <div className="board-foot">
@@ -61,10 +61,9 @@ export function BoardScreen() {
 
 /** 맨 위 띠: 고른 것이 없으면 다음에 정할 것, 있으면 고른 것과 이어진 것. */
 function Lead() {
-  const { plan, today, selected, linking, setLinking, connections, press, select, remove, go } = usePlan()
+  const { plan, next, selected, linking, setLinking, connections, press, select, remove, go } = usePlan()
   const ref = selected ? findPiece(plan, selected) : null
   if (!ref) {
-    const next = nextStep(plan, today)
     return (
       <div className="lead">
         {next && (
@@ -105,17 +104,20 @@ const Plus = ({ label, onClick }: { label: string; onClick: () => void }) => (
 interface PieceListProps<K extends PieceKind> {
   kind: K
   pieces: PieceTypes[K][]
-  limit: number
+  /** 접기 단계마다 보일 개수. 마지막 값이 그 뒤 단계에도 쓰인다. */
+  limits: number[]
   className?: string
   boxClass: string
   children: (piece: PieceTypes[K]) => ReactNode
 }
 
 /** 판의 목록. 많으면 접어 두고, 끌어서 차례를 바꾼다. */
-function PieceList<K extends PieceKind>({ kind, pieces, limit, className = '', boxClass, children }: PieceListProps<K>) {
-  const { edit, selected } = usePlan()
+function PieceList<K extends PieceKind>({ kind, pieces, limits, className = '', boxClass, children }: PieceListProps<K>) {
+  const { plan, edit, selected } = usePlan()
+  const level = useContext(FoldLevel)
   const [open, setOpen] = useState(false)
-  const reorder = useReorder(kind, pieces.map((piece) => piece.id), (id, before) => edit((plan) => movePiece(plan, id, before), '차례 바꾸기'))
+  const limit = limits[Math.min(level, limits.length - 1)]
+  const reorder = useReorder(kind, pieces.map((piece) => piece.id), (id, before) => edit((now) => movePiece(now, id, before), '차례 바꾸기'))
   const hidden = pieces.length - limit
   // 고른 것이 접힌 쪽에 있으면 펴서 보인다.
   const all = open || pieces.slice(limit).some((piece) => piece.id === selected)
@@ -128,16 +130,16 @@ function PieceList<K extends PieceKind>({ kind, pieces, limit, className = '', b
           return <PieceBox key={piece.id} id={piece.id} className={`${boxClass} ${mark}`} {...drag}>{children(piece)}</PieceBox>
         })}
       </div>
-      {hidden > 0 && <button className="text-button" onClick={(event) => { event.stopPropagation(); setOpen(!all) }}>{all ? '접기' : `${hidden}개 더`}</button>}
+      {hidden > 0 && <button className="text-button more" aria-label={all ? `${kindLabel(plan, kind)} 접기` : `${kindLabel(plan, kind)} ${hidden}개 더`} onClick={(event) => { event.stopPropagation(); setOpen(!all) }}>{all ? '접기' : `${hidden}개 더`}</button>}
     </>
   )
 }
 
-function Empty({ now = false, why, action, onClick }: { now?: boolean; why: string; action: string; onClick: () => void }) {
+function Empty({ why, action, onClick }: { why: string; action: string; onClick: () => void }) {
   return (
-    <div className={`void ${now ? 'now' : ''}`}>
+    <div className="void">
       <b>아직 안 정함</b>
-      <em>{now ? '지금 정하면 좋음' : '나중이어도 됨'}</em>
+      <em>나중이어도 됨</em>
       <p>{why}</p>
       <button className="btn sm" onClick={(event) => { event.stopPropagation(); onClick() }}>{action}</button>
     </div>
@@ -166,30 +168,51 @@ function WorldZone() {
     <section className="zone">
       <header className="zone-head"><h2>세계관</h2><Plus label="세계의 규칙" onClick={() => add('law')} /></header>
       {!laws.length && <Empty why="규칙 하나만 있어도 적과 레벨이 거기서 나옵니다" action="세계의 규칙 적기" onClick={() => add('law')} />}
-      <PieceList kind="law" pieces={laws} limit={4} boxClass="law">
+      <PieceList kind="law" pieces={laws} limits={[4, 3, 3, 2, 2]} boxClass="law">
         {(law) => <><ConfDot conf={law.conf} /><PieceText kind="law" piece={law} field="text" placeholder="이 세계에서는" /></>}
       </PieceList>
-      <PieceList kind="place" pieces={places} limit={4} className="places" boxClass="place">
+      <PieceList kind="place" pieces={places} limits={[4]} className="places" boxClass="place">
         {(place) => <><PlaceArt name={place.art} palette={plan.look.palette} /><PieceText kind="place" piece={place} field="name" placeholder="장소" /></>}
       </PieceList>
-      <PieceList kind="side" pieces={sides} limit={3} className="tags" boxClass="tag">
-        {(side) => <><i className="side-color" style={{ background: side.color || 'var(--g2)' }} /><PieceText kind="side" piece={side} field="name" placeholder="세력" /></>}
-      </PieceList>
-      <PieceList kind="past" pieces={past} limit={3} className="tags" boxClass="tag past">
-        {(one) => <PieceText kind="past" piece={one} field="name" placeholder="지난 일" />}
-      </PieceList>
-      <MoreAdds kinds={['place', 'side', 'past']} />
+      <Extras kinds={['side', 'past']} adds={['place']}>
+        {(kind) => (kind === 'side'
+          ? <PieceList kind="side" pieces={sides} limits={[6]} className="tags" boxClass="tag">
+              {(side) => <><i className="side-color" style={{ background: side.color || 'var(--g2)' }} /><PieceText kind="side" piece={side} field="name" placeholder="세력" /></>}
+            </PieceList>
+          : <PieceList kind="past" pieces={past} limits={[6]} className="tags" boxClass="tag past">
+              {(one) => <PieceText kind="past" piece={one} field="name" placeholder="지난 일" />}
+            </PieceList>)}
+      </Extras>
     </section>
   )
 }
 
-/** 판에 아직 없는 종류를 더하는 글 단추. */
-function MoreAdds({ kinds }: { kinds: PieceKind[] }) {
-  const { plan, add } = usePlan()
+/** 곁들이는 종류는 「세력 2」처럼 줄여 두고 누른 것만 편다. 없는 종류는 더하는 단추로 보인다. */
+function Extras<K extends PieceKind>({ kinds, adds = [], children }: { kinds: K[]; adds?: PieceKind[]; children: (kind: K) => ReactNode }) {
+  const { plan, add, selected, near } = usePlan()
+  const [open, setOpen] = useState<K | null>(null)
+  const refs = [...activePieces(plan).values()]
+  // 고른 것이 접힌 종류면 그 종류를 펴서 보인다.
+  const shown = kinds.find((kind) => refs.some((ref) => ref.kind === kind && ref.piece.id === selected)) ?? open
+  const act = (run: () => void) => (event: MouseEvent): void => {
+    event.stopPropagation()
+    run()
+  }
   return (
-    <div className="more-adds">
-      {kinds.map((kind) => <button key={kind} onClick={(event) => { event.stopPropagation(); add(kind) }}>+ {kindLabel(plan, kind)}</button>)}
-    </div>
+    <>
+      <div className="extras">
+        {adds.map((kind) => <button key={kind} onClick={act(() => add(kind))}>+ {kindLabel(plan, kind)}</button>)}
+        {kinds.map((kind) => {
+          const mine = refs.filter((ref) => ref.kind === kind)
+          const label = kindLabel(plan, kind)
+          if (!mine.length) return <button key={kind} onClick={act(() => add(kind))}>+ {label}</button>
+          const isLit = mine.some((ref) => near(ref.piece.id) === 'lit')
+          return <button key={kind} className={`has ${shown === kind ? 'on' : ''} ${isLit ? 'lit' : ''}`} aria-expanded={shown === kind} onClick={act(() => setOpen(shown === kind ? null : kind))}>{label} <b>{mine.length}</b></button>
+        })}
+        {shown && <button className="plus" aria-label={`${kindLabel(plan, shown)} 더하기`} onClick={act(() => add(shown))}>+</button>}
+      </div>
+      {shown && children(shown)}
+    </>
   )
 }
 
@@ -202,7 +225,7 @@ function PeopleZone() {
     <section className="zone">
       <header className="zone-head"><h2>인물</h2>{!people.length && <FoldButton label="접기" onClick={toggle} />}<Plus label="인물" onClick={() => add('person')} /></header>
       {!people.length && <Empty why="인물이 없는 게임도 됩니다" action="인물 하나 적기" onClick={() => add('person')} />}
-      <PieceList kind="person" pieces={people} limit={4} boxClass="person">
+      <PieceList kind="person" pieces={people} limits={[4, 4, 3, 2, 1]} boxClass="person">
         {(person) => (
           <>
             <Mark piece={{ ...person, icon: person.icon || 'person' }} size={32} />
@@ -230,7 +253,7 @@ function StoryZone() {
     <section className="zone">
       <header className="zone-head"><h2>이야기</h2><FoldButton label="접기" onClick={toggle} /><Plus label="이야기" onClick={() => add('scene')} /></header>
       {!scenes.length && <p className="dim-text">결말이나 가장 큰 순간부터 적어도 됩니다.</p>}
-      <PieceList kind="scene" pieces={scenes} limit={6} className="tags" boxClass="tag scene-tag">
+      <PieceList kind="scene" pieces={scenes} limits={[6, 4, 2, 2, 1]} className="tags" boxClass="tag scene-tag">
         {(scene) => <>{(scene.kind === 'peak' || scene.kind === 'ending') && <small>{SCENE_KIND_LABELS[scene.kind]}</small>}<PieceText kind="scene" piece={scene} field="title" placeholder="무슨 일이 일어나나" /></>}
       </PieceList>
     </section>
@@ -255,13 +278,15 @@ function LookZone() {
       {hasScene(look.art) && <div className="scene-frame"><SceneArt name={look.art} /></div>}
       {picked && <p className="dim-text">{picked.name}. {picked.line}</p>}
       {!picked && <p className="look-line"><EditableText value={look.line} placeholder="첫 장면을 말로 적기" onCommit={(line) => put({ line }, '첫 장면')} /></p>}
-      <PieceList kind="action" pieces={active(look.actions)} limit={6} className="tags" boxClass="tag">
-        {(action) => <>{action.key && <kbd>{action.key}</kbd>}<PieceText kind="action" piece={action} field="name" placeholder="무엇을 하나" />{action.ability && <small className="gold">얻음</small>}</>}
-      </PieceList>
-      <PieceList kind="music" pieces={active(look.music)} limit={3} className="tags" boxClass="tag">
-        {(music) => <><span aria-hidden="true">♪</span><PieceText kind="music" piece={music} field="name" placeholder="음악" /></>}
-      </PieceList>
-      <MoreAdds kinds={['action', 'music']} />
+      <Extras kinds={['action', 'music']}>
+        {(kind) => (kind === 'action'
+          ? <PieceList kind="action" pieces={active(look.actions)} limits={[8]} className="tags" boxClass="tag">
+              {(action) => <>{action.key && <kbd>{action.key}</kbd>}<PieceText kind="action" piece={action} field="name" placeholder="무엇을 하나" />{action.ability && <small className="gold">얻음</small>}</>}
+            </PieceList>
+          : <PieceList kind="music" pieces={active(look.music)} limits={[6]} className="tags" boxClass="tag">
+              {(music) => <><span aria-hidden="true">♪</span><PieceText kind="music" piece={music} field="name" placeholder="음악" /></>}
+            </PieceList>)}
+      </Extras>
     </section>
   )
 }
@@ -273,14 +298,17 @@ function RulesZone() {
   return (
     <section className="zone">
       <header className="zone-head"><h2>규칙과 성장</h2><Plus label="규칙" onClick={() => add('system')} /></header>
-      {!systems.length && <Empty now why="무엇이 늘고 무엇이 줄어드는지" action="규칙 하나 적기" onClick={() => add('system')} />}
-      <PieceList kind="system" pieces={systems} limit={7} boxClass="system">
+      {!systems.length && <Empty why="무엇이 늘고 무엇이 줄어드는지" action="규칙 하나 적기" onClick={() => add('system')} />}
+      <PieceList kind="system" pieces={systems} limits={[7, 7, 7, 5, 3]} boxClass="system">
         {(system) => <><Glyph name={SYSTEM_GLYPHS[system.kind]} size={15} /><PieceText kind="system" piece={system} field="name" placeholder="규칙" /><small>{SYSTEM_KIND_LABELS[system.kind]}</small></>}
       </PieceList>
-      <PieceList kind="step" pieces={steps} limit={4} className="tags" boxClass="tag">
-        {(step) => <><span aria-hidden="true">↑</span><PieceText kind="step" piece={step} field="name" placeholder="무엇이 느나" /></>}
-      </PieceList>
-      <MoreAdds kinds={['step']} />
+      <Extras kinds={['step']}>
+        {() => (
+          <PieceList kind="step" pieces={steps} limits={[6]} className="tags" boxClass="tag">
+            {(step) => <><span aria-hidden="true">↑</span><PieceText kind="step" piece={step} field="name" placeholder="무엇이 느나" /></>}
+          </PieceList>
+        )}
+      </Extras>
     </section>
   )
 }
@@ -298,13 +326,14 @@ function Tray({ itemSet }: { itemSet: ItemSet }) {
   return (
     <section className="tray">
       <div className="tray-name"><EditableText value={itemSet.name} placeholder="목록 이름" onCommit={rename} /><b>{items.length}</b></div>
-      <div className="tray-items">
+      {items.length > 0 && <div className="tray-items">
         {items.map((item) => {
           const { className, ...drag } = reorder(item.id)
           return <PieceBox key={item.id} id={item.id} className={`item ${className}`} {...drag}><Mark piece={item} size={22} /><PieceText kind={itemSet.role} piece={item} field="name" placeholder="이름" /></PieceBox>
         })}
-      </div>
-      <Plus label={itemSet.name} onClick={() => add(itemSet.role, itemSet.id)} />
+      </div>}
+      {!items.length && <button className="slot" onClick={(event) => { event.stopPropagation(); add(itemSet.role, itemSet.id) }}>+ {itemSet.name || '첫 이름'}</button>}
+      {items.length > 0 && <Plus label={itemSet.name} onClick={() => add(itemSet.role, itemSet.id)} />}
     </section>
   )
 }

@@ -21,9 +21,9 @@ function useIntro(): (values: Partial<Intro>, label: string, group?: string) => 
 }
 
 function IntroLine({ field, placeholder, label, className }: { field: IntroText; placeholder: string; label: string; className?: string }) {
-  const { plan, focus } = usePlan()
+  const { plan, focus, nextKey } = usePlan()
   const put = useIntro()
-  return <EditableText className={className} value={plan.intro[field]} placeholder={placeholder} focusToken={focus.key === `intro:${field}` ? focus.token : 0} onCommit={(text) => put({ [field]: text }, label)} />
+  return <EditableText className={`${className ?? ''} ${nextKey === `intro:${field}` ? 'asked' : ''}`} value={plan.intro[field]} placeholder={placeholder} focusToken={focus.key === `intro:${field}` ? focus.token : 0} onCommit={(text) => put({ [field]: text }, label)} />
 }
 
 export function Center() {
@@ -49,7 +49,7 @@ export function Center() {
 }
 
 function Minutes({ label, unit, field, scale, step }: { label: string; unit: string; field: 'sessionMinutes' | 'totalMinutes'; scale: number; step: number }) {
-  const { plan, focus } = usePlan()
+  const { plan, focus, nextKey } = usePlan()
   const put = useIntro()
   const input = useRef<HTMLInputElement>(null)
   const asked = focus.key === `intro:${field}` ? focus.token : 0
@@ -59,8 +59,8 @@ function Minutes({ label, unit, field, scale, step }: { label: string; unit: str
   return (
     <label>
       {label}{' '}
-      <input ref={input} type="number" min={0} step={step} value={plan.intro[field] / scale} onChange={(event) => {
-        const value = event.target.valueAsNumber
+      <input ref={input} className={nextKey === `intro:${field}` ? 'asked' : ''} type="number" min={0} step={step} value={plan.intro[field] / scale || ''} onChange={(event) => {
+        const value = event.target.value ? event.target.valueAsNumber : 0
         if (value >= 0) put({ [field]: Math.round(value * scale) }, '걸리는 시간', field)
       }} />{' '}
       {unit}

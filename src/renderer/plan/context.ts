@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { NextStep } from '../../shared/checks'
 import type { Connections } from '../../shared/links'
 import type { PieceKind, PieceTypes } from '../../shared/pieces'
 import type { Plan, Shape } from '../../shared/plan'
@@ -29,6 +30,10 @@ export interface PlanContextValue {
   /** 커서를 둘 글. `조각 id:칸` 또는 `intro:칸`. */
   focus: { key: string; token: number }
   /** 막 만들어 아직 이름이 없는 조각. */
+  /** 다음에 정할 것. 판에서 그 자리 하나만 빛난다. */
+  next: NextStep | null
+  /** 다음에 적을 글 칸의 이름(`조각:칸`) */
+  nextKey: string
   fresh: string | null
   /** 막 만든 조각에 이름을 적지 않고 그만둠. */
   giveUpFresh: () => void

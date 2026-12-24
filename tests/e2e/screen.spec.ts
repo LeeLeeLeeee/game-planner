@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { rmSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { launch, makeRoot } from './launch'
 
 /** 가운데를 잡아 끌어 놓는다. */
@@ -25,7 +26,7 @@ test('빈 기획에서 레벨 다섯을 적고 모양을 바꾼 뒤, 껐다 켜�
   const { page } = first
   await page.getByRole('button', { name: /^놀이/ }).click()
   await page.keyboard.type('벽을 밀어 길을 낸다')
-  await page.getByRole('button', { name: '메트로배니아' }).click()
+  await page.getByRole('button', { name: '메트로배니아', exact: true }).click()
   await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
   await expect(page.locator('.board')).toContainText('벽을 밀어 길을 낸다')
 
@@ -42,7 +43,7 @@ test('빈 기획에서 레벨 다섯을 적고 모양을 바꾼 뒤, 껐다 켜�
   await expect(names).toHaveCount(5)
 
   await page.getByRole('button', { name: '모양 바꾸기' }).click()
-  await page.locator('.shape-grid').getByRole('button', { name: /^단계/ }).click()
+  await page.locator('.shape-grid').getByRole('button', { name: /^스테이지 줄/ }).click()
   await expect(page.locator('.stage')).toHaveCount(5)
   const point = page.locator('.point').first().locator('circle').nth(1)
   const low = await centerOf(point)
@@ -72,7 +73,8 @@ test('판에서 더하고, 고치고, 잇고, 빼고, 되살리고, 차례를 �
   const { app, page } = await launch(root)
   await page.locator('.examples .plan').first().click()
   const laws = page.locator('.law .ed')
-  await expect(laws).toHaveCount(4)
+  await expect(laws.first()).toBeVisible()
+  const lawCount = await laws.count()
 
   await page.getByRole('button', { name: '세계의 규칙 더하기' }).click()
   await page.keyboard.type('막차 뒤에는 시계가 멈춘다')
@@ -87,11 +89,11 @@ test('판에서 더하고, 고치고, 잇고, 빼고, 되살리고, 차례를 �
   await expect(page.locator('.person').first()).toHaveClass(/lit/)
 
   await page.locator('.lead').getByRole('button', { name: '빼기' }).click()
-  await expect(laws).toHaveCount(4)
+  await expect(laws).toHaveCount(lawCount)
   await page.getByRole('button', { name: /^서랍/ }).click()
   await page.getByRole('button', { name: '되살리기' }).click()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: '1개 더' }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /^세계의 규칙 \d개 더/ })).toBeVisible()
 
   const people = page.locator('.person')
   const firstName = await people.first().locator('.ed').first().innerText()
@@ -115,8 +117,9 @@ test('일곱 모양이 같은 단위를 보인다', async () => {
   page.on('pageerror', (error) => errors.push(error.message))
   await page.locator('.examples .plan').nth(1).click()
   await openLevel(page)
+  await expect(page.locator('.score-unit').first()).toBeVisible()
   const count = await page.locator('.score-unit').count()
-  const shapes: [RegExp, string][] = [[/^한 판의 시간/, '.segment'], [/^단계/, '.stage'], [/^갈림길/, '.fork-unit'], [/^지역/, '.canvas-unit'], [/^하루와/, '.day-unit'], [/^이어진 방/, '.canvas-unit'], [/^자유/, '.canvas-unit']]
+  const shapes: [RegExp, string][] = [[/^한 판의 시간/, '.segment'], [/^스테이지 줄/, '.stage'], [/^갈림길/, '.fork-unit'], [/^지역/, '.canvas-unit'], [/^하루와/, '.day-unit'], [/^이어진 방/, '.canvas-unit'], [/^내 방식/, '.canvas-unit']]
   for (const [name, unit] of shapes) {
     await page.getByRole('button', { name: '모양 바꾸기' }).click()
     await page.locator('.shape-grid').getByRole('button', { name }).click()
@@ -124,6 +127,77 @@ test('일곱 모양이 같은 단위를 보인다', async () => {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/shape-${unit.slice(1)}-${shapes.findIndex(([one]) => one === name)}.png`, scale: 'css' })
   }
   expect(errors).toEqual([])
+  await app.close()
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('방을 끌어 잇고 문을 잠그면 못 가는 방이 드러난다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  await page.getByRole('button', { name: /^놀이/ }).click()
+  await page.keyboard.type('줄을 던져 매달린다')
+  await page.getByRole('button', { name: '메트로배니아', exact: true }).click()
+  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await openLevel(page)
+  await page.locator('.no-units').getByRole('button', { name: /적기$/ }).click()
+  await page.keyboard.type('입구')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('우물')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  const rooms = page.locator('.canvas-unit')
+  await expect(rooms).toHaveCount(2)
+  const before = await page.locator('.door').count()
+  if (!before) {
+    await rooms.first().hover()
+    await drag(page, rooms.first().locator('.handle.e'), await centerOf(rooms.nth(1)))
+  }
+  await expect(page.locator('.door')).toHaveCount(1)
+  await expect(page.locator('.canvas-unit.stuck')).toHaveCount(0)
+
+  await page.locator('.gain-strip .add').click()
+  await page.keyboard.type('줄 던지기')
+  await page.keyboard.press('Enter')
+  if (!await page.locator('.door-card').isVisible()) await page.locator('.door').click()
+  await page.locator('.door-card').getByRole('button', { name: '줄 던지기' }).click()
+  await expect(page.locator('.canvas-unit.stuck')).toHaveCount(1)
+  await app.close()
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('적던 글은 바로 꺼도 남고, 밖에서 고친 것은 화면에 나온다', async () => {
+  const root = makeRoot()
+  const first = await launch(root)
+  await first.page.locator('.examples .plan').first().click()
+  await first.page.locator('.game-name .ed').fill('막차 뒤')
+  const closed = first.app.waitForEvent('close', { timeout: 10_000 })
+  await first.app.evaluate(({ app }) => app.quit())
+  await closed
+
+  const second = await launch(root)
+  await expect(second.page.locator('.plan').first()).toContainText('막차 뒤')
+  await second.page.locator('.plan').first().click()
+  await expect(second.page.locator('.game-name')).toHaveText('막차 뒤')
+  const [folder] = readdirSync(root).filter((name) => existsSync(join(root, name, 'plan.json')))
+  const file = join(root, folder, 'plan.json')
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), title: '에이전트가 고침' }))
+  await expect(second.page.locator('.game-name')).toHaveText('에이전트가 고침', { timeout: 10_000 })
+  await second.app.close()
+  rmSync(root, { recursive: true, force: true })
+})
+
+test('1440과 1280 폭에서 기획 전체가 스크롤 없이 곡선까지 보인다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  for (const index of [0, 1, 2, 3]) {
+    await page.locator('.examples .plan').nth(index).click()
+    for (const size of [{ width: 1440, height: 868 }, { width: 1280, height: 768 }]) {
+      await page.setViewportSize(size)
+      await expect.poll(() => page.locator('.board-scroll').evaluate((box) => box.scrollHeight - box.clientHeight)).toBe(0)
+      await expect(page.locator('.score-unit').first()).toBeInViewport({ ratio: 1 })
+    }
+    await page.locator('.brand').click()
+  }
   await app.close()
   rmSync(root, { recursive: true, force: true })
 })

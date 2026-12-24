@@ -10,11 +10,13 @@ import { usePlan } from '../plan/context'
 import { beginDrag } from '../ui/drag'
 import { columnsOf, hardRuns, tensionAt, tensionY, tickStep, type CurveBox } from './layout'
 
+/** 곡선 아래에 나오는 것과 이름이 서는 자리. 낮은 판에서는 이름을 한 줄로 줄인다. */
 const FOOT = 88
+const LOW_FOOT = 62
 
 /** 긴장 곡선. 점을 위아래로 끌고, 이야기, 나오는 것, 얻는 것이 같은 자리에 선다. 판과 레벨 화면이 함께 쓴다. */
 export function ScoreCurve({ shape, lit }: { shape: Shape; lit?: ReadonlySet<string> | null }) {
-  const { plan, addUnit } = usePlan()
+  const { plan, next, addUnit } = usePlan()
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
@@ -28,11 +30,11 @@ export function ScoreCurve({ shape, lit }: { shape: Shape; lit?: ReadonlySet<str
   const { order, stuck } = playOrder(plan, shape)
   const isEmpty = !order.length && !stuck.length
   return (
-    <div className="score" ref={box}>
+    <div className={`score ${size.height < 196 ? 'low' : ''}`} ref={box}>
       {isEmpty && (
         <div className="score-empty">
           <p><b>레벨은 아직 안 정함.</b> {mainGenre(plan).questions[0]}</p>
-          <button className="btn" onClick={(event) => { event.stopPropagation(); addUnit(null) }}>첫 {josa(plan.words.unit, '을', '를')} 적기</button>
+          <button className={`btn ${next?.screen === 'level' ? 'asked' : ''}`} onClick={(event) => { event.stopPropagation(); addUnit(null) }}>첫 {josa(plan.words.unit, '을', '를')} 적기</button>
         </div>
       )}
       {!isEmpty && size.width > 0 && <Curve {...size} shape={shape} order={order} stuck={stuck} lit={lit ?? null} />}
@@ -49,7 +51,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
   const byTime = shape === 'time'
   const scenes = plan.folded.includes('story') ? [] : active(plan.story.scenes).filter((scene) => all.some((unit) => unit.id === scene.unit))
   const rows = Math.max(0, ...all.map((unit) => scenes.filter((scene) => scene.unit === unit.id).length))
-  const box: CurveBox = { left: width < 900 ? 74 : 104, right: width - 12, top: 26 + rows * 20, bottom: height - FOOT }
+  const box: CurveBox = { left: width < 900 ? 74 : 104, right: width - 12, top: 26 + rows * 20, bottom: height - (height < 196 ? LOW_FOOT : FOOT) }
   const columns = columnsOf(all.map((unit) => unit.id), box, byTime ? all.map((unit) => unit.minutes) : undefined)
   const tensionOf = (unit: Unit): number => (drag?.id === unit.id ? drag.tension : unit.tension)
   const middle = (index: number): number => columns[index].x + columns[index].width / 2

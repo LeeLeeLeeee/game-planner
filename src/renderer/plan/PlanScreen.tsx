@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { nextStep } from '../../shared/checks'
 import { addPiece, addUnit, discard, takeOut } from '../../shared/edit'
 import { josa } from '../../shared/korean'
 import { addLink, connections, litBy, removeLink } from '../../shared/links'
@@ -34,6 +35,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const shapeAt = Math.min(shapeIndex, plan.level.shapes.length - 1)
   const shape = plan.level.shapes[shapeAt]
 
+  const next = useMemo(() => nextStep(plan, today), [plan, today])
   const joined = useMemo(() => connections(plan), [plan])
   const lit = useMemo(() => (selected ? litBy(plan, selected, joined) : null), [plan, selected, joined])
 
@@ -56,7 +58,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   }, [])
 
   const value: PlanContextValue = {
-    folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, fresh, shape, shapeAt, setShapeAt, say,
+    folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, next, nextKey: next?.field ? `${next.piece ?? 'intro'}:${next.field}` : '', fresh, shape, shapeAt, setShapeAt, say,
     set: (kind, id, values, group) => {
       const ref = findPiece(plan, id)
       edit((before) => updatePiece(before, kind, id, values), ref ? `「${pieceName(ref)}」 고치기` : '고치기', group ?? (id === fresh ? `new:${id}` : undefined))
