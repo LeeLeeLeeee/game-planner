@@ -88,11 +88,11 @@ export function addUnit(plan: Plan, shape: Shape, after: string | null, values: 
   return { plan: addDoor(placed, from.id, id).plan, id }
 }
 
-const setOut = (plan: Plan, id: string, out: boolean): Plan =>
-  changeLists(plan, (_kind, list) => list.map((piece) => (piece.id === id ? { ...piece, out } : piece)))
+const setOut = (plan: Plan, id: string, out: boolean, later = false): Plan =>
+  changeLists(plan, (_kind, list) => list.map((piece) => (piece.id === id ? { ...piece, out, ...(later || piece.later ? { later } : {}) } : piece)))
 
-/** 서랍에 넣는다. 이음과 가리키는 id는 그대로 두므로 되살리면 돌아온다. */
-export const takeOut = (plan: Plan, id: string): Plan => setOut(plan, id, true)
+/** 서랍에 넣는다. 이음과 가리키는 id는 그대로 두므로 되살리면 돌아온다. `later`는 다음 게임으로 미룬 것. */
+export const takeOut = (plan: Plan, id: string, later = false): Plan => setOut(plan, id, true, later)
 
 /** 서랍에서 되살린다. 단위의 자리에 그사이 다른 것이 놓였으면 옆으로 비켜 놓는다. */
 export function putBack(plan: Plan, id: string): Plan {

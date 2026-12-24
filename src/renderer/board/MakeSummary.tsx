@@ -53,7 +53,7 @@ function MakeEditor() {
               <th>{amount.name}</th>
               <td>{amount.counts && amount.count === null ? `${countOf(plan, amount)} (판에서 셈)` : number(countOf(plan, amount), `${amount.name} 개수`, (count) => putAmount(amount.id, { count }))}</td>
               <td>{number(amount.done, `${amount.name} 만든 것`, (done) => putAmount(amount.id, { done }))}</td>
-              <td>{number(amount.daysEach, `${amount.name} 하나에 며칠`, (daysEach) => putAmount(amount.id, { daysEach, recorded: false }), 0.5)}</td>
+              <td>{number(amount.daysEach, `${amount.name} 하나에 며칠`, (daysEach) => putAmount(amount.id, { daysEach, recorded: false, said: true }), 0.5)}</td>
             </tr>
           ))}
         </tbody>

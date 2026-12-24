@@ -14,6 +14,9 @@ export interface GamePicture {
   stamp: string
 }
 
+/** 만들기 시작한 때와 게임에 마지막으로 넣은 때. */
+export interface MadeDates { from: string; to: string }
+
 export type AssetKind = 'character' | 'item' | 'prop' | 'effect' | 'material' | 'tileset' | 'wall' | 'door' | 'background' | 'other'
 export type AssetRole = 'player' | 'enemy' | 'boss'
 
@@ -37,6 +40,8 @@ export interface GameAsset {
   picture: GamePicture | null
   /** 게임 주인공의 그려진 키(게임 화면의 픽셀). 주인공이 아니거나 잴 수 없으면 null. */
   height: number | null
+  /** 두 날짜가 모두 남아 있는 것만. */
+  dates?: MadeDates
 }
 
 export interface GameRoom {
@@ -50,6 +55,7 @@ export interface GameRoom {
   foes: { folder: string; count: number }[] | null
   /** 문으로 갈 수 있는 방의 폴더 이름. 배치를 못 읽었으면 null. */
   leads: string[] | null
+  dates?: MadeDates
 }
 
 export interface GameReading {

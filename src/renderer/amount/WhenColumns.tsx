@@ -1,0 +1,71 @@
+import { amountFor, whenOf, type When } from '../../shared/make'
+import { active, drawer, findPiece, pieceName, type PieceRef } from '../../shared/pieces'
+import type { Plan, Work } from '../../shared/plan'
+import { AiButton } from '../ai/AiButton'
+import { usePlan } from '../plan/context'
+import { kindLabel } from '../plan/kinds'
+import { Mark, PieceBox, PieceText, Plus } from '../plan/parts'
+import type { Carry } from '../ui/useCarry'
+import { Num } from './Num'
+
+/** 세 칸에 놓는 끌기의 이름. */
+export const SORT = 'when'
+
+const COLUMNS: { when: When; name: string; empty: string }[] = [
+  { when: 'now', name: '이번에 만듦', empty: '화면이나 기능처럼 왼쪽에 없는 일을 적습니다' },
+  { when: 'next', name: '다음 게임', empty: '아깝지만 이번에는 아닌 것을 끌어 놓습니다' },
+  { when: 'never', name: '버림', empty: '만들지 않을 것을 끌어 놓습니다' }
+]
+
+/** 왼쪽 줄에서 세는 것 가운데, 서랍에 든 것. */
+const parked = (plan: Plan): PieceRef[] => drawer(plan).filter((ref) => ref.kind !== 'work' && pieceName(ref) !== '이름 없음' && amountFor(plan, ref))
+const daysOf = (plan: Plan, ref: PieceRef): number => (ref.kind === 'work' ? ref.piece.days : amountFor(plan, ref)?.daysEach ?? 0)
+
+/** 이번, 다음 게임, 버림. 할 일과 왼쪽에서 끌어 온 것을 나눈다. */
+export function WhenColumns({ carry, onMove }: { carry: Carry; onMove: (id: string, when: When) => void }) {
+  const { plan, add, selected } = usePlan()
+  const refs = [...active(plan.make.work).map((work): PieceRef => ({ kind: 'work', piece: work, set: null })), ...parked(plan)]
+  const chosen = selected ? findPiece(plan, selected) : null
+  const canMove = chosen !== null && (chosen.kind === 'work' || amountFor(plan, chosen) !== undefined)
+  return (
+    <div className="when-columns">
+      {COLUMNS.map(({ when, name, empty }) => {
+        const mine = refs.filter((ref) => whenOf(ref) === when)
+        const days = Math.round(mine.reduce((sum, ref) => sum + daysOf(plan, ref), 0) * 10) / 10
+        return (
+          <section key={when} className={`when is-${when} ${carry.isOver(SORT, when) ? 'drop-here' : ''}`} data-drop={SORT} data-drop-id={when} aria-label={name}>
+            <header className="zone-head"><h2>{name}</h2>{days > 0 && <span className="spec">{days}일</span>}{when === 'now' && <AiButton target={{ do: 'add', kind: 'work' }} name="만들 일" />}<Plus label={name} onClick={() => add('work', undefined, { when })} /></header>
+            {canMove && whenOf(chosen) !== when && <button className="btn sm move-here" onClick={(event) => { event.stopPropagation(); onMove(chosen.piece.id, when) }}>고른 것을 여기로</button>}
+            {!mine.length && <p className="dim-text">{empty}</p>}
+            {mine.map((ref) => <Card key={ref.piece.id} item={ref} days={daysOf(plan, ref)} carry={carry} />)}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+function Card({ item, days, carry }: { item: PieceRef; days: number; carry: Carry }) {
+  const { plan } = usePlan()
+  const { id } = item.piece
+  const hasMark = item.kind === 'person' || item.kind === 'item' || item.kind === 'foe'
+  return (
+    <PieceBox id={id} className={`when-card ${item.kind === 'work' && item.piece.clash && item.piece.when === 'now' ? 'clash' : ''} ${carry.carried === id ? 'dragged' : ''}`} onPointerDown={(event) => carry.begin(event, id, pieceName(item), [SORT])}>
+      <i className="grip" aria-hidden="true" />
+      {hasMark && <Mark piece={item.piece} size={18} />}
+      <div>
+        {item.kind === 'work' ? <WorkText work={item.piece} /> : <><b>{pieceName(item)}</b><small>{item.set?.name || kindLabel(plan, item.kind)}, {days}일</small></>}
+      </div>
+    </PieceBox>
+  )
+}
+
+function WorkText({ work }: { work: Work }) {
+  const { set } = usePlan()
+  return (
+    <>
+      <b><PieceText kind="work" piece={work} field="name" placeholder="무엇을 만드나" /></b>
+      <small><Num value={work.days} step={0.5} label={`${work.name || '만들 일'} 걸리는 날`} onChange={(days) => set('work', work.id, { days }, `days:${work.id}`)} />일{work.clash && <em className="bad-text">지킬 것과 부딪힘</em>}</small>
+    </>
+  )
+}

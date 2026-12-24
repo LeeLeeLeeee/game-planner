@@ -40,7 +40,9 @@ export const VIEWS = ['side', 'top', 'angled'] as const
 const piece = {
   id: z.string().min(1),
   conf: z.enum(CONFIDENCES).default('guess'),
-  out: flag
+  out: flag,
+  /** 서랍에 든 까닭이 다음 게임으로 미룬 것임. */
+  later: z.boolean().optional()
 }
 const named = { ...piece, name: text, line: text }
 /** 사람이 직접 이은 aixel 에셋(assetId). 만들 때 남은 표시로 안 것은 적지 않는다. */
@@ -305,10 +307,12 @@ export const amountSchema = z.looseObject({
   /** 하나 만드는 날수와, 그 날수가 실제 기록에서 왔는지. */
   daysEach: amount.default(1),
   recorded: flag,
+  /** 날수를 사람이 적음. 없으면 앱의 짐작이다. */
+  said: z.boolean().optional(),
   done: amount.default(0),
   /** 사람이 적은 개수. null이면 `counts`가 가리키는 것을 센다. */
   count: amount.nullable().default(null),
-  /** 'units', 'people' 또는 목록(sets)의 id. */
+  /** 'units', 'people', make.ts의 SOURCES 또는 목록(sets)의 id. */
   counts: nullableId
 })
 export const workSchema = z.looseObject({

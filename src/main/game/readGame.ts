@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, isAbsolute, join, normalize } from 'node:path'
 import { z } from 'zod'
-import type { GameAsset, GameLink, GamePicture, GameReading, GameResult, GameRoom } from '../../shared/game'
+import type { GameAsset, GameLink, GamePicture, GameReading, GameResult, GameRoom, MadeDates } from '../../shared/game'
 import type { View } from '../../shared/plan'
 import { effectFile, foldersIn, frameSize, JsonReader, kindOf, stampOf, word } from './files'
 import { drawnHeight, ROOM_PICTURE } from './pictures'
@@ -24,7 +24,9 @@ const assetFile = z.looseObject({
   gameScale: z.number().positive().optional().catch(undefined),
   motions: z.record(z.string(), frameSize.optional().catch(undefined)).catch({})
 })
-const specFile = z.looseObject({ kind: word })
+const specFile = z.looseObject({ kind: word, createdAt: word })
+const importedFile = z.looseObject({ updatedAt: word })
+const versionsFile = z.looseObject({ inGame: z.number().nullish().catch(null), versions: z.array(z.looseObject({ version: z.number(), savedAt: word })).catch([]) })
 const displayFile = z.looseObject({ name: word })
 const linkTo = z.looseObject({ room: z.string() })
 const roomFile = z.looseObject({
@@ -59,14 +61,34 @@ export function readGame(link: GameLink): GameResult {
     view: viewOf(json.read(join(folder, 'art/make/_game.json'), makeFile)?.view ?? settings?.view),
     isCoded: !/^(res:\/\/generated\/rooms\/.*)?$/.test(unquoted(projectValue(project, 'application', 'run/main_scene'))),
     assets: [
-      ...assets.map((asset) => ({ ...asset, plannedAs: planned.get(asset.assetId) ?? null })),
+      ...assets.map((asset) => ({ ...asset, plannedAs: planned.get(asset.assetId) ?? null, ...assetDates(folder, asset.assetId, library.createdAt, json) })),
       ...library.assets.filter((asset) => !inGame.has(asset.assetId))
     ],
-    rooms: [...rooms, ...readDraftRooms(folder, new Set(rooms.map((room) => room.folder)), json)],
+    rooms: [...rooms.map((room) => ({ ...room, ...roomDates(folder, room.folder, json) })), ...readDraftRooms(folder, new Set(rooms.map((room) => room.folder)), json)],
     planned: json.read(join(folder, '.workbench/planned.json'), plannedFile),
     problems: []
   }
   return { ok: true, game: { ...game, problems: [...json.problems, ...library.problems] } }
+}
+
+// ── 만든 날짜 ──
+
+/** 한쪽만 남아 있으면 며칠 걸렸는지 알 수 없으므로 적지 않는다. */
+function datesOf(from: string | undefined, to: string | undefined): { dates?: MadeDates } {
+  if (!from || !to || Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) return {}
+  return { dates: { from, to } }
+}
+
+/** aixel에서 만들기 시작한 때와, Workbench가 게임에 넣은 때. */
+function assetDates(folder: string, assetId: string | null, createdAt: Map<string, string>, json: JsonReader): { dates?: MadeDates } {
+  if (assetId === null) return {}
+  return datesOf(createdAt.get(assetId), json.read(join(folder, '.workbench/aixel-imports', assetId, 'registered-v2.json'), importedFile)?.updatedAt)
+}
+
+/** Workbench에서 방을 시작한 때와, 게임에 든 판을 저장한 때. */
+function roomDates(folder: string, name: string, json: JsonReader): { dates?: MadeDates } {
+  const history = json.read(join(folder, DRAFTS, name, 'room-versions/index.json'), versionsFile)
+  return datesOf(json.read(join(folder, DRAFTS, name, 'spec.json'), specFile)?.createdAt, history?.versions.find(({ version }) => version === history.inGame)?.savedAt)
 }
 
 // ── project.godot ──

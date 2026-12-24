@@ -2,7 +2,7 @@ import { mainGenre, SCENE_KIND_LABELS, tensionLabel } from './genres'
 import { josa, minutesText, quoted } from './korean'
 import { activeDoors, activeUnits, levelMinutes, playOrder, reachable, saidMinutes, whyStuck } from './level'
 import { connections, type Connections } from './links'
-import { aboutWhen, endDate } from './make'
+import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
 import { homeOf, type Screen } from './screens'
@@ -192,21 +192,18 @@ function unusedPieces({ plan, pieces, links, order }: Facts): Finding[] {
 }
 
 const clashes = ({ plan }: Facts): Finding[] =>
-  active(plan.make.work).filter((work) => work.clash && work.when === 'now').map((work) => onBoard({
+  active(plan.make.work).filter((work) => work.clash && work.when === 'now').map((work) => onHome('work', {
     id: `clash:${work.id}`, severe: true, piece: work.id, fix: '지킬 것과 부딪히는 일 빼기',
     what: `${quoted(work.name, '이', '가')} 지킬 것과 부딪힘`, why: `지킬 것은 「${plan.intro.pillar}」`
   }))
 
 function tooLate(plan: Plan, today: Date): Finding[] {
-  if (!plan.make.due || !activeUnits(plan).length) return []
-  const due = new Date(`${plan.make.due}T00:00`)
-  const end = endDate(plan, today)
-  const late = Math.round((end.getTime() - due.getTime()) / 86_400_000)
-  if (late < 7) return []
-  const span = late > 45 ? `${Math.round(late / 30)}달` : `${Math.round(late / 7)}주`
-  return [onBoard({
-    id: 'due', severe: true, fix: '이번에 만들 것 줄이기', what: `정한 때보다 ${span}쯤 늦게 끝날 듯함`,
-    why: `${due.getFullYear()}년 ${due.getMonth() + 1}월 ${due.getDate()}일까지라고 했는데, 만들 양을 세면 ${aboutWhen(end)}(짐작)`
+  const due = dueDate(plan)
+  const late = lateDays(plan, today)
+  if (!due || !late) return []
+  return [onHome('work', {
+    id: 'due', severe: true, fix: '이번에 만들 것 줄이기', what: `정한 때보다 ${spanText(late)}쯤 늦게 끝날 듯함`,
+    why: `${due.getFullYear()}년 ${due.getMonth() + 1}월 ${due.getDate()}일까지라고 했는데, 만들 양을 세면 ${aboutWhen(endDate(plan, today))}(짐작)`
   })]
 }
 
