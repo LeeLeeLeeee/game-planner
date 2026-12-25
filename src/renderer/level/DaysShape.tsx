@@ -36,11 +36,11 @@ export function DaysShape() {
       <section className="one-day">
         {active(plan.level.day).map((part, index) => (
           <PieceBox key={part.id} id={part.id} className={`day-part d${index % 4}`}>
-            <b><PieceText kind="day" piece={part} field="name" placeholder="때" /></b>
-            <p><PieceText kind="day" piece={part} field="line" placeholder="이때 무엇을 하나" /></p>
+            <b><PieceText kind="day" piece={part} field="name" placeholder="시간대" /></b>
+            <p><PieceText kind="day" piece={part} field="line" placeholder="이때 무엇을 하나요?" /></p>
           </PieceBox>
         ))}
-        <button className="plus" aria-label="하루의 때 더하기" title="하루의 때 더하기" onClick={(event) => { event.stopPropagation(); add('day') }}>+</button>
+        <button className="plus" aria-label="시간대 추가" title="시간대 추가" onClick={(event) => { event.stopPropagation(); add('day') }}>+</button>
       </section>
       <section className="year" style={{ gridTemplateColumns: `repeat(${Math.max(1, seasons.length)}, minmax(210px, 1fr)) 34px` }}>
         {seasons.map((season, index) => {
@@ -48,8 +48,8 @@ export function DaysShape() {
           return (
             <div key={season.id} className={`season s${index % 4} ${drag?.over === season.id ? 'over' : ''}`} data-drop="season" data-drop-id={season.id}>
               <h3>
-                <EditableText value={season.name} placeholder="철 이름" onCommit={(name) => putSeasons(seasons.map((one) => (one.id === season.id ? { ...one, name } : one)), '철 이름')} />
-                {!here.length && seasons.length > 1 && <button className="cross" aria-label={`${season.name} 빼기`} onClick={(event) => { event.stopPropagation(); putSeasons(seasons.filter((one) => one.id !== season.id), '철 빼기') }}>✕</button>}
+                <EditableText value={season.name} placeholder="계절 이름" onCommit={(name) => putSeasons(seasons.map((one) => (one.id === season.id ? { ...one, name } : one)), '계절 이름')} />
+                {!here.length && seasons.length > 1 && <button className="cross" aria-label={`${season.name} 빼기`} onClick={(event) => { event.stopPropagation(); putSeasons(seasons.filter((one) => one.id !== season.id), '계절 빼기') }}>✕</button>}
               </h3>
               <div>
                 {here.map((unit) => {
@@ -66,7 +66,7 @@ export function DaysShape() {
                           <p><span>+{money.income}</span><span className="bad-text">−{money.spend}</span><span className={rest < 0 ? 'bad-text' : 'dim-text'}>남은 돈 {rest}</span></p>
                         </>
                       )}
-                      {gains.length > 0 && <p className="gold">{gains.map(pieceName).join(', ')} 열림</p>}
+                      {gains.length > 0 && <p className="gold">{gains.map(pieceName).join(', ')} 해금</p>}
                     </PieceBox>
                   )
                 })}
@@ -74,7 +74,7 @@ export function DaysShape() {
             </div>
           )
         })}
-        <button className="plus" aria-label="철 더하기" title="철 더하기" onClick={(event) => { event.stopPropagation(); putSeasons([...seasons, { id: newId('season'), name: '' }], '철 더하기') }}>+</button>
+        <button className="plus" aria-label="계절 추가" title="계절 추가" onClick={(event) => { event.stopPropagation(); putSeasons([...seasons, { id: newId('season'), name: '' }], '계절 추가') }}>+</button>
       </section>
     </div>
   )

@@ -24,13 +24,13 @@ export function Controls({ carry }: { carry: Carry }) {
     <section className="controls">
       <header className="zone-head"><h2>조작</h2><AiButton target={{ do: 'add', kind: 'action' }} name="행동" /><Plus label="행동" onClick={() => add('action')} />
         {clashes.length > 0
-          ? <span className="bad-text" role="alert">{clashes.map(({ spot, actions: both }) => `${spot}: ${both.map((one) => one.name || '이름 없음').join(', ')}`).join(' / ')} 겹침</span>
-          : <span className="spec">{isPicked ? '빈 자리를 누르면 고른 일이 그리로 갑니다' : '하는 일을 끌어 놓거나, 빈 자리를 눌러 바로 적습니다'}</span>}
+          ? <span className="bad-text" role="alert">{clashes.map(({ spot, actions: both }) => `${spot}: ${both.map((one) => one.name || '이름 없음').join(', ')}`).join(' / ')} 버튼 중복</span>
+          : <span className="spec">{isPicked ? '빈 버튼을 누르면 고른 행동을 지정합니다' : '행동을 버튼에 끌어다 놓거나, 빈 버튼을 눌러 새로 적으세요'}</span>}
       </header>
       <AiDock at="controls" />
       <div className={`action-list ${carry.isOver('action-list', 'list') ? 'drop-here' : ''}`} data-drop="action-list" data-drop-id="list">
         {actions.map((action) => <ActionChip key={action.id} action={action} carry={carry} />)}
-        {!actions.length && <p className="dim-text">플레이어가 버튼으로 하는 일을 적습니다.</p>}
+        {!actions.length && <p className="dim-text">플레이어가 버튼으로 하는 행동을 적으세요.</p>}
       </div>
       <div className="devices">
         <Keyboard {...key} />
@@ -45,10 +45,10 @@ function ActionChip({ action, carry }: { action: Action; carry: Carry }) {
   const isFree = !action.key && !action.pad
   return (
     <PieceBox id={action.id} className={`action-chip ${isFree ? 'free' : ''} ${carry.carried === action.id ? 'dragged' : ''}`} onPointerDown={(event) => carry.begin(event, action.id, action.name || '이름 없음', ['key', 'pad'])}>
-      <i className="grip" aria-hidden="true" /><ConfDot conf={action.conf} /><PieceText kind="action" piece={action} field="name" placeholder="무엇을 하나" />
+      <i className="grip" aria-hidden="true" /><ConfDot conf={action.conf} /><PieceText kind="action" piece={action} field="name" placeholder="무엇을 하나요?" />
       {action.key && <kbd>{action.key}</kbd>}{action.pad && <kbd className="pad-key">{action.pad}</kbd>}
-      {isFree && <small>버튼 없음</small>}
-      {action.ability && <small className="gold">얻음</small>}
+      {isFree && <small>버튼 미지정</small>}
+      {action.ability && <small className="gold">획득 능력</small>}
     </PieceBox>
   )
 }
@@ -65,14 +65,14 @@ function Spot({ device, spot, label = spot, className = '', style, carry, at, cl
     const picked = selected ? findPiece(plan, selected) : null
     const values = device === 'key' ? { key: spot } : { pad: spot }
     if (picked?.kind === 'action') set('action', picked.piece.id, values)
-    else create('action', (before) => addPiece(before, 'action', values), '행동 더하기')
+    else create('action', (before) => addPiece(before, 'action', values), '행동 추가')
   }
   return (
     <div className={`key ${className} ${mine.length ? 'has' : ''} ${isHeld ? 'held' : ''} ${isClash ? 'clash' : ''} ${carry.isOver(device, spot) ? 'drop-here' : ''}`} style={style} data-drop={device} data-drop-id={spot} onClick={press}>
-      {mine.length ? <small>{label}</small> : <button aria-label={`${spot}에 하는 일 놓기`}>{label}</button>}
+      {mine.length ? <small>{label}</small> : <button aria-label={`${spot}에 행동 지정`}>{label}</button>}
       {mine.map((action) => (
         <PieceBox key={action.id} id={action.id} className="key-action" onPointerDown={(event) => carry.begin(event, `${device}:${action.id}`, action.name || '이름 없음', [device, 'action-list'])}>
-          <PieceText kind="action" piece={action} field="name" placeholder="무엇을" />
+          <PieceText kind="action" piece={action} field="name" placeholder="행동" />
         </PieceBox>
       ))}
     </div>

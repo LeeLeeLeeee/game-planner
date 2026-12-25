@@ -7,6 +7,7 @@ import type { AixelRequest, GameLink, GamePicture, OpenAppResult, WorkbenchReque
 import { folderName, writeFileAtomic } from './files'
 import { GameDesk } from './game/desk'
 import { GameList } from './game/games'
+import { libraryProblem } from './game/readLibrary'
 import { IdeaDesk } from './ideas'
 import { AppOpener } from './openApp'
 import { PlanStore } from './planStore'
@@ -75,7 +76,7 @@ function serveGames(): void {
   const opener = new AppOpener(app.getAppPath(), app.getPath('logs'))
   ipcMain.handle(IPC.games, () => games.list())
   ipcMain.handle(IPC.pickGame, async (): Promise<Picked<GameLink> | null> => {
-    const folder = await pickFolder({ title: '이을 게임 폴더 고르기', message: '이 기획으로 만들고 있는 게임의 폴더를 고르세요.' })
+    const folder = await pickFolder({ title: '연결할 게임 폴더 고르기', message: '이 기획으로 만들고 있는 게임의 폴더를 고르세요.' })
     if (folder === null) return null
     if (!existsSync(join(folder, 'project.godot'))) return { ok: false, reason: 'Godot 게임 폴더가 아닙니다. project.godot이 있는 폴더를 골라 주세요.' }
     return { ok: true, picked: games.linkTo(folder) }
@@ -83,8 +84,8 @@ function serveGames(): void {
   ipcMain.handle(IPC.pickLibrary, async (): Promise<Picked<string> | null> => {
     const folder = await pickFolder({ title: 'aixel 라이브러리 고르기', message: '이 게임의 그림을 만드는 aixel 라이브러리 폴더를 고르세요.' })
     if (folder === null) return null
-    if (!existsSync(join(folder, 'library.json'))) return { ok: false, reason: 'aixel 라이브러리가 아닙니다. library.json이 있는 폴더를 골라 주세요.' }
-    return { ok: true, picked: folder }
+    const reason = libraryProblem(folder)
+    return reason === null ? { ok: true, picked: folder } : { ok: false, reason }
   })
   ipcMain.handle(IPC.readGame, (_event, link: GameLink) => desk.read(link))
   ipcMain.handle(IPC.gamePicture, (_event, link: GameLink, picture: GamePicture) => desk.picture(link, picture))
@@ -92,7 +93,7 @@ function serveGames(): void {
   ipcMain.handle(IPC.openAixel, (_event, request: AixelRequest) => opener.aixel(request))
   ipcMain.handle(IPC.openWorkbench, (_event, request: WorkbenchRequest): Promise<OpenAppResult> | OpenAppResult => {
     // Workbench는 목록에 없는 게임을 열지 않는데, 그 거절은 여기로 돌아오지 않는다.
-    if (request.screen !== 'new-game' && !games.has(request.folder)) return { status: 'failed', reason: 'Workbench의 목록에 없는 게임입니다. Workbench에서 이 게임 폴더를 먼저 더해 주세요.' }
+    if (request.screen !== 'new-game' && !games.has(request.folder)) return { status: 'failed', reason: 'Workbench의 목록에 없는 게임입니다. Workbench에서 이 게임 폴더를 먼저 추가해 주세요.' }
     return opener.workbench(request)
   })
   app.on('will-quit', () => desk.close())
@@ -106,7 +107,7 @@ async function pickFolder(options: OpenDialogOptions): Promise<string | null> {
 function serveText(): void {
   ipcMain.handle(IPC.saveText, async (_event, name: string, text: string): Promise<Picked<string> | null> => {
     const defaultPath = join(app.getPath('documents'), `${folderName(name, '기획')}.md`)
-    const { canceled, filePath } = await dialog.showSaveDialog({ title: '기획 글 저장', defaultPath, filters: [{ name: 'Markdown', extensions: ['md'] }] })
+    const { canceled, filePath } = await dialog.showSaveDialog({ title: '기획서 저장', defaultPath, filters: [{ name: 'Markdown', extensions: ['md'] }] })
     if (canceled || !filePath) return null
     try {
       writeFileAtomic(filePath, Buffer.from(text, 'utf8'))

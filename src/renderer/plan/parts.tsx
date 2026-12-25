@@ -61,7 +61,7 @@ export function ConfButton({ kind, piece }: { kind: PieceKind; piece: { id: stri
   const { set } = usePlan()
   const next = CONFIDENCES[(CONFIDENCES.indexOf(piece.conf) + 1) % CONFIDENCES.length]
   return (
-    <button className={`conf ${piece.conf}`} title="누르면 짐작, 해 봄, 정함 차례로 바뀜" onClick={() => set(kind, piece.id, { conf: next })}>
+    <button className={`conf ${piece.conf}`} title="누르면 구상 중, 테스트 완료, 확정 순서로 바뀝니다" onClick={() => set(kind, piece.id, { conf: next })}>
       {CONFIDENCE_LABELS[piece.conf]}
     </button>
   )
@@ -105,7 +105,7 @@ export function PieceBox({ id, className = '', children, ...rest }: { id: string
 }
 
 export const Plus = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <button className="plus" aria-label={`${label} 더하기`} title={`${label} 더하기`} onClick={(event) => { event.stopPropagation(); onClick() }}>+</button>
+  <button className="plus" aria-label={`${label} 추가`} title={`${label} 추가`} onClick={(event) => { event.stopPropagation(); onClick() }}>+</button>
 )
 
 export const FoldButton = ({ label, onClick }: { label: string; onClick: () => void }) => (

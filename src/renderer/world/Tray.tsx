@@ -51,22 +51,22 @@ export function Tray({ target, carry, onJoin, onCut }: Props) {
   }
 
   return (
-    <aside className="world-tray" aria-label="이을 것" onClick={(event) => event.stopPropagation()}>
-      <h2>끌어다 이을 것</h2>
-      <p className="dim-text">{target ? `누르기만 해도 ${quoted(target.name, '과', '와')} 이어집니다.` : '규칙을 고르면 누르기만 해도 이어집니다.'}</p>
-      <input className="text-input" type="search" placeholder="이름으로 찾기" aria-label="이을 것 찾기" value={query} onKeyDown={(event) => event.stopPropagation()} onChange={(event) => setQuery(event.target.value)} />
-      {word && !found.length && <p className="dim-text">「{query.trim()}」이 든 이름이 없습니다.</p>}
+    <aside className="world-tray" aria-label="연결할 항목" onClick={(event) => event.stopPropagation()}>
+      <h2>연결할 항목</h2>
+      <p className="dim-text">{target ? `항목을 누르면 ${quoted(target.name, '과', '와')} 연결됩니다.` : '항목을 끌어다 놓으세요. 규칙을 먼저 고르면 누르기만 해도 연결됩니다.'}</p>
+      <input className="text-input" type="search" placeholder="이름 검색" aria-label="연결할 항목 검색" value={query} onKeyDown={(event) => event.stopPropagation()} onChange={(event) => setQuery(event.target.value)} />
+      {word && !found.length && <p className="dim-text">「{query.trim()}」 검색 결과가 없습니다.</p>}
       {word !== '' && found.map((group) => <Group key={group.key} name={group.name} refs={group.refs} chip={chip} />)}
       {word === '' && (
         <>
           {loose.map((group) => <Group key={`${kind}:${group.key}`} name={group.name} refs={group.loose} chip={chip} />)}
-          {!loose.length && count > 0 && <p className="dim-text">모두 이어졌습니다.</p>}
-          {!loose.length && !count && <p className="dim-text">아직 이을 것이 없습니다. 기획 전체에서 적이나 규칙을 적으면 여기 나옵니다.</p>}
-          {count > 0 && <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '이미 이어진 것 접기' : `이미 이어진 것 ${count}개`}</button>}
+          {!loose.length && count > 0 && <p className="dim-text">모두 연결했습니다.</p>}
+          {!loose.length && !count && <p className="dim-text">연결할 항목이 없습니다. 기획 전체에서 적이나 규칙을 추가하면 여기에 나옵니다.</p>}
+          {count > 0 && <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '연결된 항목 접기' : `연결된 항목 ${count}개`}</button>}
           {open && groups.filter((group) => group.used.length).map((group) => <Group key={`used:${group.key}`} name={group.name} refs={group.used} chip={chip} />)}
         </>
       )}
-      {kind === 'law' && active(plan.world.laws).length > 0 && <button className="text-button" onClick={() => add('past')}>지난 일 더하기</button>}
+      {kind === 'law' && active(plan.world.laws).length > 0 && <button className="text-button" onClick={() => add('past')}>과거 사건 추가</button>}
     </aside>
   )
 }

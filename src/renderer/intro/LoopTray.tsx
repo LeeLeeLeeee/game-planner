@@ -25,7 +25,7 @@ export function LoopTray({ cell, carry }: { cell: LoopCell | null; carry: Carry 
     const onClick = (): void => {
       if (!target || linking) press(id)
       else if (isOn(id)) edit((before) => removeLink(before, target.cell.loop, id), `「${name}」 끊기`)
-      else edit((before) => joinCell(before, target.cell, id), `${quoted(name, '을', '를')} 재미에 잇기`)
+      else edit((before) => joinCell(before, target.cell, id), `${quoted(name, '을', '를')} 재미 루프에 연결`)
     }
     return (
       <button key={id} className={`tray-chip ${isOn(id) ? 'on' : ''} ${carry.carried === id ? 'dragged' : ''}`} aria-pressed={target ? isOn(id) : undefined} title={name} onPointerDown={(event) => carry.begin(event, id, name, ['loop-cell'])} onClick={onClick}>
@@ -36,12 +36,12 @@ export function LoopTray({ cell, carry }: { cell: LoopCell | null; carry: Carry 
   if (!groups.length) return null
   const loose = groups.filter((group) => group.loose.length)
   return (
-    <aside className="world-tray" aria-label="이을 것" onClick={(event) => event.stopPropagation()}>
-      <h2>끌어다 이을 것</h2>
-      <p className="dim-text">{target ? `누르기만 해도 ${quoted(target.name, '과', '와')} 이어집니다.` : '고리의 칸에 끌어다 놓으면, 무엇이 그 재미를 만드는지 보입니다.'}</p>
+    <aside className="world-tray" aria-label="연결할 항목" onClick={(event) => event.stopPropagation()}>
+      <h2>연결할 항목</h2>
+      <p className="dim-text">{target ? `항목을 누르면 「${target.name}」에 연결됩니다.` : '재미 루프의 칸에 끌어다 놓으면 어떤 요소가 그 재미를 만드는지 볼 수 있습니다.'}</p>
       {loose.map((group) => <Group key={group.key} name={group.name} refs={group.loose} chip={chip} />)}
-      {!loose.length && <p className="dim-text">모두 이어졌습니다.</p>}
-      {used > 0 && <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '이미 이어진 것 접기' : `이미 이어진 것 ${used}개`}</button>}
+      {!loose.length && <p className="dim-text">모두 연결했습니다.</p>}
+      {used > 0 && <button className="text-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '연결된 항목 접기' : `연결된 항목 ${used}개`}</button>}
       {open && groups.filter((group) => group.used.length).map((group) => <Group key={`used:${group.key}`} name={group.name} refs={group.used} chip={chip} />)}
     </aside>
   )

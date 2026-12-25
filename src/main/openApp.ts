@@ -45,10 +45,10 @@ export class AppOpener {
 
   private async open(app: OtherApp, request: { screen: string }): Promise<OpenAppResult> {
     const root = this.find(app)
-    if (!root) return { status: 'failed', reason: `${app.name} 앱 폴더를 찾지 못했습니다. 환경 변수 ${app.folderVariable}로 알려 주세요.` }
+    if (!root) return { status: 'failed', reason: `${app.name} 앱 폴더를 찾지 못했습니다. 환경 변수 ${app.folderVariable}에 폴더 경로를 지정해 주세요.` }
     const bin = read(join(root, 'node_modules/electron/path.txt')).trim()
     const electron = join(root, 'node_modules/electron/dist', bin)
-    if (!bin || !existsSync(electron)) return { status: 'failed', reason: `${app.name} 폴더에 Electron이 없습니다. ${root}에서 npm install을 먼저 하세요.` }
+    if (!bin || !existsSync(electron)) return { status: 'failed', reason: `${app.name} 폴더에 Electron이 없습니다. ${root}에서 npm install을 먼저 실행해 주세요.` }
     const env = envFor(app, request)
     // 빌드한 앱이 이 요청을 모르는 옛것이면 넘겨도 아무 말 없이 버린다. 그때는 소스에서 새로 띄운다.
     const built = read(join(root, 'out/main/index.js'))
@@ -58,7 +58,7 @@ export class AppOpener {
       if (code !== NOBODY) console.warn(`${app.name}에 넘기지 못해 새로 띄웁니다. 끝 코드 ${code}`)
     }
     const problem = await start(app, root, env, join(this.logs, `${app.packageName}.log`))
-    return problem ? { status: 'failed', reason: problem } : { status: 'started', message: `${app.object} 띄우는 중입니다. 창이 뜨면 그 화면이 열립니다.` }
+    return problem ? { status: 'failed', reason: problem } : { status: 'started', message: `${app.object} 실행하는 중입니다. 창이 뜨면 해당 화면이 열립니다.` }
   }
 
   private find(app: OtherApp): string | null {
@@ -122,10 +122,10 @@ function start(app: OtherApp, root: string, env: NodeJS.ProcessEnv, log: string)
     const poll = setInterval(() => { if (written().includes(STARTED)) finish(null) }, 300)
     // 아직 빌드하는 중일 수 있으므로 끄지 않고 띄우는 중이라고만 한다.
     const timer = setTimeout(() => finish(null), START_MS)
-    child.once('error', (error) => finish(`${app.object} 띄우지 못했습니다. ${error.message}`))
+    child.once('error', (error) => finish(`${app.object} 실행하지 못했습니다. ${error.message}`))
     child.once('exit', () => {
       if (written().includes(STARTED)) return finish(null)
-      finish(`${app.object} 띄우지 못했습니다. 까닭은 이 기록에 있습니다: ${log}`)
+      finish(`${app.object} 실행하지 못했습니다. 로그를 확인해 주세요: ${log}`)
     })
   })
 }

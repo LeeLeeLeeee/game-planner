@@ -10,9 +10,9 @@ type Size = { width: number; height: number }
 // ── 화면 크기 ──
 
 export const SCREEN_SHAPES = [
-  { id: 'wide', name: '가로로 긴', sizes: [[320, 180], [384, 216], [480, 270], [640, 360], [960, 540], [1280, 720], [1920, 1080]] },
-  { id: 'classic', name: '네모에 가까운', sizes: [[256, 192], [320, 240], [400, 300], [512, 384], [640, 480], [800, 600], [1024, 768]] },
-  { id: 'tall', name: '세로로 긴', sizes: [[180, 320], [216, 384], [270, 480], [360, 640], [540, 960], [720, 1280]] }
+  { id: 'wide', name: '가로형', sizes: [[320, 180], [384, 216], [480, 270], [640, 360], [960, 540], [1280, 720], [1920, 1080]] },
+  { id: 'classic', name: '4:3 비율', sizes: [[256, 192], [320, 240], [400, 300], [512, 384], [640, 480], [800, 600], [1024, 768]] },
+  { id: 'tall', name: '세로형', sizes: [[180, 320], [216, 384], [270, 480], [360, 640], [540, 960], [720, 1280]] }
 ] as const
 export type ScreenShape = (typeof SCREEN_SHAPES)[number]
 
@@ -35,7 +35,7 @@ export function enlarged({ width, height }: Size): { times: number; isEven: bool
   const isTall = height > width
   const [w, h] = isTall ? [1080, 1920] : [1920, 1080]
   const times = Math.min(w / width, h / height)
-  return { times: Math.round(times * 100) / 100, isEven: times >= 1 && Number.isInteger(times), on: isTall ? '전화기' : '모니터' }
+  return { times: Math.round(times * 100) / 100, isEven: times >= 1 && Number.isInteger(times), on: isTall ? '휴대폰' : '모니터' }
 }
 
 /** 주인공 키(점)와 화면 높이의 백분율. */
@@ -105,7 +105,7 @@ export function keyClashes(plan: Plan, device: Device): KeyClash[] {
 // ── 화면에 늘 보이는 것 ──
 
 const HUD_OF: Partial<Record<SystemKind, HudShape>> = { fight: 'bar', resource: 'number', time: 'text', growth: 'bar', lose: 'icons', win: 'text' }
-export const HUD_LABELS: Record<HudShape, string> = { bar: '막대', number: '수', icons: '그림 여러 개', text: '글', map: '작은 지도' }
+export const HUD_LABELS: Record<HudShape, string> = { bar: '게이지', number: '숫자', icons: '아이콘', text: '텍스트', map: '미니맵' }
 
 /** 끌어 놓은 자리(0~100). 가장자리와 가운데에 가까우면 거기에 붙는다. */
 export function snapSpot(x: number, y: number): { x: number; y: number } {

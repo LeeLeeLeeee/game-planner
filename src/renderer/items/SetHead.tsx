@@ -25,7 +25,7 @@ export function SetHead({ set, grid }: { set: ItemSet; grid: Grid | null }) {
       {grid && <><AxisMenu set={set} side="x" /><AxisMenu set={set} side="y" /></>}
       <span className="items-tools">
         {grid && <small className="spec">{empty ? `빈칸 ${empty}곳` : '빈칸 없음'}</small>}
-        <button className="btn sm" onClick={() => add(set.role, set.id)}>더하기</button>
+        <button className="btn sm" onClick={() => add(set.role, set.id)}>추가</button>
         <AiButton target={{ do: 'add', kind: set.role, setId: set.id }} name={set.name || plan.words[set.role]} />
       </span>
     </header>
@@ -46,13 +46,13 @@ export function AddSet({ label, current }: { label: string; current?: ItemSet })
       const added = addSet(before, role, typed || before.words[role])
       made = added.id
       return added.plan
-    }, '목록 더하기')
+    }, '목록 추가')
     close()
     select(null)
     setOpenSet(made)
   }
   return (
-    <Popover className="axis-pop" buttonClass={label === '+' ? 'plus' : 'btn pri'} title="목록 더하기" label={label}>
+    <Popover className="axis-pop" buttonClass={label === '+' ? 'plus' : 'btn pri'} title="목록 추가" label={label}>
       {(close) => (
         <form className="new-set" onSubmit={(event) => event.preventDefault()}>
           <h3>새 목록</h3>
@@ -60,7 +60,7 @@ export function AddSet({ label, current }: { label: string; current?: ItemSet })
           {NEW_SETS.map(({ role, title, line }) => (
             <button key={role} type="button" className="axis-row" onClick={(event) => make(role, String(new FormData(event.currentTarget.form ?? undefined).get('name') ?? '').trim(), close)}><b>{title}</b><span>{line}</span></button>
           ))}
-          {current && !current.items.length && plan.sets.length > 1 && <button type="button" className="text-button" onClick={() => { edit((before) => removeEmptySet(before, current.id), `빈 목록 「${current.name || '이름 없음'}」 없애기`); close() }}>비어 있는 「{current.name || '이름 없음'}」 목록 없애기</button>}
+          {current && !current.items.length && plan.sets.length > 1 && <button type="button" className="text-button" onClick={() => { edit((before) => removeEmptySet(before, current.id), `빈 목록 「${current.name || '이름 없음'}」 지우기`); close() }}>비어 있는 「{current.name || '이름 없음'}」 목록 지우기</button>}
         </form>
       )}
     </Popover>

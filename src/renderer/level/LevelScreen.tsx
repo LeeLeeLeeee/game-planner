@@ -37,13 +37,13 @@ export function LevelScreen() {
   return (
     <main className="level">
       <header className="level-head">
-        <div className="segments" role="group" aria-label="레벨의 모양">
+        <div className="segments" role="group" aria-label="레벨 구조">
           {plan.level.shapes.map((one, at) => <button key={one} className={at === shapeAt ? 'on' : ''} aria-pressed={at === shapeAt} onClick={() => setShapeAt(at)}><Icon name={one} size={16} />{SHAPE_INFO[one].label}</button>)}
         </div>
-        <Popover className="shape-menu" buttonClass="btn sm" label="모양 바꾸기">{(close) => <ShapeMenu close={close} />}</Popover>
-        <button className="btn sm" onClick={() => addUnit(selectedRef?.kind === 'unit' ? selected : null)}>{plan.words.unit} 더하기</button>
+        <Popover className="shape-menu" buttonClass="btn sm" label="구조 바꾸기">{(close) => <ShapeMenu close={close} />}</Popover>
+        <button className="btn sm" onClick={() => addUnit(selectedRef?.kind === 'unit' ? selected : null)}>{plan.words.unit} 추가</button>
         <AiButton target={{ do: 'add', kind: 'unit', after: selectedRef?.kind === 'unit' ? selected : null, shape }} name={plan.words.unit} />
-        <p className={isOff ? 'bad-text' : 'spec'}>{said ? `소개에 적은 시간 ${minutesText(said)}, 지금 ${minutesText(made)}` : `${plan.words.unit} ${units.length}개, ${minutesText(made)}`}</p>
+        <p className={isOff ? 'bad-text' : 'spec'}>{said ? `소개에 적은 시간 ${minutesText(said)}, 현재 ${minutesText(made)}` : `${plan.words.unit} ${units.length}개, ${minutesText(made)}`}</p>
       </header>
       <AiDock at="level" />
       <div className="level-body" onClick={() => select(null)}>
@@ -78,7 +78,7 @@ function NoUnits() {
       <p>먼저 정할 것</p>
       <ol>{mainGenre(plan).questions.map((question) => <li key={question}>{question}</li>)}</ol>
       <button className="btn pri" onClick={(event) => { event.stopPropagation(); addUnit(null) }}>첫 {josa(plan.words.unit, '을', '를')} 적기</button>
-      <p className="dim-text">이름을 적고 Enter를 누르면 다음 것이 이어서 생깁니다.</p>
+      <p className="dim-text">이름을 적고 Enter를 누르면 다음 항목을 이어서 적을 수 있습니다.</p>
     </div>
   )
 }
@@ -94,32 +94,32 @@ function ShapeMenu({ close }: { close: () => void }) {
       setShapeAt(already)
       return
     }
-    edit((before) => changeShape(before, shapeAt === 1 ? 1 : 0, next), '레벨의 모양 바꾸기')
-    say(`「${SHAPE_INFO[next].label}」 모양으로 바꿨습니다. ${josa(plan.words.unit, '은', '는')} ${count}개 그대로입니다`)
+    edit((before) => changeShape(before, shapeAt === 1 ? 1 : 0, next), '레벨 구조 바꾸기')
+    say(`「${SHAPE_INFO[next].label}」 구조로 바꿨습니다. ${josa(plan.words.unit, '은', '는')} ${count}개 그대로 있습니다`)
   }
   const useBoth = (): void => {
     const second = SHAPES.find((one) => !shapes.includes(one))
     if (!second) return
-    edit((before) => addShape(before, second), '모양 둘을 함께 쓰기')
+    edit((before) => addShape(before, second), '두 구조 함께 쓰기')
     setShapeAt(1)
   }
   const keep = (): void => {
-    edit((before) => keepShape(before, shape), '모양 하나만 남기기')
+    edit((before) => keepShape(before, shape), '구조 하나만 남기기')
     setShapeAt(0)
   }
   return (
     <>
-      <h3>레벨의 모양</h3>
-      <p className="dim-text">바꿔도 적어 둔 {plan.words.unit} {count}개는 그대로 남습니다.</p>
+      <h3>레벨 구조</h3>
+      <p className="dim-text">구조를 바꿔도 적어 둔 {plan.words.unit} {count}개는 그대로 남습니다.</p>
       <div className="shape-grid">
         {SHAPES.map((one) => (
           <button key={one} className={one === shape ? 'on' : ''} aria-pressed={one === shape} onClick={() => pick(one)}>
             <Icon name={one} size={30} /><b>{SHAPE_INFO[one].label}</b><span>{SHAPE_INFO[one].line}</span>
-            {mainGenre(plan).shape === one && <em>이 장르에 권함</em>}
+            {mainGenre(plan).shape === one && <em>이 장르에 추천</em>}
           </button>
         ))}
       </div>
-      {shapes.length < 2 ? <button className="btn sm" onClick={useBoth}>모양 둘을 함께 쓰기</button> : <button className="btn sm" onClick={keep}>지금 모양만 남기기</button>}
+      {shapes.length < 2 ? <button className="btn sm" onClick={useBoth}>두 구조 함께 쓰기</button> : <button className="btn sm" onClick={keep}>현재 구조만 남기기</button>}
     </>
   )
 }

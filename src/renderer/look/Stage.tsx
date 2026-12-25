@@ -96,7 +96,7 @@ export function Stage({ carry }: { carry: Carry }) {
       </div>
       <div className="stage-foot">
         <span className="stage-size"><SizeInput field="width" value={width} name="화면 너비" />×<SizeInput field="height" value={height} name="화면 높이" /></span>
-        <span className={isEven ? '' : 'bad-text'}>{on}에 꽉 차게 키우면 {times}배{!isEven && ', 도트 크기가 고르지 않음'}</span>
+        <span className={isEven ? '' : 'bad-text'}>{on} 전체 화면에서 {times}배{!isEven && ', 도트 크기가 고르지 않음'}</span>
         {roomArt && <span className="made-tag inGame">게임의 방 「{room?.name}」</span>}
       </div>
     </div>
@@ -135,7 +135,7 @@ function HudItem({ hud, row }: { hud: Hud; row: number }) {
   return (
     <div className="hud-spot" ref={root} style={{ left: `${x}%`, top: `${y}%`, transform: `translate(${-x}%, ${shift - y}%)` }}>
       <PieceBox id={hud.id} className={`hud ${hud.shape}`} onPointerDown={grab}>
-        <PieceText kind="hud" piece={hud} field="name" placeholder="무엇이 보이나" />
+        <PieceText kind="hud" piece={hud} field="name" placeholder="무엇을 표시하나요?" />
         {hud.shape === 'bar' && <i className="hud-bar" />}
         {hud.shape === 'number' && <b>120</b>}
         {hud.shape === 'icons' && <i className="hud-icons"><u /><u /><u className="off" /></i>}
@@ -153,17 +153,17 @@ export function StageSide() {
   const shape = shapeOf(look)
   return (
     <div className="stage-side" onClick={(event) => event.stopPropagation()}>
-      <h2>보는 방향</h2>
-      <div className="views">{VIEWS.map((view) => <ViewPick key={view} view={view} look={look} onPick={() => put({ view }, '보는 방향')} />)}</div>
-      <h2>화면의 모양</h2>
+      <h2>시점</h2>
+      <div className="views">{VIEWS.map((view) => <ViewPick key={view} view={view} look={look} onPick={() => put({ view }, '시점')} />)}</div>
+      <h2>화면 비율</h2>
       <div className="shapes">
         {SCREEN_SHAPES.map((one) => {
           const [w, h] = one.sizes[0]
-          return <button key={one.id} aria-pressed={one === shape} className={one === shape ? 'on' : ''} onClick={() => { if (one !== shape) put(stepSize(look, 0, one), '화면의 모양') }}><i style={{ aspectRatio: `${w} / ${h}` }} />{one.name}</button>
+          return <button key={one.id} aria-pressed={one === shape} className={one === shape ? 'on' : ''} onClick={() => { if (one !== shape) put(stepSize(look, 0, one), '화면 비율') }}><i style={{ aspectRatio: `${w} / ${h}` }} />{one.name}</button>
         })}
       </div>
       <h2>첫 장면</h2>
-      <p className="first-line"><EditableText value={look.line} placeholder="게임을 켜면 무엇이 보이나" onCommit={(line) => put({ line }, '첫 장면')} /></p>
+      <p className="first-line"><EditableText value={look.line} placeholder="게임을 켜면 무엇이 보이나요?" onCommit={(line) => put({ line }, '첫 장면')} /></p>
       <Colors />
     </div>
   )
@@ -187,10 +187,10 @@ function Colors() {
   )
   return (
     <>
-      <h2>색과 느낌</h2>
+      <h2>색과 분위기</h2>
       <div className="colors">
-        <div>{swatch('주된 색', first, (color) => put({ colors: [color, second] }, '색', 'color:0'))}{swatch('짝이 되는 색', second, (color) => put({ colors: [first, color] }, '색', 'color:1'))}</div>
-        <div>{palette.map((one, i) => swatch(`바탕 색 ${i + 1}`, one, (color) => put({ palette: palette.with(i, color) }, '색', `palette:${i}`)))}</div>
+        <div>{swatch('주 색상', first, (color) => put({ colors: [color, second] }, '색', 'color:0'))}{swatch('보조 색상', second, (color) => put({ colors: [first, color] }, '색', 'color:1'))}</div>
+        <div>{palette.map((one, i) => swatch(`배경 색 ${i + 1}`, one, (color) => put({ palette: palette.with(i, color) }, '색', `palette:${i}`)))}</div>
       </div>
     </>
   )

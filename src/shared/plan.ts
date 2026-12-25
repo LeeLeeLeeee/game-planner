@@ -35,6 +35,10 @@ export const LOOP_PARTS = ['act', 'gain', 'change'] as const
 /** 화면에 늘 보이는 것의 모습: 막대, 수, 그림 여러 개, 글, 작은 지도. */
 export const HUD_SHAPES = ['bar', 'number', 'icons', 'text', 'map'] as const
 export const VIEWS = ['side', 'top', 'angled'] as const
+/** 방의 목표: 모아서 도착하기, 글로만 적은 것. */
+export const GOAL_KINDS = ['collect', 'note'] as const
+/** 문을 여는 방법: 적을 모두 물리치기, 열쇠, 스위치. */
+export const DOOR_OPENS = ['enemy-clear', 'key', 'switch'] as const
 
 /** 모든 조각이 가진 칸. `out`은 서랍에 넣었다는 뜻이다. */
 const piece = {
@@ -191,6 +195,18 @@ export const setSchema = z.looseObject({
 const position = { x: z.number(), y: z.number() }
 /** 방 그림의 네모: 왼쪽, 위, 너비, 높이(96×54 칸 기준). */
 const block = z.tuple([z.number(), z.number(), z.number(), z.number()])
+/** 방 하나의 목표. 종류를 바꿔도 다른 종류의 칸은 지우지 않는다. */
+export const goalSchema = z.looseObject({
+  kind: z.enum(GOAL_KINDS).default('collect'),
+  /** 모을 아이템의 id와 개수. */
+  item: nullableId,
+  count: z.number().int().min(1).max(999).default(1),
+  /** 다 모으고 갈 곳과, 성공했을 때 보일 것. */
+  destination: text,
+  action: text,
+  /** 글로만 적은 목표. */
+  note: text
+})
 export const todoSchema = z.looseObject({ id: z.string().min(1), text, kind: z.enum(['story', 'task']).default('task') })
 
 /** 모양 하나에만 있는 값. 모양을 바꿔도 지우지 않는다. 시작 분은 차례와 길이로 센다(level.ts의 startsOf). */
@@ -223,10 +239,13 @@ export const unitSchema = z.looseObject({
   picture: text,
   /** 사람이 직접 이은 게임의 방(폴더 이름). 만들 때 남은 표시로 안 것은 적지 않는다. */
   room: nullableId,
+  goal: goalSchema.optional(),
+  /** 사람이 그린 방 스케치. 어느 모양에서나 같다. 없으면 이어진 방의 그림(byShape.rooms.blocks)을 쓴다. */
+  sketch: z.array(block).optional(),
   byShape: byShapeSchema.prefault({})
 })
-/** 두 단위를 잇는 문이나 선. `need`는 지나가는 데 필요한 것의 id. */
-export const doorSchema = z.looseObject({ id: z.string().min(1), a: z.string(), b: z.string(), need: nullableId })
+/** 두 단위를 잇는 문이나 선. `need`는 지나가는 데 필요한 것의 id. `opens`는 a에서 b로 갈 때 문을 여는 방법. */
+export const doorSchema = z.looseObject({ id: z.string().min(1), a: z.string(), b: z.string(), need: nullableId, opens: z.enum(DOOR_OPENS).optional() })
 export const seasonSchema = z.looseObject({ id: z.string().min(1), name: text })
 export const dayPartSchema = z.looseObject(named)
 
@@ -418,7 +437,7 @@ export const planSchema = planShape.superRefine((plan, context) => {
     plan.look.actions, plan.look.hud, plan.look.music, plan.make.work, plan.links
   ]
   for (const { id } of lists.flat()) {
-    if (seen.has(id)) context.addIssue({ code: 'custom', message: `id 「${id}」가 두 번 쓰였습니다` })
+    if (seen.has(id)) context.addIssue({ code: 'custom', message: `id 「${id}」가 중복됩니다` })
     seen.add(id)
   }
 })
@@ -459,6 +478,9 @@ export type Item = Known<z.infer<typeof itemSchema>>
 export type Axis = Known<z.infer<typeof axisSchema>>
 export type ItemSet = Known<z.infer<typeof setSchema>>
 export type Unit = Known<z.infer<typeof unitSchema>>
+export type Goal = Known<z.infer<typeof goalSchema>>
+export type Block = Known<z.infer<typeof block>>
+export type DoorOpens = (typeof DOOR_OPENS)[number]
 export type Todo = Known<z.infer<typeof todoSchema>>
 export type Door = Known<z.infer<typeof doorSchema>>
 export type Season = Known<z.infer<typeof seasonSchema>>
@@ -480,7 +502,7 @@ export type PlanParse = { ok: true; plan: Plan } | { ok: false; reason: string }
 export function parsePlan(json: unknown): PlanParse {
   if (typeof json !== 'object' || json === null || Array.isArray(json)) return { ok: false, reason: '기획 파일이 아닙니다. 파일 전체가 { }로 묶여 있어야 합니다.' }
   const format = 'format' in json ? json.format : undefined
-  if (typeof format === 'number' && format > PLAN_FORMAT) return { ok: false, reason: '더 새로운 기획판에서 만든 파일입니다. 앱을 새로 받아 주세요.' }
+  if (typeof format === 'number' && format > PLAN_FORMAT) return { ok: false, reason: '더 최신 버전의 기획판에서 만든 파일입니다. 앱을 업데이트해 주세요.' }
   const result = planSchema.safeParse(json)
   if (result.success) return { ok: true, plan: result.data }
   return { ok: false, reason: whyUnreadable(json, result.error.issues) }

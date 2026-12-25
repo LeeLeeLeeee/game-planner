@@ -27,7 +27,7 @@ test('인물을 직접, AI 후보로 더해도 겹치지 않고, 놓아 둔 카�
   const { app, page } = await openPeople(root, '마지막 사전')
   const before = await spots(page)
   for (let i = 0; i < 14; i++) {
-    await page.getByRole('button', { name: '인물 더하기' }).click()
+    await page.getByRole('button', { name: '인물 추가' }).click()
     await page.keyboard.type(`섬사람 ${i + 1}`)
     await page.keyboard.press('Enter')
     await expect(cards(page).filter({ hasText: `섬사람 ${i + 1}` }).first()).toBeInViewport()
@@ -71,7 +71,7 @@ test('이미 겹친 기획은 단추 하나로 펴고, 되돌리면 그대로 �
   const before = await spots(page)
   expect(overlaps(before)).toBeGreaterThan(0)
   await shoot(page, 'people-crowded')
-  const spread = page.getByRole('button', { name: '겹친 것 펴기' })
+  const spread = page.getByRole('button', { name: '겹친 카드 펼치기' })
   await spread.click()
   await expect(spread).toHaveCount(0)
   const after = await spots(page)

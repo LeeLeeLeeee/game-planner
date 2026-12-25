@@ -7,7 +7,7 @@ import { EditableText } from '../ui/EditableText'
 type Intro = Plan['intro']
 type IntroText = 'who' | 'does' | 'but' | 'pillar' | 'audience' | 'unknown' | 'test' | 'tested'
 
-export const LOOP_ASKS: Record<LoopPart, string> = { act: '무엇을 하면', gain: '무엇을 얻고', change: '무엇이 달라지나' }
+export const LOOP_ASKS: Record<LoopPart, string> = { act: '무엇을 하나요?', gain: '무엇을 얻나요?', change: '무엇이 달라지나요?' }
 
 export function useIntro(): (values: Partial<Intro>, label: string, group?: string) => void {
   const { edit } = usePlan()

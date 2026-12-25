@@ -44,6 +44,10 @@ describe('만들고 열기', () => {
     expect(store.examples().map((one) => one.id).sort()).toEqual([...EXAMPLES].sort())
     const one = opened(store.createExample('lantern'))
     const two = opened(store.createExample('lantern'))
+    const { who, does, but } = one.plan.intro
+    const line = [who, does, but].join(' ')
+    expect(store.examples().find((example) => example.id === 'lantern')?.line).toBe(line)
+    expect(store.list().find((entry) => entry.folder === one.folder)).toMatchObject({ line })
     expect(two.folder).not.toBe(one.folder)
     expect(two.plan.id).not.toBe(one.plan.id)
     expect(store.picture(one.folder, 'pictures/hero.png')).toMatch(/^data:image\/png;base64,/)
@@ -115,7 +119,7 @@ describe('밖에서 바뀐 것', () => {
     expect(store.changes()).toEqual([])
     editOutside(folder, { title: '에이전트 제목' })
     store.list()
-    expect(store.changes()).toMatchObject([{ folder, result: { ok: true, state: { plan: { title: '에이전트 제목' }, undo: '밖에서 고침' } } }])
+    expect(store.changes()).toMatchObject([{ folder, result: { ok: true, state: { plan: { title: '에이전트 제목' }, undo: '외부에서 수정' } } }])
     expect(store.changes()).toEqual([])
   })
 

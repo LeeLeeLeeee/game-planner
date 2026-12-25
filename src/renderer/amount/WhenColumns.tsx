@@ -12,9 +12,9 @@ import { Num } from './Num'
 export const SORT = 'when'
 
 const COLUMNS: { when: When; name: string; empty: string }[] = [
-  { when: 'now', name: '이번에 만듦', empty: '화면이나 기능처럼 왼쪽에 없는 일을 적습니다' },
-  { when: 'next', name: '다음 게임', empty: '아깝지만 이번에는 아닌 것을 끌어 놓습니다' },
-  { when: 'never', name: '버림', empty: '만들지 않을 것을 끌어 놓습니다' }
+  { when: 'now', name: '이번 게임', empty: '화면이나 기능처럼 왼쪽 목록에 없는 작업을 추가하세요' },
+  { when: 'next', name: '다음 게임', empty: '다음으로 미룰 항목을 끌어다 놓으세요' },
+  { when: 'never', name: '만들지 않음', empty: '만들지 않을 항목을 끌어다 놓으세요' }
 ]
 
 /** 왼쪽 줄에서 세는 것 가운데, 서랍에 든 것. */
@@ -34,8 +34,8 @@ export function WhenColumns({ carry, onMove }: { carry: Carry; onMove: (id: stri
         const days = Math.round(mine.reduce((sum, ref) => sum + daysOf(plan, ref), 0) * 10) / 10
         return (
           <section key={when} className={`when is-${when} ${carry.isOver(SORT, when) ? 'drop-here' : ''}`} data-drop={SORT} data-drop-id={when} aria-label={name}>
-            <header className="zone-head"><h2>{name}</h2>{days > 0 && <span className="spec">{days}일</span>}{when === 'now' && <AiButton target={{ do: 'add', kind: 'work' }} name="만들 일" />}<Plus label={name} onClick={() => add('work', undefined, { when })} /></header>
-            {canMove && whenOf(chosen) !== when && <button className="btn sm move-here" onClick={(event) => { event.stopPropagation(); onMove(chosen.piece.id, when) }}>고른 것을 여기로</button>}
+            <header className="zone-head"><h2>{name}</h2>{days > 0 && <span className="spec">{days}일</span>}{when === 'now' && <AiButton target={{ do: 'add', kind: 'work' }} name="작업" />}<Plus label={name} onClick={() => add('work', undefined, { when })} /></header>
+            {canMove && whenOf(chosen) !== when && <button className="btn sm move-here" onClick={(event) => { event.stopPropagation(); onMove(chosen.piece.id, when) }}>여기로 옮기기</button>}
             {!mine.length && <p className="dim-text">{empty}</p>}
             {mine.map((ref) => <Card key={ref.piece.id} item={ref} days={daysOf(plan, ref)} carry={carry} />)}
           </section>
@@ -64,8 +64,8 @@ function WorkText({ work }: { work: Work }) {
   const { set } = usePlan()
   return (
     <>
-      <b><PieceText kind="work" piece={work} field="name" placeholder="무엇을 만드나" /></b>
-      <small><Num value={work.days} step={0.5} label={`${work.name || '만들 일'} 걸리는 날`} onChange={(days) => set('work', work.id, { days }, `days:${work.id}`)} />일{work.clash && <em className="bad-text">지킬 것과 부딪힘</em>}</small>
+      <b><PieceText kind="work" piece={work} field="name" placeholder="무엇을 만드나요?" /></b>
+      <small><Num value={work.days} step={0.5} label={`${work.name || '작업'} 작업일`} onChange={(days) => set('work', work.id, { days }, `days:${work.id}`)} />일{work.clash && <em className="bad-text">기획 원칙과 충돌</em>}</small>
     </>
   )
 }

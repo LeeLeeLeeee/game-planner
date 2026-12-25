@@ -53,7 +53,7 @@ export function trayGroups(plan: Plan, links: Connections, target: WorldTarget):
   const play = [of('규칙과 성장', 'system', 'step'), ...sets, units, ...scenes, of('행동', 'action'), of('재미', 'loop')]
   const groups = target === 'side'
     ? [of('인물', 'person'), of('세계의 규칙', 'law'), ...play]
-    : [of('지난 일', 'past'), ...play.slice(0, -2), of('인물', 'person'), ...play.slice(-2)]
+    : [of('과거 사건', 'past'), ...play.slice(0, -2), of('인물', 'person'), ...play.slice(-2)]
   return groups.filter((one) => one.loose.length + one.used.length)
 }
 

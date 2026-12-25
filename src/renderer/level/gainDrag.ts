@@ -33,7 +33,7 @@ export function useGainDrag(): { dragging: string | null; begin: (event: ReactPo
       tell(null)
       const door = dropIdAt('door', x, y)
       if (door) {
-        edit((before) => setDoorNeed(before, door, id), '문에 놓기')
+        edit((before) => setDoorNeed(before, door, id), '문 통과 조건')
         return
       }
       const unit = dropIdAt('unit', x, y)

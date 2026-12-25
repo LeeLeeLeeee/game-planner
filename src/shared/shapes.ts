@@ -2,6 +2,7 @@ import { newId } from './id'
 import { floorOf, playOrder } from './level'
 import type { DayPart, Plan, Season, Shape, Unit } from './plan'
 import { dayPartSchema } from './plan'
+import { starterBlocks } from './sketch'
 
 // 레벨의 모양 바꾸기. 단위는 그대로 두고, 새 모양에 없는 값만 채운다. 다른 모양의 값은 지우지 않으므로 돌아오면 그대로다.
 
@@ -131,7 +132,7 @@ function fillPlaces(plan: Plan, shape: PlacedShape, sequence: Unit[]): Plan {
 }
 
 function placeValues(shape: PlacedShape, i: number, { x, y }: Point): Unit['byShape'][PlacedShape] {
-  if (shape === 'rooms') return { x, y, blocks: [[0, 44, 96, 10], [12 + ((i * 17) % 48), 28, 26, 3]] }
+  if (shape === 'rooms') return { x, y, blocks: starterBlocks(i) }
   if (shape === 'regions') return { x, y, kind: '', art: '', todos: [] }
   return { x, y }
 }

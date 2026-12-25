@@ -18,15 +18,15 @@ export function Center() {
       <h1 className="game-name"><EditableText value={plan.title} placeholder="이름 없는 게임" onCommit={(title) => edit((before) => ({ ...before, title }), '게임 이름')} /></h1>
       <div className="meta" onClick={(event) => event.stopPropagation()}>
         <GenreMenu />
-        <Minutes label="한 번에" unit="분" field="sessionMinutes" scale={1} step={5} />
-        <Minutes label="모두" unit="시간" field="totalMinutes" scale={60} step={0.5} />
+        <Minutes label="1회 플레이" unit="분" field="sessionMinutes" scale={1} step={5} />
+        <Minutes label="총 플레이" unit="시간" field="totalMinutes" scale={60} step={0.5} />
         <ZoneLink to="intro">소개와 재미</ZoneLink>
-        <AiButton target={{ do: 'intro' }} name="한 줄 소개" label="한 줄 후보" />
+        <AiButton target={{ do: 'intro' }} name="한 줄 소개" label="소개 후보" />
       </div>
       <p className="say">
         <IntroLine field="who" placeholder="누가" label="한 줄 소개" />{' '}
-        <IntroLine field="does" placeholder="무엇을 하는데" label="한 줄 소개" />{intro.does && intro.but && ','}{' '}
-        <IntroLine field="but" placeholder="무엇이 막는다" label="한 줄 소개" />
+        <IntroLine field="does" placeholder="무엇을 하려는데" label="한 줄 소개" />{intro.does && intro.but && ','}{' '}
+        <IntroLine field="but" placeholder="어떤 문제가 생기나요?" label="한 줄 소개" />
       </p>
       <Rings />
     </section>
@@ -46,7 +46,7 @@ function Minutes({ label, unit, field, scale, step }: { label: string; unit: str
       {label}{' '}
       <input ref={input} className={nextKey === `intro:${field}` ? 'asked' : ''} type="number" min={0} step={step} value={plan.intro[field] / scale || ''} onChange={(event) => {
         const value = event.target.value ? event.target.valueAsNumber : 0
-        if (value >= 0) put({ [field]: Math.round(value * scale) }, '걸리는 시간', field)
+        if (value >= 0) put({ [field]: Math.round(value * scale) }, '플레이 시간', field)
       }} />{' '}
       {unit}
     </label>
@@ -77,7 +77,7 @@ function Rings() {
         {center === 'arc' && <path className={`way ${selected ? 'dim' : ''}`} d={`M${from.x} ${from.y}A${WAY.rx} ${WAY.ry} 0 0 1 ${to.x} ${to.y}`} vectorEffect="non-scaling-stroke" />}
         {loops.map((loop, index) => <ellipse key={loop.id} className={`ring r${index} ${near(loop.id)} ${loop.act && loop.gain && loop.change ? '' : 'open'}`} cx="50" cy={cy} rx={rings[index].rx} ry={rings[index].ry} vectorEffect="non-scaling-stroke" />).reverse()}
       </svg>
-      <div className="hub" style={{ top: `${cy}%` }}><small>지킬 것 <AiButton target={{ do: 'pillar' }} name="지킬 것" /></small><IntroLine field="pillar" placeholder="이것만은 지킨다" label="지킬 것" /></div>
+      <div className="hub" style={{ top: `${cy}%` }}><small>기획 원칙 <AiButton target={{ do: 'pillar' }} name="기획 원칙" /></small><IntroLine field="pillar" placeholder="꼭 지킬 원칙은?" label="기획 원칙" /></div>
       {center === 'arc' && <Way cy={cy} onAdd={() => add('scene')} />}
       {loops.map((loop, index) => <LoopNodes key={loop.id} loop={loop} index={index} cy={cy} aspect={aspect} center={center} />)}
     </div>
@@ -89,10 +89,11 @@ function LoopNodes({ loop, index, cy, aspect, center }: { loop: Loop; index: num
   const ring = ringsFor(center)[index]
   return LOOP_PARTS.map((field, at) => {
     const point = pointOn(ring, cy, ring.angles[at])
+    const side = point.x < 50 ? 'left' : point.x > 50 ? 'right' : ''
     const arrow = arrowOn(ring, cy, ring.angles[at] + (at === 2 ? 62 : 59), aspect)
     return (
       <div className="ring-part" key={field}>
-        <PieceBox id={loop.id} className={`node r${index}`} style={{ left: `${point.x}%`, top: `${point.y}%` }}>
+        <PieceBox id={loop.id} className={`node r${index} ${side}`} style={{ left: `${point.x}%`, top: `${point.y}%` }}>
           {at === 0 && <small>{loop.tag}</small>}
           <PieceText kind="loop" piece={loop} field={field} placeholder={LOOP_ASKS[field]} />
         </PieceBox>
@@ -108,7 +109,7 @@ function Way({ cy, onAdd }: { cy: number; onAdd: () => void }) {
   const scenes = active(plan.story.scenes)
   if (!scenes.length) {
     const { x, y } = pointOn(WAY, cy, wayAngle(0, 1))
-    return <button className="node way-node empty" style={{ left: `${x}%`, top: `${y}%` }} onClick={(event) => { event.stopPropagation(); onAdd() }}>이야기의 큰 순간 적기</button>
+    return <button className="node way-node empty" style={{ left: `${x}%`, top: `${y}%` }} onClick={(event) => { event.stopPropagation(); onAdd() }}>주요 장면 추가하기</button>
   }
   return scenes.map((scene, index) => {
     const { x, y } = pointOn(WAY, cy, wayAngle(index, scenes.length))

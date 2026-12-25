@@ -51,7 +51,7 @@ export class PlanStore {
   }
 
   createExample(id: string): OpenResult {
-    if (!this.examples().some((one) => one.id === id)) return { ok: false, reason: '없는 보기입니다.' }
+    if (!this.examples().some((one) => one.id === id)) return { ok: false, reason: '예시 게임을 찾지 못했습니다.' }
     const plan = this.examplePlan(id)
     const folder = this.makeFolder(plan.title)
     const pictures = join(this.examplesDir, id, 'pictures')
@@ -158,7 +158,7 @@ export class PlanStore {
   }
 
   private folder(folder: string): string {
-    if (!isFolderName(folder)) throw new Error('기획 폴더의 이름이 아닙니다.')
+    if (!isFolderName(folder)) throw new Error('올바른 기획 폴더 이름이 아닙니다.')
     return join(this.root, folder)
   }
 
@@ -188,7 +188,7 @@ export class PlanStore {
     this.groups.delete(folder)
     const beside = [history.at - 1, history.at + 1].find((at) => history.states[at]?.hash === disk.hash)
     if (beside !== undefined) return moveTo(planFolder, history, beside)
-    return pushState(planFolder, history, disk.bytes, '밖에서 고침')
+    return pushState(planFolder, history, disk.bytes, '외부에서 수정')
   }
 
   private start(folder: string, plan: Plan): OpenResult {
@@ -214,7 +214,7 @@ export class PlanStore {
 
   private examplePlan(id: string): Plan {
     const parsed = parseBytes(readFileSync(join(this.examplesDir, id, PLAN_FILE)))
-    if (!parsed.ok) throw new Error(`보기 「${id}」: ${parsed.reason}`)
+    if (!parsed.ok) throw new Error(`예시 게임 「${id}」: ${parsed.reason}`)
     return parsed.plan
   }
 }
@@ -236,5 +236,5 @@ function stateOf(folder: string, { hash, plan }: { hash: string; plan: Plan }, {
 }
 
 function summary({ title, genres, level, intro, look }: Plan): Omit<ExampleListing, 'id'> {
-  return { title, genres, shape: level.shapes[0], line: [intro.who, intro.does].filter(Boolean).join(' '), colors: look.colors, art: look.art }
+  return { title, genres, shape: level.shapes[0], line: [intro.who, intro.does, intro.but].filter(Boolean).join(' '), colors: look.colors, art: look.art }
 }

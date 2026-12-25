@@ -31,14 +31,14 @@ export function Lead() {
       <b className="lead-name">{pieceName(ref)}</b>
       <ConfButton kind={ref.kind} piece={ref.piece} />
       <div className="lead-links">
-        {linking && <p>이을 것을 누르세요. 직접 이은 것을 다시 누르면 끊깁니다.</p>}
-        {!linking && !joined.length && <span className="bad-text">아무것과도 안 이어짐</span>}
-        {!linking && joined.length > 0 && <span>이어진 것 {joined.length}</span>}
+        {linking && <p>연결할 항목을 누르세요. 직접 연결한 항목은 다시 누르면 연결이 끊깁니다.</p>}
+        {!linking && !joined.length && <span className="bad-text">연결된 항목 없음</span>}
+        {!linking && joined.length > 0 && <span>연결 {joined.length}개</span>}
         {!linking && joined.slice(0, 5).map((other) => <button key={other.piece.id} onClick={() => press(other.piece.id)}>{pieceName(other)}</button>)}
         {!linking && joined.length > 5 && <em>+{joined.length - 5}</em>}
       </div>
       {!linking && <AiButton target={{ do: 'fill', piece: ref.piece.id }} name={pieceName(ref)} label="AI 후보" className="btn sm ai" />}
-      <button className={`btn sm ${linking ? 'on' : ''}`} aria-pressed={linking} onClick={() => setLinking(!linking)}>{linking ? '다 이음' : '잇기'}</button>
+      <button className={`btn sm ${linking ? 'on' : ''}`} aria-pressed={linking} onClick={() => setLinking(!linking)}>{linking ? '연결 완료' : '연결하기'}</button>
       {ref.kind !== 'loop' && <button className="text-button" onClick={() => remove(ref.piece.id)}>빼기</button>}
       <button className="text-button" onClick={() => select(null)}>닫기</button>
     </div>

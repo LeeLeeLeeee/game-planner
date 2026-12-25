@@ -113,7 +113,7 @@ export class PlanSession {
     await this.running
     this.revision = this.view.conflict.revision
     // 기다리던 여럿은 이미 지금 화면에 모두 들어 있으므로 하나로 쓴다.
-    this.queue = [{ plan: this.view.plan, label: '밖에서 바뀐 것을 내 것으로 덮음' }]
+    this.queue = [{ plan: this.view.plan, label: '내가 고친 내용으로 덮어쓰기' }]
     this.set({ conflict: null })
     await this.flush()
   }

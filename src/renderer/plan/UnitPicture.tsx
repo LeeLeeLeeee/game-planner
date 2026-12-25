@@ -15,7 +15,7 @@ export function UnitPicture({ unit }: { unit: Unit }) {
 /** 기획에서 온 그림: 기획의 그림, 방의 모양, 지역이나 장소의 그림 차례로 있는 것. */
 export function UnitSketch({ unit }: { unit: Unit }) {
   const { plan } = usePlan()
-  const blocks = plan.level.shapes.includes('rooms') ? unit.byShape.rooms?.blocks ?? [] : []
+  const blocks = unit.sketch ?? (plan.level.shapes.includes('rooms') ? unit.byShape.rooms?.blocks ?? [] : [])
   const art = unit.byShape.regions?.art || plan.world.places.find((place) => place.id === unit.place)?.art || '_'
   if (unit.picture) return <span className="unit-picture"><Picture path={unit.picture} /></span>
   if (!blocks.length) return <span className="unit-picture"><PlaceArt name={art} palette={plan.look.palette} /></span>

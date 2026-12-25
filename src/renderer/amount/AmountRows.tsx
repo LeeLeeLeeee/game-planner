@@ -1,5 +1,4 @@
 import { useRef, type KeyboardEvent } from 'react'
-import { josa } from '../../shared/korean'
 import { activeUnits } from '../../shared/level'
 import { amountDays, countOf, countSource, inGameCount, isSource, madeRecord, piecesOf, plannedCount, removeAmount, setCount, SOURCES, uncounted, updateAmount } from '../../shared/make'
 import { pieceName, type PieceRef } from '../../shared/pieces'
@@ -22,15 +21,15 @@ export function AmountRows({ shown, onHold, carry }: { shown: Plan; onHold: (pla
   // 빈 기획에서는 맨 위의 「다음에 정할 것」 하나만 권한다.
   const more = activeUnits(plan).length ? uncounted(plan) : []
   return (
-    <section className="amount-rows" aria-label="종류마다 만들 개수" onClick={(event) => event.stopPropagation()}>
-      <header className="zone-head"><h2>무엇을 몇 개</h2><span className="spec">끝을 끌면 개수가, 칸을 오른쪽으로 끌면 이번에 만들 것이 바뀜</span></header>
+    <section className="amount-rows" aria-label="종류별 제작 개수" onClick={(event) => event.stopPropagation()}>
+      <header className="zone-head"><h2>종류별 제작 개수</h2><span className="spec">막대 끝을 끌어 개수를 조절하고, 이번에 만들지 않을 항목은 오른쪽으로 옮기세요</span></header>
       {plan.make.amounts.map((amount) => <Row key={amount.id} amount={amount} shown={shown} most={most} onHold={onHold} carry={carry} />)}
       {more.length > 0 && (
         <p className="uncounted">
-          <span>기획에 있는데 안 센 것</span>
+          <span>아직 분량에 넣지 않은 항목</span>
           {more.map(({ source, count }) => {
             const { name, unit } = SOURCES[source]
-            return <button key={source} className="btn sm" onClick={() => edit((before) => countSource(before, source), `${name} 세기`)}>{source === 'words' ? `대사 ${count * 100}자쯤` : `${name} ${count}${unit}`} 세기</button>
+            return <button key={source} className="btn sm" onClick={() => edit((before) => countSource(before, source), `${name} 포함`)}>{source === 'words' ? `대사 약 ${count * 100}자` : `${name} ${count}${unit}`} 포함하기</button>
           })}
         </p>
       )}
@@ -67,7 +66,7 @@ function Row({ amount, shown, most, onHold, carry }: { amount: Amount; shown: Pl
   }
   return (
     <div className="amount-row" role="group" aria-label={name}>
-      <h3>{name}{isSource(amount.counts) && <button className="cross" aria-label={`${name} 그만 세기`} title="그만 세기" onClick={() => edit((before) => removeAmount(before, id), `${name} 그만 세기`)}>✕</button>}</h3>
+      <h3>{name}{isSource(amount.counts) && <button className="cross" aria-label={`${name} 분량에서 빼기`} title="분량에서 빼기" onClick={() => edit((before) => removeAmount(before, id), `${name} 분량에서 빼기`)}>✕</button>}</h3>
       <div className="amount-cells" ref={cells}>
         {Array.from({ length: count }, (_, i) => <Cell key={pieces[i]?.piece.id ?? i} item={pieces[i]} isDone={i < done} carry={carry} />)}
         <button className="count-grip" role="slider" aria-label={`${name} 개수`} aria-valuenow={count} aria-valuemin={done} aria-valuemax={999} title="끌어서 개수 바꾸기" onKeyDown={onKeyDown} onPointerDown={(event) => beginDrag(event, {
@@ -81,17 +80,17 @@ function Row({ amount, shown, most, onHold, carry }: { amount: Amount; shown: Pl
         })} />
       </div>
       <div className="amount-count">
-        <b>{count}개</b><span><Num value={done} max={count} label={`${name} 만든 것`} onChange={(value) => put({ done: value }, 'done')} />개 만듦</span>
+        <b>{count}개</b><span><Num value={done} max={count} label={`${name} 완료 개수`} onChange={(value) => put({ done: value }, 'done')} />개 완료</span>
         {amount.counts !== null && count !== planned && <button className="text-button" onClick={() => edit((before) => updateAmount(before, id, { count: null }), `${name} 개수를 기획에 맞추기`)}>기획에는 {planned}개</button>}
-        {inGame !== null && inGame !== done && <button className="text-button" title="누르면 만든 것의 수를 게임에 맞춥니다" onClick={() => edit((before) => updateAmount(before, id, { done: inGame }), `${name} 만든 것을 게임에 맞추기`)}>게임에는 {inGame}개</button>}
+        {inGame !== null && inGame !== done && <button className="text-button" title="누르면 완료 개수를 게임에 맞춥니다" onClick={() => edit((before) => updateAmount(before, id, { done: inGame }), `${name} 완료 개수를 게임에 맞추기`)}>게임에는 {inGame}개</button>}
       </div>
       <div className="amount-each">
-        <span>하나에 <Num value={daysEach} step={0.1} label={`${name} 하나에 며칠`} onChange={(value) => put({ daysEach: value, recorded: false, said: true }, 'days')} />일 <em className={amount.recorded ? 'recorded' : amount.said ? '' : 'guess'}>{amount.recorded ? '만든 기록' : amount.said ? '내가 적음' : '짐작'}</em></span>
+        <span>개당 <Num value={daysEach} step={0.1} label={`${name} 개당 작업일`} onChange={(value) => put({ daysEach: value, recorded: false, said: true }, 'days')} />일 <em className={amount.recorded ? 'recorded' : amount.said ? '' : 'guess'}>{amount.recorded ? '제작 기록' : amount.said ? '직접 입력' : '예상'}</em></span>
         {record && record.daysEach !== daysEach && (
-          <button className="text-button recorded" title={`${dateText(record.from)}부터 ${dateText(record.to)}까지 ${record.count}개를 게임에 넣음. 누르면 이 속도로 셉니다`} onClick={() => edit((before) => updateAmount(before, id, { daysEach: record.daysEach, recorded: true }), `${josa(name, '을', '를')} 만든 기록으로 세기`)}>게임 기록으로는 {record.daysEach}일</button>
+          <button className="text-button recorded" title={`${dateText(record.from)}부터 ${dateText(record.to)}까지 ${record.count}개를 게임에 넣었습니다. 누르면 이 속도로 계산합니다`} onClick={() => edit((before) => updateAmount(before, id, { daysEach: record.daysEach, recorded: true }), `${name} 제작 기록으로 계산`)}>게임 기록 기준 {record.daysEach}일</button>
         )}
       </div>
-      <div className="amount-days" title={`남은 일 ${Math.round(days * 10) / 10}일`}><i style={{ width: `${(days / most) * 100}%` }} /><span>{days ? `${Math.max(1, Math.round(days))}일` : count ? '다 됨' : ''}</span></div>
+      <div className="amount-days" title={`남은 작업 ${Math.round(days * 10) / 10}일`}><i style={{ width: `${(days / most) * 100}%` }} /><span>{days ? `${Math.max(1, Math.round(days))}일` : count ? '완료' : ''}</span></div>
     </div>
   )
 }

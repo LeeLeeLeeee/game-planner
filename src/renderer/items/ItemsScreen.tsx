@@ -30,20 +30,20 @@ export function ItemsScreen() {
   const move = (id: string, cell: Cell | null, group?: string): void => {
     const ref = findPiece(plan, id)
     if (!ref?.set) return
-    const label = cell ? `「${pieceName(ref)}」 옮기기: ${cellName(ref.set, cell)}` : `「${pieceName(ref)}」 자리 비우기`
+    const label = cell ? `「${pieceName(ref)}」 옮기기: ${cellName(ref.set, cell)}` : `「${pieceName(ref)}」 배치 해제`
     edit((before) => placeItem(before, id, cell), label, group)
     // 「시험하는 행동」으로 나눈 격자에서는 그 칸도 함께 바뀌므로 알린다.
     const after = findPiece(placeItem(plan, id, cell), id)
     if (ref.kind !== 'foe' || after?.kind !== 'foe' || after.piece.tests === ref.piece.tests) return
     const action = after.piece.tests ? findPiece(plan, after.piece.tests) : null
-    if (action) say(`시험하는 행동도 ${quoted(pieceName(action), '으로', '로')} 바꿨습니다`)
+    if (action) say(`요구하는 행동도 ${quoted(pieceName(action), '으로', '로')} 바꿨습니다`)
   }
   const carry = useCarry((id, spot) => move(id, cellFrom(spot.id)))
 
   if (!set) {
     return (
       <Workspace className="items">
-        <div className="items-none"><p>아직 목록이 없습니다. 무기, 카드, 손님처럼 여럿을 늘어놓을 것의 이름부터 적으세요.</p><AddSet label="첫 목록 만들기" /></div>
+        <div className="items-none"><p>아직 목록이 없습니다. 무기, 카드, 손님처럼 모아서 정리할 목록의 이름부터 적으세요.</p><AddSet label="첫 목록 만들기" /></div>
       </Workspace>
     )
   }
@@ -72,15 +72,15 @@ function PlainList({ set }: { set: ItemSet }) {
     <div className="items-plain">
       {items.length >= ENOUGH && (
         <section className="axis-hint" onClick={(event) => event.stopPropagation()}>
-          <b>기준 둘로 나누면 겹치는 것과 빈 곳이 보입니다</b>
+          <b>두 가지 기준으로 나누면 겹치거나 빠진 부분이 보입니다</b>
           <AxisChoices set={set} />
         </section>
       )}
       <div className="plain-cards">{items.map((item) => <ItemCard key={item.id} kind={set.role} item={item} />)}
-        {items.length > 0 && <button className="plain-add" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>+ 하나 더</button>}
+        {items.length > 0 && <button className="plain-add" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>+ 항목 추가</button>}
       </div>
       {!items.length && (
-        <div className="items-none"><p>떠오르는 것을 하나씩 적으세요. 몇 개 모이면 나눌 기준을 권합니다.</p><button className="btn pri" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>첫 {set.name || plan.words[set.role]} 적기</button></div>
+        <div className="items-none"><p>떠오르는 아이디어를 하나씩 적으세요. 몇 개 모이면 분류 기준을 추천합니다.</p><button className="btn pri" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>첫 {set.name || plan.words[set.role]} 적기</button></div>
       )}
     </div>
   )

@@ -29,15 +29,15 @@ describe('기획 형식', () => {
   })
 
   it('더 새로운 형식이면 앱을 새로 받으라고 한다', () => {
-    expect(reason({ format: PLAN_FORMAT + 1, id: 'a' })).toBe('더 새로운 기획판에서 만든 파일입니다. 앱을 새로 받아 주세요.')
+    expect(reason({ format: PLAN_FORMAT + 1, id: 'a' })).toBe('더 최신 버전의 기획판에서 만든 파일입니다. 앱을 업데이트해 주세요.')
   })
 
   it('어느 칸에 무엇이 있어야 하는지 말한다', () => {
     const plan = { format: PLAN_FORMAT, id: 'a' }
     expect(reason({ id: 'a' })).toBe('「format」 칸에는 1이 있어야 합니다. 지금은 비어 있습니다.')
-    expect(reason({ ...plan, level: { units: [{ id: 'u1', name: '첫 방', tension: 9 }] } })).toBe('「level.units.0.tension」 칸(「첫 방」)에는 5 이하의 수가 있어야 합니다. 지금은 9입니다.')
-    expect(reason({ ...plan, title: 3 })).toBe('「title」 칸에는 글이 있어야 합니다. 지금은 3입니다.')
-    expect(reason({ ...plan, world: { laws: [{ id: 'x' }], places: [{ id: 'x' }] } })).toBe('id 「x」가 두 번 쓰였습니다.')
+    expect(reason({ ...plan, level: { units: [{ id: 'u1', name: '첫 방', tension: 9 }] } })).toBe('「level.units.0.tension」 칸(「첫 방」)에는 5 이하의 숫자가 있어야 합니다. 지금은 9입니다.')
+    expect(reason({ ...plan, title: 3 })).toBe('「title」 칸에는 텍스트가 있어야 합니다. 지금은 3입니다.')
+    expect(reason({ ...plan, world: { laws: [{ id: 'x' }], places: [{ id: 'x' }] } })).toBe('id 「x」가 중복됩니다.')
     expect(reason({ ...plan, title: 3, links: 1 })).toMatch(/고칠 곳이 1군데 더 있습니다\.$/)
   })
 
@@ -62,7 +62,7 @@ describe('기획 형식', () => {
       throw new Error('읽힘')
     }
     expect(why('')).toBe('파일이 비었거나 끝이 잘렸습니다.')
-    expect(why('{\n"a" 1}')).toBe('JSON 문법이 틀렸습니다. 2번째 줄 근처의 쉼표, 따옴표, 괄호를 봐 주세요.')
-    expect(why('{"a": x}')).toBe('JSON 문법이 틀렸습니다. 있으면 안 되는 글자 「x」 근처를 봐 주세요.')
+    expect(why('{\n"a" 1}')).toBe('JSON 문법이 틀렸습니다. 2번째 줄 근처의 쉼표, 따옴표, 괄호를 확인해 주세요.')
+    expect(why('{"a": x}')).toBe('JSON 문법이 틀렸습니다. 있으면 안 되는 글자 「x」 근처를 확인해 주세요.')
   })
 })

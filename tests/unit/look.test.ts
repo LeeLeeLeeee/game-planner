@@ -14,7 +14,7 @@ describe('화면 크기', () => {
   it('정수로 안 커지는 크기를 가려낸다', () => {
     expect(enlarged({ width: 480, height: 270 })).toMatchObject({ times: 4, isEven: true })
     expect(enlarged({ width: 400, height: 300 })).toMatchObject({ times: 3.6, isEven: false })
-    expect(enlarged({ width: 360, height: 640 })).toMatchObject({ times: 3, isEven: true, on: '전화기' })
+    expect(enlarged({ width: 360, height: 640 })).toMatchObject({ times: 3, isEven: true, on: '휴대폰' })
   })
   it('주인공 키는 점의 수로 바꿨다 되돌려도 같다', () => {
     for (const height of [180, 270, 540]) for (const pixels of [16, 33, 80]) expect(heroPixels(height, heroPercentOf(height, pixels))).toBe(pixels)
@@ -27,7 +27,7 @@ describe('옛 기획', () => {
       const plan = example(id)
       expect(plan.look.hud).toEqual([])
       expect(plan.look.actions.every((action) => action.pad === null)).toBe(true)
-      expect(planBrief(plan)).not.toMatch(/늘 보이는 것|패드/)
+      expect(planBrief(plan)).not.toMatch(/HUD|패드/)
     }
   })
 })

@@ -13,7 +13,7 @@ export function ShapeFields({ unit, shape }: { unit: Unit; shape: Shape }) {
   const put = (values: Partial<ByShape>, group?: string): void => set('unit', unit.id, { byShape: { ...byShape, ...values } }, group)
 
   if (shape === 'time') {
-    return <NumberField label="고르는 횟수" unit="번" value={byShape.time?.picks ?? 0} max={9} onChange={(picks) => put({ time: { ...byShape.time, picks } }, `picks:${unit.id}`)} />
+    return <NumberField label="선택 횟수" unit="번" value={byShape.time?.picks ?? 0} max={9} onChange={(picks) => put({ time: { ...byShape.time, picks } }, `picks:${unit.id}`)} />
   }
   if (shape === 'days' && byShape.days) {
     const { days } = byShape
@@ -34,12 +34,12 @@ export function ShapeFields({ unit, shape }: { unit: Unit; shape: Shape }) {
         <div className="todos">
           {regions.todos.map((todo) => (
             <div key={todo.id}>
-              <button className={`todo-kind ${todo.kind}`} title="누르면 이야기와 할 일이 바뀜" onClick={() => putTodos(regions.todos.map((one) => (one.id === todo.id ? { ...one, kind: one.kind === 'story' ? 'task' : 'story' } : one)))}>{todo.kind === 'story' ? '이야기' : '할 일'}</button>
-              <EditableText value={todo.text} placeholder="무엇을 하나" onCommit={(text) => putTodos(regions.todos.map((one) => (one.id === todo.id ? { ...one, text } : one)))} />
+              <button className={`todo-kind ${todo.kind}`} title="누르면 이야기와 할 일을 서로 바꿉니다" onClick={() => putTodos(regions.todos.map((one) => (one.id === todo.id ? { ...one, kind: one.kind === 'story' ? 'task' : 'story' } : one)))}>{todo.kind === 'story' ? '이야기' : '할 일'}</button>
+              <EditableText value={todo.text} placeholder="무엇을 하나요?" onCommit={(text) => putTodos(regions.todos.map((one) => (one.id === todo.id ? { ...one, text } : one)))} />
               <button className="cross" aria-label="할 일 빼기" onClick={() => putTodos(regions.todos.filter((one) => one.id !== todo.id))}>✕</button>
             </div>
           ))}
-          <button className="text-button" onClick={() => putTodos([...regions.todos, { id: newId('todo'), text: '', kind: 'task' }])}>할 일 더하기</button>
+          <button className="text-button" onClick={() => putTodos([...regions.todos, { id: newId('todo'), text: '', kind: 'task' }])}>할 일 추가</button>
         </div>
       </Field>
     )

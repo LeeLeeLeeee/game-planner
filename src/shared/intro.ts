@@ -66,7 +66,7 @@ export const SESSION_STOPS: Stop[] = [
 ]
 /** 끝까지 하는 시간(분). 0은 아직 안 정함. */
 export const TOTAL_STOPS: Stop[] = [
-  { value: 0, label: '안 정함' }, { value: 30, label: '' }, { value: 60, label: '1시간' }, { value: 120, label: '' }, { value: 180, label: '하루에 끝' }, { value: 300, label: '' },
+  { value: 0, label: '미정' }, { value: 30, label: '' }, { value: 60, label: '1시간' }, { value: 120, label: '' }, { value: 180, label: '하루에 끝' }, { value: 300, label: '' },
   { value: 480, label: '' }, { value: 720, label: '주말 이틀' }, { value: 1200, label: '20시간' }, { value: 1800, label: '' }, { value: 3000, label: '50시간' }, { value: 6000, label: '100시간' }
 ]
 

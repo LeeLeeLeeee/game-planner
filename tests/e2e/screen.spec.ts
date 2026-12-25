@@ -24,10 +24,10 @@ test('빈 기획에서 레벨 다섯을 적고 모양을 바꾼 뒤, 껐다 켜�
   const root = makeRoot()
   const first = await launch(root)
   const { page } = first
-  await page.getByRole('button', { name: /^놀이/ }).click()
+  await page.getByRole('button', { name: /^플레이/ }).click()
   await page.keyboard.type('벽을 밀어 길을 낸다')
   await page.getByRole('button', { name: '메트로배니아', exact: true }).click()
-  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await page.getByRole('button', { name: '기획 시작하기' }).click()
   await expect(page.locator('.board')).toContainText('벽을 밀어 길을 낸다')
 
   await openLevel(page)
@@ -42,8 +42,8 @@ test('빈 기획에서 레벨 다섯을 적고 모양을 바꾼 뒤, 껐다 켜�
   await expect(page.locator('.canvas-unit')).toHaveCount(5)
   await expect(names).toHaveCount(5)
 
-  await page.getByRole('button', { name: '모양 바꾸기' }).click()
-  await page.locator('.shape-grid').getByRole('button', { name: /^스테이지 줄/ }).click()
+  await page.getByRole('button', { name: '구조 바꾸기' }).click()
+  await page.locator('.shape-grid').getByRole('button', { name: /^순차 진행/ }).click()
   await expect(page.locator('.stage')).toHaveCount(5)
   const point = page.locator('.point').first().locator('circle').nth(1)
   const low = await centerOf(point)
@@ -76,21 +76,21 @@ test('판에서 더하고, 고치고, 잇고, 빼고, 되살리고, 차례를 �
   await expect(laws.first()).toBeVisible()
   const lawCount = await laws.count()
 
-  await page.getByRole('button', { name: '세계의 규칙 더하기' }).click()
+  await page.getByRole('button', { name: '세계의 규칙 추가' }).click()
   await page.keyboard.type('막차 뒤에는 시계가 멈춘다')
   await page.keyboard.press('Enter')
   await expect(laws.last()).toHaveText('막차 뒤에는 시계가 멈춘다')
-  await expect(page.locator('.lead')).toContainText('아무것과도 안 이어짐')
+  await expect(page.locator('.lead')).toContainText('연결된 항목 없음')
 
-  await page.getByRole('button', { name: '잇기', exact: true }).click()
+  await page.getByRole('button', { name: '연결하기', exact: true }).click()
   await page.locator('.person').first().click()
-  await page.getByRole('button', { name: '다 이음' }).click()
-  await expect(page.locator('.lead-links')).toContainText('이어진 것 1')
+  await page.getByRole('button', { name: '연결 완료' }).click()
+  await expect(page.locator('.lead-links')).toContainText('연결 1개')
   await expect(page.locator('.person').first()).toHaveClass(/lit/)
 
   await page.locator('.lead').getByRole('button', { name: '빼기' }).click()
   await expect(laws).toHaveCount(lawCount)
-  await page.getByRole('button', { name: /^서랍/ }).click()
+  await page.getByRole('button', { name: /^보관함/ }).click()
   await page.getByRole('button', { name: '되살리기' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: /^세계의 규칙 \d개 더/ })).toBeVisible()
@@ -119,9 +119,9 @@ test('일곱 모양이 같은 단위를 보인다', async () => {
   await openLevel(page)
   await expect(page.locator('.score-unit').first()).toBeVisible()
   const count = await page.locator('.score-unit').count()
-  const shapes: [RegExp, string][] = [[/^한 판의 시간/, '.segment'], [/^스테이지 줄/, '.stage'], [/^갈림길/, '.fork-unit'], [/^지역/, '.canvas-unit'], [/^하루와/, '.day-unit'], [/^이어진 방/, '.canvas-unit'], [/^내 방식/, '.canvas-unit']]
+  const shapes: [RegExp, string][] = [[/^한 판의 시간/, '.segment'], [/^순차 진행/, '.stage'], [/^갈림길/, '.fork-unit'], [/^지역/, '.canvas-unit'], [/^하루와/, '.day-unit'], [/^이어진 방/, '.canvas-unit'], [/^내 방식/, '.canvas-unit']]
   for (const [name, unit] of shapes) {
-    await page.getByRole('button', { name: '모양 바꾸기' }).click()
+    await page.getByRole('button', { name: '구조 바꾸기' }).click()
     await page.locator('.shape-grid').getByRole('button', { name }).click()
     await expect(page.locator(unit)).toHaveCount(count)
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/shape-${unit.slice(1)}-${shapes.findIndex(([one]) => one === name)}.png`, scale: 'css' })
@@ -134,10 +134,10 @@ test('일곱 모양이 같은 단위를 보인다', async () => {
 test('방을 끌어 잇고 문을 잠그면 못 가는 방이 드러난다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)
-  await page.getByRole('button', { name: /^놀이/ }).click()
+  await page.getByRole('button', { name: /^플레이/ }).click()
   await page.keyboard.type('줄을 던져 매달린다')
   await page.getByRole('button', { name: '메트로배니아', exact: true }).click()
-  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await page.getByRole('button', { name: '기획 시작하기' }).click()
   await openLevel(page)
   await page.locator('.no-units').getByRole('button', { name: /적기$/ }).click()
   await page.keyboard.type('입구')
@@ -202,12 +202,33 @@ test('1440과 1280 폭에서 기획 전체가 스크롤 없이 곡선까지 보�
   rmSync(root, { recursive: true, force: true })
 })
 
+test('긴 플레이 설명이 중앙의 기획 원칙이나 다른 설명을 가리지 않는다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  await page.locator('.examples .plan').first().click()
+  const nodes = page.locator('.center .ring-part .node')
+  await nodes.nth(0).locator('.ed').fill('멈춘 태엽 사이에서 뛰는 태엽을 찾아 뛰어올라 줍는다')
+  await nodes.nth(2).locator('.ed').fill('주운 태엽이 사라지고 남은 수가 준다')
+  await nodes.nth(3).locator('.ed').fill('태엽 셋을 모아 괘종시계 앞에 선다')
+  await nodes.nth(3).locator('.ed').blur()
+  for (const size of [{ width: 1440, height: 868 }, { width: 1280, height: 768 }]) {
+    await page.setViewportSize(size)
+    const overlap = await page.locator('.center .hub, .center .ring-part .node').evaluateAll((elements) => {
+      const boxes = elements.map((element) => element.getBoundingClientRect())
+      return boxes.some((a, i) => boxes.slice(i + 1).some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top))
+    })
+    expect(overlap).toBe(false)
+  }
+  await app.close()
+  rmSync(root, { recursive: true, force: true })
+})
+
 test('빈 기획에서는 빛나는 칸을 한 번 누르고 Enter만으로 다음 칸을 이어 적는다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.getByRole('button', { name: /^세계/ }).first().click()
   await page.keyboard.type('해가 지면 바다가 굳는다')
-  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await page.getByRole('button', { name: '기획 시작하기' }).click()
   await page.locator('.ed.asked').click()
   for (const text of ['등대지기가', '배를 꺼내는데', '바다가 갈라진다', '바다를 두드린다', '조각을 얻는다', '새 길이 난다', '밤에만 걷는다']) {
     await expect(page.locator('.ed.asked')).toBeFocused()

@@ -40,7 +40,7 @@ test('고리의 칸에 끌어 잇고, 칸을 끌어 바꾸면 이은 것도 따�
 test('시간의 눈금을 끌고, 비슷한 게임을 적고, 안 만들 것을 다른 칸으로 옮긴다', async () => {
   const root = makeRoot()
   const { app, page } = await openIntro(root, '마지막 등불')
-  const knob = page.getByRole('slider', { name: '한 번에' })
+  const knob = page.getByRole('slider', { name: '1회 플레이' })
   await knob.scrollIntoViewIfNeeded()
   const stop = page.locator('.ruler-stop', { hasText: '자기 전' }).first()
   await dragTo(page, knob, stop)
@@ -49,7 +49,7 @@ test('시간의 눈금을 끌고, 비슷한 게임을 적고, 안 만들 것을 
   await knob.press('ArrowRight')
   await expect(knob).toHaveAttribute('aria-valuenow', '90')
 
-  await page.getByRole('button', { name: '비슷한 게임 더하기' }).click()
+  await page.getByRole('button', { name: '비슷한 게임 추가' }).click()
   await page.keyboard.type('Celeste')
   await page.keyboard.press('Enter')
   await expect(page.locator('.overlap')).toHaveCount(2)
@@ -65,9 +65,9 @@ test('시간의 눈금을 끌고, 비슷한 게임을 적고, 안 만들 것을 
 test('빈 기획에서는 다음에 적을 칸 하나만 빛나고, 이 화면에서 Enter로 이어 적는다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)
-  await page.getByRole('button', { name: /^놀이/ }).click()
+  await page.getByRole('button', { name: /^플레이/ }).click()
   await page.keyboard.type('벽을 밀어 길을 낸다')
-  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await page.getByRole('button', { name: '기획 시작하기' }).click()
   await page.locator('.rail').getByRole('button', { name: '소개와 재미' }).click()
   await expect(page.locator('.intro-main .asked')).toHaveCount(1)
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/intro-blank.png` })
@@ -88,7 +88,7 @@ test('이 게임에 없는 고리는 빼 두고, 되살리면 적은 것과 이�
   const { app, page } = await openIntro(root, '장마 세탁소')
   const why = page.locator('.why', { hasText: '한 철' })
   await why.hover()
-  await why.getByRole('button', { name: '이 게임엔 없음' }).click()
+  await why.getByRole('button', { name: '이 루프 빼기' }).click()
   await expect(page.locator('.fun .ring')).toHaveCount(2)
   await expect(page.locator('.no-loop')).toContainText('한 철')
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/intro-no-loop.png`, scale: 'css' })

@@ -3,12 +3,12 @@ import { rmSync } from 'node:fs'
 import { launch, makeRoot } from './launch'
 import { dragTo } from './mouse'
 
-test('왼쪽 줄, 판의 영역 이름, 「다시 볼 것」에서 알맞은 화면으로 가고 고른 것이 남는다', async () => {
+test('왼쪽 줄, 판의 영역 이름, 「검토할 항목」에서 알맞은 화면으로 가고 고른 것이 남는다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.locator('.examples .plan', { hasText: '마지막 사전' }).click()
   const rail = page.locator('.rail')
-  await expect(rail.getByRole('button')).toHaveText(['기획 전체', '소개와 재미', '세계관', '이야기와 인물', '규칙과 성장', '낱말, 잊힌 것', '레벨과 난이도', '화면과 조작', '만들 양', '만들기'])
+  await expect(rail.getByRole('button')).toHaveText(['기획 전체', '소개와 재미', '세계관', '이야기와 인물', '규칙과 성장', '낱말, 잊힌 것', '레벨과 난이도', '화면과 조작', '제작 분량', '만들기'])
 
   await page.locator('.law').first().click({ position: { x: 3, y: 8 } })
   const picked = await page.locator('.lead-name').innerText()
@@ -21,8 +21,8 @@ test('왼쪽 줄, 판의 영역 이름, 「다시 볼 것」에서 알맞은 화
   await page.getByRole('button', { name: '잊힌 것 자세히 짜기' }).click()
   await expect(page.locator('main.items')).toBeVisible()
 
-  await page.getByRole('button', { name: /^다시 볼 것/ }).click()
-  await page.locator('.review', { hasText: '레벨 어디에도 없음' }).click()
+  await page.getByRole('button', { name: /^검토할 항목/ }).click()
+  await page.locator('.review', { hasText: '레벨에 배치 안 됨' }).click()
   await expect(page.locator('main.story')).toBeVisible()
   await expect(page.locator('.lead-name')).toHaveText('할머니가 내 이름을 묻는다')
   await app.close()

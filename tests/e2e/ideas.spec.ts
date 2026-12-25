@@ -20,7 +20,7 @@ async function finish(app: ElectronApplication, root: string): Promise<void> {
   rmSync(root, { recursive: true, force: true })
 }
 
-test('처음 한 번만 알리고, 고른 후보가 짐작으로 들어가 기댄 것과 이어지고, 되돌리면 빠진다', async () => {
+test('처음 한 번만 알리고, 고른 후보가 「구상 중」으로 들어가 근거와 연결되고, 되돌리면 빠진다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.locator('.examples .plan').first().click()
@@ -29,7 +29,7 @@ test('처음 한 번만 알리고, 고른 후보가 짐작으로 들어가 기�
   const before = await laws.count()
 
   await ai(page, '세계의 규칙').click()
-  await expect(page.locator('.ai-dock')).toContainText('기획 내용이 Claude에 보내집니다')
+  await expect(page.locator('.ai-dock')).toContainText('기획 내용을 Claude에 보냅니다')
   expect(fakeCalls(fakeDir(root))).toHaveLength(0)
   await page.getByRole('button', { name: '보내고 후보 받기' }).click()
   await expect(names(page)).toHaveCount(3)
@@ -37,8 +37,8 @@ test('처음 한 번만 알리고, 고른 후보가 짐작으로 들어가 기�
   await expect(laws).toHaveCount(before)
   await page.getByRole('button', { name: '고르기', exact: true }).nth(1).click()
   await expect(page.locator('.lead-name')).toContainText('1-2')
-  await expect(page.locator('.lead .conf')).toHaveText('짐작')
-  await expect(page.locator('.lead-links')).toContainText('이어진 것 1')
+  await expect(page.locator('.lead .conf')).toHaveText('구상 중')
+  await expect(page.locator('.lead-links')).toContainText('연결 1개')
   await expect(laws).toHaveCount(before + 1)
 
   // 남은 둘은 다시 부르지 않고 보인다.
@@ -54,33 +54,33 @@ test('처음 한 번만 알리고, 고른 후보가 짐작으로 들어가 기�
   await finish(app, root)
 })
 
-test('고쳐서 넣고, 거절한 까닭은 다음 부름에 들어가고, 서랍에서 지운다', async () => {
+test('수정해서 넣고, 제외한 이유는 다음 요청에 들어가고, 보관함에서 지운다', async () => {
   const root = makeRoot()
   const { app, page } = await openExample(root)
   const set = page.locator('.tray').nth(1)
   const count = await set.locator('.item').count()
   await ai(page, '분실물 떼').click()
-  await page.getByRole('button', { name: '고쳐서 넣기' }).first().click()
+  await page.getByRole('button', { name: '수정해서 넣기' }).first().click()
   await page.locator('.ghost.editing textarea').first().fill('내가 고친 이름')
   await page.getByRole('button', { name: '이대로 넣기' }).click()
   await expect(set.locator('.item')).toHaveCount(count + 1)
   await expect(set.locator('.item').last()).toContainText('내가 고친 이름')
 
   await ai(page, '분실물 떼').click()
-  await page.getByRole('button', { name: '이건 아님' }).first().click()
+  await page.getByRole('button', { name: '제외하기' }).first().click()
   await page.getByRole('button', { name: '만들기 벅참' }).click()
-  await page.getByRole('button', { name: '이건 아님' }).first().click()
-  await page.getByLabel('까닭 직접 적기').fill('우리 역에 안 어울린다')
+  await page.getByRole('button', { name: '제외하기' }).first().click()
+  await page.getByLabel('제외 이유 직접 입력').fill('우리 역에 안 어울린다')
   await page.keyboard.press('Enter')
   await expect(page.locator('.ai-dock')).toContainText('남은 후보가 없습니다')
 
-  await page.getByRole('button', { name: '다른 셋' }).click()
+  await page.getByRole('button', { name: '다른 후보 받기' }).click()
   await expect(names(page).first()).toContainText('2-1')
   const asked = JSON.stringify(fakeCalls(fakeDir(root)).at(-1))
   expect(asked).toContain('만들기 벅참')
   expect(asked).toContain('우리 역에 안 어울린다')
 
-  await page.getByRole('button', { name: /^서랍/ }).click()
+  await page.getByRole('button', { name: /^보관함/ }).click()
   await expect(page.locator('.declined .drawer-row')).toHaveCount(2)
   await page.locator('.declined').getByRole('button', { name: '지우기' }).first().click()
   await expect(page.locator('.declined .drawer-row')).toHaveCount(1)
@@ -98,7 +98,7 @@ test('기다리는 동안 판을 고칠 수 있고, 다른 것을 골라도 후�
   const links = await page.locator('.lead-links').innerText()
   await page.locator('.lead .btn.ai').click()
   await expect(page.locator('.ghosts.waiting')).toBeVisible()
-  await expect(page.locator('.ai-title')).toHaveText('세계의 규칙 다르게 적기')
+  await expect(page.locator('.ai-title')).toHaveText('세계의 규칙 다시 쓰기')
   await expect(page.locator('.ai-now')).toContainText(text)
 
   await page.locator('.person').first().locator('.ed').first().click()
@@ -108,9 +108,9 @@ test('기다리는 동안 판을 고칠 수 있고, 다른 것을 골라도 후�
   await expect(page.locator('.lead-name')).toHaveText('기다리며 고친 이름')
   // 띠는 부른 규칙의 것으로 남아 있다.
   await expect(names(page)).toHaveCount(3)
-  await expect(page.locator('.ai-title')).toHaveText('세계의 규칙 다르게 적기')
-  await expect(page.locator('.ghost-way')).toHaveText(['더 또렷하게', '플레이어가 겪는 일로', '더 짧고 날카롭게'])
-  await expect(page.locator('.ghosts')).not.toContainText('기댄 것')
+  await expect(page.locator('.ai-title')).toHaveText('세계의 규칙 다시 쓰기')
+  await expect(page.locator('.ghost-way')).toHaveText(['더 명확하게', '플레이어 시점으로', '더 짧게'])
+  await expect(page.locator('.ghosts')).not.toContainText('근거')
   await page.getByRole('button', { name: '고르기', exact: true }).first().click()
   await expect(law).toHaveClass(/sel/)
   await expect(law).toContainText('1-1')
@@ -121,36 +121,36 @@ test('기다리는 동안 판을 고칠 수 있고, 다른 것을 골라도 후�
   await finish(app, root)
 })
 
-test('멈추면 바로 멈추고, 실패는 까닭과 다시 하기를 보이고, 채울 자리가 없어지면 알린다', async () => {
+test('중지하면 바로 멈추고, 실패하면 이유와 다시 시도를 보이고, 채울 항목이 없어지면 알린다', async () => {
   const root = makeRoot()
   const { app, page } = await openExample(root)
   nextAnswer(fakeDir(root), 'ok', 20_000)
   await ai(page, '규칙').click()
-  await page.getByRole('button', { name: '멈추기' }).click()
-  await expect(page.locator('.ai-dock')).toContainText('멈췄습니다')
+  await page.getByRole('button', { name: '중지' }).click()
+  await expect(page.locator('.ai-dock')).toContainText('중지했습니다')
 
   nextAnswer(fakeDir(root), 'limit')
-  await page.getByRole('button', { name: '다시 하기' }).last().click()
-  await expect(page.locator('.ai-dock [role="alert"]')).toContainText('한도에 닿았습니다')
+  await page.getByRole('button', { name: '다시 시도' }).last().click()
+  await expect(page.locator('.ai-dock [role="alert"]')).toContainText('한도에 도달했습니다')
   nextAnswer(fakeDir(root), 'ok')
-  await page.locator('.ai-dock').getByRole('button', { name: '다시 하기' }).click()
+  await page.locator('.ai-dock').getByRole('button', { name: '다시 시도' }).click()
   await expect(names(page)).toHaveCount(3)
 
   await page.locator('.law').first().locator('.conf-dot').click()
   await page.locator('.lead .btn.ai').click()
   await expect(names(page)).toHaveCount(3)
   await page.locator('.lead').getByRole('button', { name: '빼기' }).click()
-  await expect(page.locator('.ai-dock')).toContainText('채울 자리가 없어졌습니다')
+  await expect(page.locator('.ai-dock')).toContainText('채울 항목이 없습니다')
   await finish(app, root)
 })
 
 test('빈 기획에서는 먼저 묻고, 답을 한 줄 소개에 넣은 뒤 부른다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)
-  await page.getByRole('button', { name: /^놀이/ }).click()
-  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await page.getByRole('button', { name: /^플레이/ }).click()
+  await page.getByRole('button', { name: '기획 시작하기' }).click()
   await ai(page, '인물').click()
-  await page.getByLabel('무엇을 가장 자주 하나요?').fill('우산으로 빗방울을 튕긴다')
+  await page.getByLabel('가장 자주 하는 행동은 무엇인가요?').fill('우산으로 빗방울을 튕긴다')
   await page.keyboard.press('Enter')
   await expect(page.locator('.say')).toContainText('우산으로 빗방울을 튕긴다')
   expect(fakeCalls(fakeDir(root))).toHaveLength(0)
@@ -178,16 +178,16 @@ test('빈 칸이 있는 조각은 빈 칸만 채우고 적은 칸은 그대로 �
   await ai(page, '세계의 규칙').click()
   await page.getByRole('button', { name: '고르기', exact: true }).first().click()
   const name = await page.locator('.lead-name').innerText()
-  // 방금 넣은 규칙은 까닭이 비어 있다.
+  // 방금 넣은 규칙은 이유가 비어 있다.
   await page.locator('.lead .btn.ai').click()
   await expect(page.locator('.ai-title')).toContainText('채우기')
   await expect(page.locator('.ai-now')).toHaveCount(0)
-  await expect(names(page).first()).toContainText('까닭')
+  await expect(names(page).first()).toContainText('이유')
   await page.getByRole('button', { name: '고르기', exact: true }).first().click()
   await expect(page.locator('.ai-dock')).toHaveCount(0)
   await expect(page.locator('.lead-name')).toHaveText(name)
   await page.locator('.lead .btn.ai').click()
-  await expect(page.locator('.ai-title')).toContainText('다르게 적기')
+  await expect(page.locator('.ai-title')).toContainText('다시 쓰기')
   await finish(app, root)
 })
 

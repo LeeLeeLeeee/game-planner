@@ -29,9 +29,9 @@ export function MakeCard({ item, made, over, check }: Props) {
       <div className="mk-art">{made?.picture ? <GameArt picture={made.picture} fallback={sketch} /> : sketch}</div>
       <b>{name}</b>
       {made && <small>{madeLabel(made)}</small>}
-      {made?.suggest && <small className="gold">이름이 같은 것이 있음</small>}
-      {made?.lost && <small className="bad-text">이었던 것이 없어짐</small>}
-      {check && <label className="mk-check" title="빈 방으로 만들 것에 넣기" onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={check.on} aria-label={`${name} 고르기`} onChange={check.toggle} /></label>}
+      {made?.suggest && <small className="gold">이름이 같은 항목 있음</small>}
+      {made?.lost && <small className="bad-text">연결한 항목이 없어짐</small>}
+      {check && <label className="mk-check" title="빈 방으로 만들 목록에 넣기" onClick={(event) => event.stopPropagation()}><input type="checkbox" checked={check.on} aria-label={`${name} 고르기`} onChange={check.toggle} /></label>}
     </PieceBox>
   )
 }

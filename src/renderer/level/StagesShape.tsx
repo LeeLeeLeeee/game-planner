@@ -20,8 +20,8 @@ export function StagesShape() {
   // 차례를 첫째 모양이 정할 때는 여기서 끌어도 바뀌지 않으므로 까닭을 알린다.
   const canMove = first === 'stages' || first === 'time' || first === 'regions' || first === 'free'
   const reorder = useReorder('stage', units.map((unit) => unit.id), (id, before) => {
-    if (canMove) edit((now) => movePiece(now, id, before), '차례 바꾸기')
-    else say('차례는 첫째 모양에서 정해집니다. 그 모양에서 옮기세요')
+    if (canMove) edit((now) => movePiece(now, id, before), '순서 바꾸기')
+    else say('순서는 첫 번째 구조에서만 바꿀 수 있습니다')
   })
 
   return (
@@ -36,14 +36,14 @@ export function StagesShape() {
           <PieceBox key={unit.id} id={unit.id} className={`stage t${unit.tension} ${className}`} {...drag}>
             <em>{index + 1}{unit.boss && <small>큰 고비</small>}<MadeTag id={unit.id} /></em>
             <b><PieceText kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} /></b>
-            <p><PieceText kind="unit" piece={unit} field="line" placeholder="여기서 무슨 일이" /></p>
+            <p><PieceText kind="unit" piece={unit} field="line" placeholder="여기서 무슨 일이 일어나나요?" /></p>
             <div className="stage-new">
-              <small>새로 나옴</small>
+              <small>새 요소</small>
               {fresh.map((ref) => <span key={ref.piece.id}><RefMark piece={ref} size={17} />{pieceName(ref)}</span>)}
-              {!fresh.length && <i>없음. 배운 것만 섞는다</i>}
+              {!fresh.length && <i>없음. 앞에서 배운 요소만 활용</i>}
             </div>
             <div className="stage-mixed">
-              <small>섞음</small>
+              <small>앞에서 배운 요소</small>
               {mixed.map((ref) => <span key={ref.piece.id} title={pieceName(ref)}><RefMark piece={ref} size={17} /></span>)}
               {!mixed.length && <i>없음</i>}
             </div>

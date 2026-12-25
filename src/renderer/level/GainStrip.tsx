@@ -18,37 +18,37 @@ export function GainStrip({ reached, onReach }: { reached: number | null; onReac
 
   const make = (name: string): void => {
     setNaming(false)
-    if (name.trim()) edit((before) => addPiece(before, 'action', { name: name.trim(), ability: true }).plan, '얻는 것 더하기')
+    if (name.trim()) edit((before) => addPiece(before, 'action', { name: name.trim(), ability: true }).plan, '능력 추가')
   }
   const toggle = (at: number): void => onReach(reached === at ? null : at)
 
   return (
     <section className="gain-strip" onClick={(event) => event.stopPropagation()}>
-      <span className="dim-text">얻는 순서</span>
+      <span className="dim-text">획득 순서</span>
       <button className={`ability ${reached !== null ? 'on' : ''}`} onClick={() => toggle(0)}>처음</button>
       {abilities.map((ability, index) => {
         const home = units.find((unit) => unit.gains.includes(ability.id))
         const canGet = home && reachableWith(plan, have(index)).has(home.id)
         return (
           <span key={ability.id} className="ability-step">
-            <i className={canGet ? '' : 'cut'} title={canGet ? undefined : '앞의 것만으로는 얻으러 갈 수 없음'} />
+            <i className={canGet ? '' : 'cut'} title={canGet ? undefined : '앞에서 얻은 능력만으로는 갈 수 없는 방에 있음'} />
             <button className={`ability ${reached !== null && index < reached ? 'on' : ''}`} data-drop="gain" data-drop-id={ability.id} onPointerDown={(event) => begin(event, ability.id)} onClick={() => toggle(index + 1)}>
-              <ConfDot conf={ability.conf} /><b>{ability.name || '이름 없음'}</b><small>{home ? home.name || '이름 없는 방' : '얻는 방 없음'}</small>
+              <ConfDot conf={ability.conf} /><b>{ability.name || '이름 없음'}</b><small>{home ? home.name || '이름 없는 방' : '획득 위치 미정'}</small>
             </button>
           </span>
         )
       })}
       {naming
-        ? <input autoFocus className="text-input" placeholder="얻는 것 이름" aria-label="얻는 것 이름" onBlur={(event) => make(event.target.value)} onKeyDown={(event) => {
+        ? <input autoFocus className="text-input" placeholder="능력 이름" aria-label="능력 이름" onBlur={(event) => make(event.target.value)} onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return
             if (event.key === 'Enter') event.currentTarget.blur()
             if (event.key === 'Escape') setNaming(false)
           }} />
-        : <button className="ability add" onClick={() => setNaming(true)}>얻는 것 더하기</button>}
+        : <button className="ability add" onClick={() => setNaming(true)}>능력 추가</button>}
       <span className={count < units.length && reached === null ? 'bad-text reach' : 'reach'}>
-        {reached === null ? (count < units.length ? `방 ${units.length - count}개에 못 감` : `방 ${units.length}개 모두 갈 수 있음`) : `이때 갈 수 있는 방 ${count}개 / ${units.length}개`}
+        {reached === null ? (count < units.length ? `갈 수 없는 방 ${units.length - count}개` : `방 ${units.length}개 모두 갈 수 있음`) : `이때 갈 수 있는 방 ${count}개 / ${units.length}개`}
       </span>
-      {reached !== null && <button className="btn sm" onClick={() => onReach(null)}>모든 방 밝히기</button>}
+      {reached !== null && <button className="btn sm" onClick={() => onReach(null)}>모든 방 보기</button>}
     </section>
   )
 }

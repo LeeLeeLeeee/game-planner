@@ -22,11 +22,11 @@ export function StartScreen({ onOpen }: Props) {
     const load = (): void => {
       window.planner.list().then(setPlans, (reason: unknown) => {
         setPlans([])
-        setError(`기획 목록을 읽지 못했습니다. ${String(reason)}`)
+        setError(`기획 목록을 불러오지 못했습니다. ${String(reason)}`)
       })
     }
     load()
-    window.planner.examples().then(setExamples, (reason: unknown) => setError(`보기 게임을 읽지 못했습니다. ${String(reason)}`))
+    window.planner.examples().then(setExamples, (reason: unknown) => setError(`예시 게임을 불러오지 못했습니다. ${String(reason)}`))
     return window.planner.onChanged(load)
   }, [])
 
@@ -45,7 +45,7 @@ export function StartScreen({ onOpen }: Props) {
   if (!plans) return <main className="start" aria-busy="true" />
   return (
     <main className="start">
-      <h1>어떤 게임을 만들까요</h1>
+      <h1>어떤 게임을 만들까요?</h1>
       {error && <p className="notice bad" role="alert">{error}</p>}
       {plans.length > 0 && (
         <div className="plans">
@@ -57,8 +57,8 @@ export function StartScreen({ onOpen }: Props) {
       <NewPlanForm busy={busy} onCreate={(input) => void run(() => window.planner.create(input))} />
       {examples.length > 0 && (
         <section className="examples">
-          <h2>보기로 열어 보기</h2>
-          <p className="dim-text">열면 내 기획에 사본이 생깁니다. 마음대로 고쳐도 됩니다.</p>
+          <h2>예시 게임 둘러보기</h2>
+          <p className="dim-text">예시 게임을 선택하면 내 기획에 사본이 저장됩니다. 자유롭게 수정해 보세요.</p>
           <div className="plans">
             {examples.map((example) => <PlanCard key={example.id} plan={example} onClick={() => void run(() => window.planner.createExample(example.id))} />)}
           </div>
@@ -71,9 +71,9 @@ export function StartScreen({ onOpen }: Props) {
 function PlanCard({ plan, onClick }: { plan: Pick<ExampleListing, 'title' | 'genres' | 'shape' | 'line' | 'colors' | 'art'>; onClick: () => void }) {
   return (
     <button className="plan" onClick={onClick}>
-      <span className="cover">{plan.art ? <SceneArt name={plan.art} /> : <i>{plan.line || '아직 한 줄 소개가 없음'}</i>}</span>
+      <span className="cover">{plan.art ? <SceneArt name={plan.art} /> : <i>{plan.line || '한 줄 소개 없음'}</i>}</span>
       <b>{plan.title || '이름 없는 게임'}</b>
-      <small><em style={{ color: plan.colors[0] }}>{plan.genres.map((genre) => GENRE_INFO[genre].label).join(' + ') || '장르 아직 모름'}</em> {SHAPE_INFO[plan.shape].label}</small>
+      <small><em style={{ color: plan.colors[0] }}>{plan.genres.map((genre) => GENRE_INFO[genre].label).join(' + ') || '장르 미정'}</em> {SHAPE_INFO[plan.shape].label}</small>
       {plan.art && <p>{plan.line}</p>}
     </button>
   )
@@ -92,7 +92,7 @@ function NewPlanForm({ busy, onCreate }: { busy: boolean; onCreate: (input: { fi
 
   return (
     <section className="fresh">
-      <h2>새 기획. 무엇이 먼저 떠올랐나요</h2>
+      <h2>먼저 떠오른 아이디어를 골라 보세요</h2>
       <div className="firsts">
         {FIRST_IDEAS.map((kind) => (
           <button key={kind} className={first === kind ? 'on' : ''} aria-pressed={first === kind} onClick={() => setFirst(kind)}>
@@ -106,7 +106,7 @@ function NewPlanForm({ busy, onCreate }: { busy: boolean; onCreate: (input: { fi
         <form onSubmit={submit}>
           <div className="begin">
             <input key={first} autoFocus value={text} onChange={(event) => setText(event.target.value)} aria-label={FIRST_IDEA_INFO[first].ask} placeholder={`예: ${FIRST_IDEA_INFO[first].example}`} />
-            <button className="btn pri" type="submit" disabled={busy}>기획 전체에 놓기</button>
+            <button className="btn pri" type="submit" disabled={busy}>기획 시작하기</button>
           </div>
           <div className="gpick" role="group" aria-label="장르">
             <span>장르</span>
@@ -116,8 +116,8 @@ function NewPlanForm({ busy, onCreate }: { busy: boolean; onCreate: (input: { fi
           </div>
           <p className="dim-text">
             {genres.length
-              ? `레벨은 「${SHAPE_INFO[genreInfo(genres[0]).shape].label}」 모양으로 시작합니다. 언제든 바꿀 수 있습니다.`
-              : '장르는 나중에 골라도 됩니다. 둘을 고르면 먼저 고른 쪽의 레벨 모양으로 시작합니다.'}
+              ? `레벨은 「${SHAPE_INFO[genreInfo(genres[0]).shape].label}」 구조로 시작합니다. 언제든 바꿀 수 있습니다.`
+              : '장르는 나중에 정해도 됩니다. 여러 개를 고르면 처음 고른 장르에 맞춰 레벨이 구성됩니다.'}
           </p>
         </form>
       )}

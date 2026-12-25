@@ -19,7 +19,7 @@ const SCREENS = [
   { screen: '규칙과 성장', example: '마지막 등불', box: '.rules-main', piece: '.rules-side .tray-chip', inside: false, height: 530 },
   { screen: '아이템', example: '첫차 전까지', box: '.grid-scroll', piece: '.grid-scroll .item-card', inside: true, height: 530 },
   { screen: '화면과 조작', example: '마지막 등불', box: '.look-main', piece: '.look-main .action-chip .grip', inside: true, height: 530 },
-  { screen: '만들 양', example: '마지막 사전', box: '.work-body', piece: '.amount-row .cell.named', inside: true, height: 530 }
+  { screen: '제작 분량', example: '마지막 사전', box: '.work-body', piece: '.amount-row .cell.named', inside: true, height: 530 }
 ]
 
 for (const { screen, example, box: boxName, piece: pieceName, inside, height } of SCREENS) {

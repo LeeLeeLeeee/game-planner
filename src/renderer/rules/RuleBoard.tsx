@@ -35,7 +35,7 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
       const next = addFlow(before, a, b)
       id = next.links.find((link) => (link.a === a && link.b === b) || (link.a === b && link.b === a))?.id ?? ''
       return next
-    }, '들고 남 잇기')
+    }, '흐름 연결')
     setMade(({ token }) => ({ id, token: token + 1 }))
   }
   const wireClass = ({ a, b, flow }: Link): string => `${flow ? `flows ${flow}` : 'plain'} ${selected && byId.has(selected) ? (a === selected || b === selected ? 'near' : 'dim') : ''}`
@@ -56,7 +56,7 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
           drop="rule"
           markSize={NOTE}
           nodeClass={(id) => (carry.isOver('rule', id) ? 'over' : '')}
-          onMove={(id, x, y) => edit((before) => updatePiece(before, 'system', id, { x: percent(x, CARD.width, field.width), y: percent(y, CARD.height, field.height) }), '자리 옮기기')}
+          onMove={(id, x, y) => edit((before) => updatePiece(before, 'system', id, { x: percent(x, CARD.width, field.width), y: percent(y, CARD.height, field.height) }), '위치 옮기기')}
           onLink={join}
           wireMark={(id) => {
             const link = links.find((one) => one.id === id)
@@ -69,7 +69,7 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
           }}
         </NodeCanvas>
       )}
-      {!systems.length && <p className="rule-empty">무엇이 늘고 무엇이 줄어드는지 봅니다.<br />오른쪽에서 이 게임에 있는 것 하나를 끌어다 놓습니다.</p>}
+      {!systems.length && <p className="rule-empty">무엇이 늘고 줄어드는지 한눈에 볼 수 있습니다.<br />오른쪽에서 이 게임에 필요한 규칙을 끌어다 놓으세요.</p>}
     </div>
   )
 }
@@ -80,10 +80,10 @@ function FlowNote({ link, from, to, focusToken }: { link: Link; from: string; to
   const name = `${from}, ${to}`
   return (
     <span className={`flow-note ${link.note ? '' : 'blank'}`} onClick={(event) => event.stopPropagation()}>
-      <EditableText value={link.note} placeholder="얼마나" focusToken={focusToken} onCommit={(note) => edit((before) => changeLink(before, link.id, { note }), '얼마나인지 적기')} />
+      <EditableText value={link.note} placeholder="얼마나?" focusToken={focusToken} onCommit={(note) => edit((before) => changeLink(before, link.id, { note }), '증감량 적기')} />
       <span className="flow-tools">
-        <button aria-label={`${name}: ${link.flow === 'to' ? '화살표 뒤집기' : '한쪽 화살표로'}`} title={link.flow === 'to' ? '화살표 뒤집기' : '한쪽 화살표로'} onClick={() => edit((before) => turnFlow(before, link.id), '화살표 바꾸기')}>⇄</button>
-        <button aria-label={`${name} 끊기`} title="끊기" onClick={() => edit((before) => removeLink(before, link.a, link.b), '들고 남 끊기')}>✕</button>
+        <button aria-label={`${name}: ${link.flow === 'to' ? '방향 뒤집기' : '한 방향으로 바꾸기'}`} title={link.flow === 'to' ? '방향 뒤집기' : '한 방향으로 바꾸기'} onClick={() => edit((before) => turnFlow(before, link.id), '화살표 방향 바꾸기')}>⇄</button>
+        <button aria-label={`${name} 끊기`} title="끊기" onClick={() => edit((before) => removeLink(before, link.a, link.b), '흐름 끊기')}>✕</button>
       </span>
     </span>
   )
@@ -105,7 +105,7 @@ function RuleCard({ system, flows, side, carry }: CardProps) {
     <div className={`rule-card ${kind}`}>
       <header><Glyph name={SYSTEM_GLYPHS[kind]} size={17} /><b><PieceText kind="system" piece={system} field="name" placeholder={SYSTEM_KIND_LABELS[kind]} /></b><ConfDot conf={system.conf} /></header>
       {kind === 'resource'
-        ? <div className="rule-flows">{row('in', '들어옴', side === 'out')}{row('out', '나감', side === 'in')}</div>
+        ? <div className="rule-flows">{row('in', '획득', side === 'out')}{row('out', '소모', side === 'in')}</div>
         : <p className="rule-line" title={system.line}><small>{SYSTEM_KIND_LABELS[kind]}</small> {system.line}</p>}
     </div>
   )

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { VIEW_LABELS } from '../../shared/genres'
-import { newRoomsRequest } from '../../shared/handoff'
+import type { NewRoomsRequest } from '../../shared/game'
+import { newRoomsRequest, resendRequest, type Built } from '../../shared/handoff'
+import { roomsSummary } from '../../shared/handoffSummary'
 import { quoted } from '../../shared/korean'
 import { activeUnits } from '../../shared/level'
 import { linkPiece, setNoArt, type GameView, type Made } from '../../shared/match'
@@ -16,6 +18,7 @@ import { GamePick } from './GamePick'
 import { Loose } from './Loose'
 import { MakeCard } from './MakeCard'
 import { MakeSide } from './MakeSide'
+import { SendSheet } from './SendSheet'
 import { StartGame } from './StartGame'
 import './make.css'
 
@@ -29,10 +32,10 @@ export function MakeScreen() {
       {!link && !games && <p className="mk-wait">게임 목록을 읽는 중</p>}
       {link && failed && (
         <div className="mk-start" onClick={(event) => event.stopPropagation()}>
-          <h2>이은 게임을 읽지 못했습니다</h2>
+          <h2>연결한 게임을 읽지 못했습니다</h2>
           <p className="bad-text">{failed}</p>
           <p className="dim-text">{link.folder}</p>
-          <div className="mk-row"><button className="btn" onClick={reload}>다시 읽기</button><Popover className="mk-games" label="다른 게임 잇기">{(close) => <GamePick close={close} />}</Popover></div>
+          <div className="mk-row"><button className="btn" onClick={reload}>다시 읽기</button><Popover className="mk-games" label="다른 게임 연결하기">{(close) => <GamePick close={close} />}</Popover></div>
         </div>
       )}
       {link && !failed && !view && <p className="mk-wait">게임을 읽는 중</p>}
@@ -63,6 +66,8 @@ function Linked({ view }: { view: GameView }) {
   const { plan, edit, say, select } = usePlan()
   const { game, link, opening, openWorkbench, setProblem } = useGame()
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
+  /** 보내기 전에 확인하는 중인 요청. */
+  const [asked, setAsked] = useState<NewRoomsRequest | null>(null)
   const stateOf = (ref: PieceRef): Made['state'] => view.made.get(ref.piece.id)?.state ?? 'none'
   const sorted = (refs: PieceRef[]): PieceRef[] => [...refs].sort((a, b) => ORDER[stateOf(a)] - ORDER[stateOf(b)])
   const count = (refs: PieceRef[], state: Made['state']): number => refs.filter((ref) => stateOf(ref) === state).length
@@ -70,8 +75,8 @@ function Linked({ view }: { view: GameView }) {
   const carry = useCarry((id, spot) => {
     const ref = findPiece(plan, spot.id)
     if (!ref) return
-    edit((before) => linkPiece(before, spot.id, id), `「${pieceName(ref)}」 게임과 잇기`)
-    say(`${quoted(pieceName(ref), '을', '를')} 게임에 있는 것과 이었습니다`)
+    edit((before) => linkPiece(before, spot.id, id), `「${pieceName(ref)}」 게임과 연결`)
+    say(`${quoted(pieceName(ref), '을', '를')} 게임에 있는 항목과 연결했습니다`)
     // 이름이 같은 다른 조각에도 이을지 옆 칸에서 바로 묻는다.
     select(spot.id)
   })
@@ -82,14 +87,16 @@ function Linked({ view }: { view: GameView }) {
   const all = [...groups.flatMap((group) => group.refs), ...units]
   const free = units.filter((ref) => stateOf(ref) === 'none').map((ref) => ref.piece.id)
   const picked = free.filter((id) => chosen.has(id))
+  const hasMade = units.some((ref) => view.made.get(ref.piece.id)?.room)
 
-  const makeRooms = async (ids: string[]): Promise<void> => {
-    const built = newRoomsRequest(plan, game, view, ids)
-    if (!built.ok) {
-      setProblem(built.reason)
-      return
-    }
-    if (await openWorkbench(built.request)) setChosen(new Set())
+  const ask = (built: Built<NewRoomsRequest>): void => {
+    setProblem(built.ok ? null : built.reason)
+    setAsked(built.ok ? built.request : null)
+  }
+  const makeRooms = (ids: string[]): void => ask(newRoomsRequest(plan, game, view, ids))
+  const send = async (request: NewRoomsRequest): Promise<void> => {
+    setAsked(null)
+    if (await openWorkbench(request)) setChosen(new Set())
   }
   const toggle = (id: string): void => setChosen((before) => {
     const next = new Set(before)
@@ -105,25 +112,26 @@ function Linked({ view }: { view: GameView }) {
         <span className="mk-counts">
           <span><i className="made-dot inGame" />게임에 있음 <b>{count(all, 'inGame')}</b></span>
           <span><i className="made-dot making" />만드는 중 <b>{count(all, 'making')}</b></span>
-          <span><i className="made-dot none" />아직 <b>{count(all, 'none')}</b></span>
+          <span><i className="made-dot none" />제작 전 <b>{count(all, 'none')}</b></span>
         </span>
         <button className="btn sm" disabled={opening !== null} onClick={() => void openWorkbench({ screen: 'game', folder: game.folder })}>{opening === 'workbench' ? 'Workbench 여는 중' : 'Workbench에서 열기'}</button>
-        <Popover className="mk-games" buttonClass="btn sm" label="다른 게임 잇기">{(close) => <GamePick close={close} />}</Popover>
+        <Popover className="mk-games" buttonClass="btn sm" label="다른 게임 연결하기">{(close) => <GamePick close={close} />}</Popover>
       </header>
       <Troubles />
       <div className="mk-body">
         <div className="mk-main">
           <div className="mk-scroll">
-            {!all.length && <p className="mk-wait">기획에 인물, {plan.words.foe}, {plan.words.item}, {plan.words.unit}을 적으면 여기에 만들 것으로 나옵니다.</p>}
+            {!all.length && <p className="mk-wait">기획 전체에서 인물, {plan.words.foe}, {plan.words.item}, {plan.words.unit} 등을 추가하면 여기에 제작 목록이 나옵니다.</p>}
             {groups.map((group) => <AssetGroup key={group.key} name={group.name} refs={sorted(group.refs)} view={view} carry={carry} />)}
             {units.length > 0 && (
               <section className="mk-group" aria-label={plan.words.unit}>
                 <header>
                   <h3>{plan.words.unit}</h3><span>{count(units, 'inGame')} / {units.length}</span>
-                  {free.length > 0 && (
+                  {(hasMade || free.length > 0) && (
                     <div className="mk-row" onClick={(event) => event.stopPropagation()}>
-                      <button className="text-button" onClick={() => setChosen(picked.length === free.length ? new Set() : new Set(free))}>{picked.length === free.length ? '고른 것 풀기' : '아직 없는 것 모두 고르기'}</button>
-                      <button className="btn sm pri" disabled={!picked.length || opening !== null} onClick={() => void makeRooms(picked)}>{picked.length ? `빈 방 ${picked.length}개 만들기` : '빈 방 만들기'}</button>
+                      {hasMade && <button className="btn sm" title="이미 만든 방의 목표, 문 조건, 스케치를 다시 보냅니다" disabled={opening !== null} onClick={() => ask(resendRequest(plan, game, view))}>기획 다시 보내기</button>}
+                      {free.length > 0 && <><button className="text-button" onClick={() => setChosen(picked.length === free.length ? new Set() : new Set(free))}>{picked.length === free.length ? '선택 해제' : '제작 전인 항목 모두 고르기'}</button>
+                      <button className="btn sm pri" disabled={!picked.length || opening !== null} onClick={() => makeRooms(picked)}>{picked.length ? `빈 방 ${picked.length}개 만들기` : '빈 방 만들기'}</button></>}
                     </div>
                   )}
                 </header>
@@ -136,10 +144,11 @@ function Linked({ view }: { view: GameView }) {
           <Loose loose={view.loose} carry={carry} />
         </div>
         <aside className="side mk-side" onClick={(event) => event.stopPropagation()}>
-          <MakeSide view={view} onMakeRoom={(id) => void makeRooms([id])} />
+          <MakeSide view={view} onMakeRoom={(id) => makeRooms([id])} />
           <Gaps view={view} />
         </aside>
       </div>
+      {asked && <SendSheet summary={roomsSummary(plan, view, asked)} onClose={() => setAsked(null)} onSend={() => void send(asked)} />}
       {carry.ghost}
     </>
   )
@@ -154,19 +163,19 @@ function AssetGroup({ name, refs, view, carry }: { name: string; refs: PieceRef[
   const toMake = refs.filter((ref) => !plain.includes(ref))
   // 접힌 것을 고르고 왔으면 펴서 보인다.
   const isOpen = open || plain.some((ref) => ref.piece.id === selected)
-  const put = (list: PieceRef[], noArt: boolean): void => edit((before) => setNoArt(before, list.map((ref) => ref.piece.id), noArt), noArt ? `「${name}」 그림 없이 쓰기` : `「${name}」 다시 만들 것에 넣기`)
+  const put = (list: PieceRef[], noArt: boolean): void => edit((before) => setNoArt(before, list.map((ref) => ref.piece.id), noArt), noArt ? `「${name}」 그림 없이 쓰기` : `「${name}」 제작 목록에 다시 넣기`)
   const card = (ref: PieceRef) => <MakeCard key={ref.piece.id} item={ref} made={view.made.get(ref.piece.id)} over={carry.isOver('asset', ref.piece.id)} />
   return (
     <section className="mk-group" aria-label={name}>
       <header>
         <h3>{name}</h3>{toMake.length > 0 && <span>{inState('inGame').length} / {toMake.length}</span>}
-        {none.length > 0 && <button className="text-button mk-plain-all" title="그림을 만들지 않을 것이면 남은 일에서 뺍니다" onClick={(event) => { event.stopPropagation(); put(none, true) }}>{none.length === refs.length ? '모두' : `아직인 ${none.length}개`} 그림 없이 쓰기</button>}
+        {none.length > 0 && <button className="text-button mk-plain-all" title="그림이 필요 없는 항목은 남은 작업에서 뺍니다" onClick={(event) => { event.stopPropagation(); put(none, true) }}>{none.length === refs.length ? '모두' : `제작 전인 ${none.length}개`} 그림 없이 쓰기</button>}
       </header>
       {toMake.length > 0 && <div className="mk-cards">{toMake.map(card)}</div>}
       {plain.length > 0 && (
         <div className="mk-plain" onClick={(event) => event.stopPropagation()}>
           <button className="text-button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>그림 없이 씀 {plain.length}</button>
-          {isOpen && <button className="text-button" onClick={() => put(plain, false)}>모두 다시 만들 것에 넣기</button>}
+          {isOpen && <button className="text-button" onClick={() => put(plain, false)}>모두 제작 목록에 다시 넣기</button>}
         </div>
       )}
       {isOpen && plain.length > 0 && <div className="mk-cards">{plain.map(card)}</div>}
@@ -191,8 +200,8 @@ function Troubles() {
   return (
     <>
       {game.problems.map((text) => <p key={text} className="mk-trouble bad-text">{text}</p>)}
-      {!game.library && <div className="mk-trouble" onClick={(event) => event.stopPropagation()}>aixel 라이브러리를 고르면 aixel로 넘길 수 있고, 만드는 중인 그림도 보입니다. <button className="btn sm" onClick={() => void pick()}>라이브러리 고르기</button></div>}
-      {game.library && !game.isInLibrary && <p className="mk-trouble">aixel 라이브러리가 아직 이 게임을 모릅니다. Workbench에서 이 게임에 라이브러리를 이으면, 새 에셋에 게임의 색과 크기가 저절로 들어갑니다.</p>}
+      {!game.library && <div className="mk-trouble" onClick={(event) => event.stopPropagation()}>aixel 라이브러리를 고르면 aixel에서 에셋을 만들고, 만드는 중인 그림도 볼 수 있습니다. 라이브러리가 없으면 aixel에서 「라이브러리 열기」로 빈 폴더를 고르고 「새 라이브러리로 만들기」를 누르세요. <button className="btn sm" onClick={() => void pick()}>라이브러리 고르기</button></div>}
+      {game.library && !game.isInLibrary && <p className="mk-trouble">아직 이 게임이 aixel 라이브러리와 연결되지 않았습니다. Workbench에서 연결하면 새 에셋에 게임의 색과 크기가 자동으로 적용됩니다.</p>}
     </>
   )
 }

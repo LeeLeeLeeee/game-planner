@@ -23,7 +23,7 @@ export function ItemCard({ kind, item, short = false, carried = false, onPointer
       <div className="item-text">
         <b><ConfDot conf={item.conf} />{isPicked ? <PieceText kind={kind} piece={item} field="name" placeholder="이름" /> : item.name || <em>이름 없음</em>}{item.boss && <small className="gold">큰 고비</small>}<MadeTag id={item.id} dot={short} /></b>
         {!short && item.line && <p>{item.line}</p>}
-        {!short && item.lose && <p className="item-lose">{kind === 'item' ? '대신' : '대하는 법:'} {item.lose}</p>}
+        {!short && item.lose && <p className="item-lose">{kind === 'item' ? '대신' : '대처법:'} {item.lose}</p>}
       </div>
     </PieceBox>
   )

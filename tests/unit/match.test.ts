@@ -141,8 +141,8 @@ describe('다른 곳', () => {
 
   it('화면 크기와 보는 방향은 기본값이면 기본값이라고 말한다', () => {
     const plain = reading({ screen: { width: 480, height: 270, isDefault: true }, view: { value: 'top', isDefault: false } })
-    expect(gap(plan, plain, 'screen').game).toBe('480×270 (따로 정하지 않은 기본값)')
-    expect(gap(plan, plain, 'view').game).toBe('위에서 봄')
+    expect(gap(plan, plain, 'screen').game).toBe('480×270 (기본값)')
+    expect(gap(plan, plain, 'view').game).toBe('탑뷰')
     const fitted = compareGame(plan, plain).differences.reduce(fitToGame, plan)
     expect(fitted.look).toMatchObject({ width: 480, height: 270, view: 'top' })
   })
@@ -190,6 +190,6 @@ describe('파일로 알 수 없는 것', () => {
   it('게임의 규칙은 언제나 해 봐야 안다', () => {
     const { unknown } = compareGame(plan, reading())
     expect(unknown.length).toBeGreaterThan(0)
-    expect(unknown.every((one) => one.why.includes('코드로 짠 규칙'))).toBe(true)
+    expect(unknown.every((one) => one.why.includes('코드로 구현한 규칙'))).toBe(true)
   })
 })

@@ -7,7 +7,7 @@ import { ideaPrompt, keyOf } from '../../src/shared/ideaPrompt'
 import { ADDABLE, applyIdea, declineIdea, ideaFields, ideaText, isTooEmpty, removeDeclined, rewriting, targetKey, WAYS, type Idea, type IdeaTarget } from '../../src/shared/ideas'
 import { connections } from '../../src/shared/links'
 import { allPieces, findPiece } from '../../src/shared/pieces'
-import { planSchema, type Plan } from '../../src/shared/plan'
+import { planSchema, SYSTEM_KINDS, TENSION_WORDS, type Plan } from '../../src/shared/plan'
 import { example, EXAMPLES } from './examples'
 
 const setOf = (plan: Plan, role: 'item' | 'foe') => plan.sets.find((set) => set.role === role)!
@@ -41,6 +41,17 @@ function answerFor(plan: Plan, target: IdeaTarget, names: string[], uses: number
     basis: '「이름표」 [3]에서', uses, cost: '그림 하나'
   }))
   return { candidates }
+}
+
+/** AI에게 보낸 선택지를 하나씩 골라 답하고, 읽어서 기획에 넣은 결과들. */
+function readChoices(plan: Plan, target: IdeaTarget, name: string) {
+  const prompt = ideaPrompt(plan, target)
+  const { properties } = (prompt.schema as { properties: { candidates: { items: { properties: Record<string, { enum: string[] }> } } } }).properties.candidates.items
+  return properties[name].enum.map((choice) => {
+    const [candidate] = answerFor(plan, target, ['새로 만든 이름']).candidates
+    const [idea] = readIdeas({ candidates: [{ ...candidate, [name]: choice }] }, plan, target, prompt)!
+    return applied(plan, target, idea)
+  })
 }
 
 describe('채울 칸', () => {
@@ -109,7 +120,7 @@ describe('다르게 적기', () => {
     const { plan: after, label } = applied(plan, target, { ...ideaFor(plan, target, { line: '돌아와 막는다' }), way: WAYS[2] })
     expect(findPiece(after, foe.id)?.piece).toEqual({ ...foe, line: '돌아와 막는다' })
     expect(after.links).toEqual(plan.links)
-    expect(label).toContain('다르게 적음')
+    expect(label).toContain('다시 씀')
   })
 })
 
@@ -141,6 +152,18 @@ describe('기획에 넣기', () => {
     expect(level[2]).toMatchObject({ name: '새 name', tension: 5 })
     const system = addTarget(plan, 'system')
     expect(applied(plan, system, ideaFor(plan, system)).plan.rules.systems.at(-1)?.kind).toBe('relation')
+  })
+
+  it.each(TENSION_WORDS)('긴장 단계(%s)의 말은 겹치지 않고, 고른 말이 그 단계로 들어간다', (tensionWords) => {
+    const plan = { ...example('hunt'), tensionWords }
+    const target = addTarget(plan, 'unit')
+    expect(readChoices(plan, target, 'tension').map(({ plan: after, id }) => findPiece(after, id!)?.piece)).toMatchObject([1, 2, 3, 4, 5].map((tension) => ({ tension })))
+  })
+
+  it('규칙 종류의 말은 겹치지 않고, 고른 말이 저장하는 값으로 들어간다', () => {
+    const plan = example('hunt')
+    const target = addTarget(plan, 'system')
+    expect(readChoices(plan, target, 'kind').map(({ plan: after, id }) => findPiece(after, id!)?.piece)).toMatchObject(SYSTEM_KINDS.map((kind) => ({ kind })))
   })
 
   it('채우기는 그 칸만 바꾸고, 소개는 세 칸에 들어간다', () => {
@@ -215,7 +238,7 @@ describe('AI에게 보낼 글', () => {
     const target = addTarget(plan, 'foe')
     const idea = ideaFor(plan, target, { name: '길 잃은 강아지', line: '따라온다' })
     const { text } = ideaPrompt(declineIdea(plan, target, idea, '이 게임 느낌이 아님'), target, ['헌 신발: 쫓아온다'])
-    expect(text).toContain('길 잃은 강아지: 따라온다 (까닭: 이 게임 느낌이 아님)')
+    expect(text).toContain('길 잃은 강아지: 따라온다 (이유: 이 게임 느낌이 아님)')
     expect(text).toContain('헌 신발: 쫓아온다')
   })
 

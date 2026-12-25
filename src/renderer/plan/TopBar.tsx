@@ -28,15 +28,15 @@ export function TopBar({ view, onHome, onUndo, onRedo }: Props) {
       <span className="top-title">{plan.title || '이름 없는 게임'}</span>
       <span className="saved" role="status">{saveText(view)}</span>
       <div className="top-right">
-        <Popover className="review-menu" label={<>다시 볼 것 <b className={found.length ? 'gold' : ''}>{found.length}</b></>}>
+        <Popover className="review-menu" label={<>검토할 항목 <b className={found.length ? 'gold' : ''}>{found.length}</b></>}>
           {(close) => <ReviewList found={found} close={close} />}
         </Popover>
-        <Popover className="brief-menu" label="기획 글">{(close) => <BriefMenu close={close} />}</Popover>
+        <Popover className="brief-menu" label="기획서">{(close) => <BriefMenu close={close} />}</Popover>
         {out.length + plan.declined.length > 0 && (
-          <Popover className="drawer-menu" label={<>서랍 <b>{out.length + plan.declined.length}</b></>}>{() => <DrawerList />}</Popover>
+          <Popover className="drawer-menu" label={<>보관함 <b>{out.length + plan.declined.length}</b></>}>{() => <DrawerList />}</Popover>
         )}
-        <button className="btn icon" disabled={!view.undo} onClick={onUndo} aria-label="되돌리기" title={view.undo ? `되돌리기: ${view.undo}` : '되돌릴 것이 없음'}><Icon name="undo" /></button>
-        <button className="btn icon" disabled={!view.redo} onClick={onRedo} aria-label="다시 하기" title={view.redo ? `다시 하기: ${view.redo}` : '다시 할 것이 없음'}><Icon name="redo" /></button>
+        <button className="btn icon" disabled={!view.undo} onClick={onUndo} aria-label="되돌리기" title={view.undo ? `되돌리기: ${view.undo}` : '되돌릴 작업이 없습니다'}><Icon name="undo" /></button>
+        <button className="btn icon" disabled={!view.redo} onClick={onRedo} aria-label="다시 하기" title={view.redo ? `다시 하기: ${view.redo}` : '다시 할 작업이 없습니다'}><Icon name="redo" /></button>
       </div>
     </header>
   )
@@ -60,7 +60,7 @@ function BriefMenu({ close }: { close: () => void }) {
   }
   const copy = run(async () => {
     await window.planner.copyText(text())
-    return '기획 글을 복사했습니다'
+    return '기획서를 복사했습니다'
   })
   const save = run(async () => {
     const answer = await window.planner.saveText(`${plan.title || '이름 없는 게임'} 기획.md`, text())
@@ -70,8 +70,8 @@ function BriefMenu({ close }: { close: () => void }) {
   })
   return (
     <>
-      <h3>기획 글</h3>
-      <p className="dim-text">세계관, 이야기, 성장, 난이도까지 기획 전체를 글 하나로 적습니다. AI에게 게임을 짜게 할 때 읽히세요. 게임에 저절로 들어가지는 않습니다.</p>
+      <h3>기획서</h3>
+      <p className="dim-text">세계관, 이야기, 성장, 난이도까지 기획 전체를 문서 하나로 정리합니다. AI에게 게임 제작을 맡길 때 전달하세요. 게임에 자동으로 반영되지는 않습니다.</p>
       {problem && <p className="bad-text" role="alert">{problem}</p>}
       <div className="brief-row"><button className="btn sm pri" onClick={() => void copy()}>복사</button><button className="btn sm" onClick={() => void save()}>파일로 저장</button></div>
     </>
@@ -80,21 +80,21 @@ function BriefMenu({ close }: { close: () => void }) {
 
 function saveText({ saving, error, conflict }: SessionView): string {
   if (error || conflict) return '저장 안 됨'
-  return saving ? '저장하는 중' : '저장됨'
+  return saving ? '저장 중' : '저장됨'
 }
 
 function ReviewList({ found, close }: { found: Finding[]; close: () => void }) {
   const { edit, go } = usePlan()
   const visit = (finding: Finding): void => {
     const { review } = finding
-    if (review) edit((plan) => removeReview(plan, review), '다시 볼 것 봄')
+    if (review) edit((plan) => removeReview(plan, review), '검토할 항목 확인')
     go(finding.screen, finding.piece)
     close()
   }
   return (
     <>
-      <h3>다시 볼 것</h3>
-      {!found.length && <p className="dim-text">지금은 없습니다. 고친 것 때문에 어긋나는 곳이 생기면 여기 나옵니다.</p>}
+      <h3>검토할 항목</h3>
+      {!found.length && <p className="dim-text">지금은 없습니다. 기획을 고치다 서로 맞지 않는 내용이 생기면 여기에 표시합니다.</p>}
       {found.map((finding) => (
         <button key={finding.id} className={`review ${finding.severe ? 'bad' : ''}`} onClick={() => visit(finding)}>
           <b>{finding.what}</b>
@@ -110,7 +110,7 @@ function DrawerList() {
   const out = drawer(plan)
   return (
     <>
-      {out.length > 0 && <><h3>서랍</h3><p className="dim-text">뺀 것은 여기 남습니다. 되살리면 이어진 것도 돌아옵니다.</p></>}
+      {out.length > 0 && <><h3>보관함</h3><p className="dim-text">뺀 항목은 여기에 보관합니다. 되살리면 연결도 함께 돌아옵니다.</p></>}
       {out.map((ref) => (
         <div key={ref.piece.id} className="drawer-row">
           <small>{ref.set?.name || kindLabel(plan, ref.kind)}</small>
@@ -120,12 +120,12 @@ function DrawerList() {
       ))}
       {plan.declined.length > 0 && (
         <section className="declined">
-          <h3>이건 아님</h3>
-          <p className="dim-text">거절한 AI 후보입니다. 다음 후보가 이것과 까닭을 피합니다. 지우면 다시 나올 수 있습니다.</p>
+          <h3>제외한 AI 후보</h3>
+          <p className="dim-text">다음 후보를 만들 때 제외한 후보와 이유를 참고해 비슷한 것을 피합니다. 여기서 지우면 다시 나올 수 있습니다.</p>
           {plan.declined.map((one) => (
             <div key={`${one.kind}:${one.text}`} className="drawer-row two">
               <span>{one.text}<small>{one.why}</small></span>
-              <button className="btn sm" onClick={() => edit((before) => removeDeclined(before, one), '거절한 것 지우기')}>지우기</button>
+              <button className="btn sm" onClick={() => edit((before) => removeDeclined(before, one), '제외한 후보 지우기')}>지우기</button>
             </div>
           ))}
         </section>

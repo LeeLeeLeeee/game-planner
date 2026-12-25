@@ -24,7 +24,7 @@ export function TimeShape() {
   const percent = (minutes: number): string => `${(minutes / total) * 100}%`
   const at = (unit: Unit) => ({ left: percent(starts.get(unit.id) ?? 0), width: percent(unit.minutes) })
   const step = tickStep(total)
-  const reorder = useReorder('segment', units.map((unit) => unit.id), (id, before) => edit((now) => movePiece(now, id, before), '차례 바꾸기'))
+  const reorder = useReorder('segment', units.map((unit) => unit.id), (id, before) => edit((now) => movePiece(now, id, before), '순서 바꾸기'))
 
   const pull = (unit: Unit) => (event: React.PointerEvent): void => {
     const perPixel = total / (track.current?.clientWidth || 1)
@@ -62,14 +62,14 @@ export function TimeShape() {
         </div>
       </div>
       <div className="time-row">
-        <span>고르는 때</span>
+        <span>선택 횟수</span>
         <div onClick={(event) => event.stopPropagation()}>
           {units.map((unit) => {
             const picks = unit.byShape.time?.picks ?? 0
             return (
               <div key={unit.id} className="picks" style={at(unit)}>
-                {picks > 0 && <button aria-label={`${unit.name} 고르는 횟수 줄이기`} title="누르면 하나 줄어듦" onClick={() => setPicks(unit, -1)}>{Array.from({ length: picks }, (_, index) => <i key={index} />)}</button>}
-                <button aria-label={`${unit.name} 고르는 횟수 늘리기`} onClick={() => setPicks(unit, 1)}>+</button>
+                {picks > 0 && <button aria-label={`${unit.name} 선택 횟수 줄이기`} title="누르면 한 번 줄임" onClick={() => setPicks(unit, -1)}>{Array.from({ length: picks }, (_, index) => <i key={index} />)}</button>}
+                <button aria-label={`${unit.name} 선택 횟수 늘리기`} onClick={() => setPicks(unit, 1)}>+</button>
               </div>
             )
           })}

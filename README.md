@@ -23,6 +23,7 @@ npm start                # 고치면서 볼 때는 npm run dev
 
 ## 이은 게임
 - 게임 폴더와 aixel 라이브러리는 읽기만 한다. 고치는 일은 aixel과 Workbench를 열어 넘기고, 사용자가 그 앱에서 확인해야 만들어진다. 요청의 모양은 `src/shared/game.ts`에 있다.
+- 방의 목표, 스케치, 문 조건은 「빈 방 만들기」와 「기획 다시 보내기」로 함께 넘어간다. 바뀐 것을 가리고 적용하는 일은 Workbench가 한다. 앱이 처음 넣은 방 그림은 사람이 그린 것이 아니므로 보내지 않는다(`src/shared/sketch.ts`).
 - 짝은 만들 때 남은 표시(에셋 `meta.json`의 `plannedAs`, 게임의 `.workbench/planned.json`)나 사람이 고른 것으로만 정한다. 이름이 같으면 권하기만 한다.
 - 두 앱은 이 저장소 옆이나 `~/agent-lab`에서 찾는다. 다른 곳에 있으면 환경 변수 `GAME_PLANNER_AIXEL`, `GAME_PLANNER_WORKBENCH`로 앱 폴더를 알린다.
 - 게임 목록은 Workbench의 설정에서 읽는다. `WB_USER_DATA`가 있으면 그 폴더의 것을 읽는다.

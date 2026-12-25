@@ -83,7 +83,7 @@ function PieceList<K extends PieceKind>({ kind, pieces, limits, className = '', 
   const level = useContext(FoldLevel)
   const [open, setOpen] = useState(false)
   const limit = limits[Math.min(level, limits.length - 1)]
-  const reorder = useReorder(kind, pieces.map((piece) => piece.id), (id, before) => edit((now) => movePiece(now, id, before), '차례 바꾸기'))
+  const reorder = useReorder(kind, pieces.map((piece) => piece.id), (id, before) => edit((now) => movePiece(now, id, before), '순서 바꾸기'))
   const hidden = pieces.length - limit
   // 고른 것이 접힌 쪽에 있으면 펴서 보인다.
   const all = open || pieces.slice(limit).some((piece) => piece.id === selected)
@@ -105,12 +105,12 @@ function Empty({ kind, why, action, onClick }: { kind: Exclude<AddableKind, 'ite
   const { plan } = usePlan()
   return (
     <div className="void">
-      <b>아직 안 정함</b>
-      <em>나중이어도 됨</em>
+      <b>미정</b>
+      <em>나중에 추가해도 됩니다.</em>
       <p>{why}</p>
       <div className="void-row">
         <button className="btn sm" onClick={(event) => { event.stopPropagation(); onClick() }}>{action}</button>
-        <AiButton target={{ do: 'add', kind }} name={kindLabel(plan, kind)} label="후보 셋 보기" />
+        <AiButton target={{ do: 'add', kind }} name={kindLabel(plan, kind)} label="후보 3개 보기" />
       </div>
     </div>
   )
@@ -125,20 +125,20 @@ function WorldZone() {
   return (
     <section className="zone">
       <header className="zone-head"><ZoneLink to="world">세계관</ZoneLink>{laws.length > 0 && <AiButton target={{ do: 'add', kind: 'law' }} name="세계의 규칙" />}<Plus label="세계의 규칙" onClick={() => add('law')} /></header>
-      {!laws.length && <Empty kind="law" why="규칙 하나만 있어도 적과 레벨이 거기서 나옵니다" action="세계의 규칙 적기" onClick={() => add('law')} />}
+      {!laws.length && <Empty kind="law" why="이 세계의 규칙을 바탕으로 적과 레벨을 구상해 보세요." action="세계의 규칙 추가하기" onClick={() => add('law')} />}
       <PieceList kind="law" pieces={laws} limits={[4, 3, 3, 2, 2]} boxClass="law">
-        {(law) => <><ConfDot conf={law.conf} /><PieceText kind="law" piece={law} field="text" placeholder="이 세계에서는" /></>}
+        {(law) => <><ConfDot conf={law.conf} /><PieceText kind="law" piece={law} field="text" placeholder="어떤 규칙이 있나요?" /></>}
       </PieceList>
       <PieceList kind="place" pieces={places} limits={[4]} className="places" boxClass="place">
-        {(place) => <><PlaceArt name={place.art} palette={plan.look.palette} /><PieceText kind="place" piece={place} field="name" placeholder="장소" /></>}
+        {(place) => <><PlaceArt name={place.art} palette={plan.look.palette} /><PieceText kind="place" piece={place} field="name" placeholder="장소 이름" /></>}
       </PieceList>
       <Extras kinds={['side', 'past']} adds={['place']}>
         {(kind) => (kind === 'side'
           ? <PieceList kind="side" pieces={sides} limits={[6]} className="tags" boxClass="tag">
-              {(side) => <><i className="side-color" style={{ background: side.color || 'var(--g2)' }} /><PieceText kind="side" piece={side} field="name" placeholder="세력" /></>}
+              {(side) => <><i className="side-color" style={{ background: side.color || 'var(--g2)' }} /><PieceText kind="side" piece={side} field="name" placeholder="세력 이름" /></>}
             </PieceList>
           : <PieceList kind="past" pieces={past} limits={[6]} className="tags" boxClass="tag past">
-              {(one) => <PieceText kind="past" piece={one} field="name" placeholder="지난 일" />}
+              {(one) => <PieceText kind="past" piece={one} field="name" placeholder="사건 이름" />}
             </PieceList>)}
       </Extras>
     </section>
@@ -169,7 +169,7 @@ function Extras<K extends PieceKind>({ kinds, adds = [], children }: { kinds: K[
           const isLit = mine.some((ref) => near(ref.piece.id) === 'lit')
           return <button key={kind} className={`has ${shown === kind ? 'on' : ''} ${isLit ? 'lit' : ''}`} aria-expanded={shown === kind} onClick={act(() => setOpen(shown === kind ? null : kind))}>{label} <b>{mine.length}</b></button>
         })}
-        {shown && <button className="plus" aria-label={`${kindLabel(plan, shown)} 더하기`} onClick={act(() => add(shown))}>+</button>}
+        {shown && <button className="plus" aria-label={`${kindLabel(plan, shown)} 추가`} onClick={act(() => add(shown))}>+</button>}
         {shownTarget && <AiButton target={shownTarget} name={kindLabel(plan, shownTarget.kind)} />}
       </div>
       {shown && children(shown)}
@@ -185,12 +185,12 @@ function PeopleZone() {
   return (
     <section className="zone">
       <header className="zone-head"><ZoneLink to="story">인물</ZoneLink>{!people.length && <FoldButton label="접기" onClick={toggle} />}{people.length > 0 && <AiButton target={{ do: 'add', kind: 'person' }} name="인물" />}<Plus label="인물" onClick={() => add('person')} /></header>
-      {!people.length && <Empty kind="person" why="인물이 없는 게임도 됩니다" action="인물 하나 적기" onClick={() => add('person')} />}
+      {!people.length && <Empty kind="person" why="인물이 없는 게임이라면 비워 두세요." action="인물 추가하기" onClick={() => add('person')} />}
       <PieceList kind="person" pieces={people} limits={[4, 4, 3, 2, 1]} boxClass="person">
         {(person) => (
           <>
             <Mark piece={{ ...person, icon: person.icon || 'person' }} size={32} />
-            <div><PieceText kind="person" piece={person} field="name" placeholder="이름" /> <MadeTag id={person.id} /><p><PieceText kind="person" piece={person} field="want" placeholder="무엇을 원하나" /></p></div>
+            <div><PieceText kind="person" piece={person} field="name" placeholder="이름" /> <MadeTag id={person.id} /><p><PieceText kind="person" piece={person} field="want" placeholder="무엇을 원하나요?" /></p></div>
           </>
         )}
       </PieceList>
@@ -206,16 +206,16 @@ function StoryZone() {
     return (
       <section className="zone">
         <header className="zone-head"><ZoneLink to="story">배경 한 줄</ZoneLink><FoldButton label="이야기 펴기" onClick={toggle} /></header>
-        <p className="backdrop"><EditableText value={plan.story.backdrop} placeholder="이야기 대신 배경 한 줄" onCommit={(backdrop) => edit((before) => ({ ...before, story: { ...before.story, backdrop } }), '배경 한 줄')} /></p>
+        <p className="backdrop"><EditableText value={plan.story.backdrop} placeholder="배경을 한 줄로 적어 주세요" onCommit={(backdrop) => edit((before) => ({ ...before, story: { ...before.story, backdrop } }), '배경 한 줄')} /></p>
       </section>
     )
   }
   return (
     <section className="zone">
       <header className="zone-head"><ZoneLink to="story">이야기</ZoneLink><FoldButton label="접기" onClick={toggle} /><AiButton target={{ do: 'add', kind: 'scene' }} name="이야기" /><Plus label="이야기" onClick={() => add('scene')} /></header>
-      {!scenes.length && <p className="dim-text">결말이나 가장 큰 순간부터 적어도 됩니다.</p>}
+      {!scenes.length && <p className="dim-text">결말이나 클라이맥스부터 적어도 됩니다.</p>}
       <PieceList kind="scene" pieces={scenes} limits={[6, 4, 2, 2, 1]} className="tags" boxClass="tag scene-tag">
-        {(scene) => <>{(scene.kind === 'peak' || scene.kind === 'ending') && <small>{SCENE_KIND_LABELS[scene.kind]}</small>}<PieceText kind="scene" piece={scene} field="title" placeholder="무슨 일이 일어나나" /></>}
+        {(scene) => <>{(scene.kind === 'peak' || scene.kind === 'ending') && <small>{SCENE_KIND_LABELS[scene.kind]}</small>}<PieceText kind="scene" piece={scene} field="title" placeholder="무슨 일이 일어나나요?" /></>}
       </PieceList>
     </section>
   )
@@ -235,17 +235,17 @@ function LookZone() {
   )
   return (
     <section className="zone">
-      <header className="zone-head"><ZoneLink to="look">화면과 조작</ZoneLink><span className="screen-size"><button title="누르면 옆, 위, 비스듬히 차례로 바뀜" onClick={() => put({ view: nextView }, '보는 쪽')}>{VIEW_LABELS[look.view]}</button>{size('width', '화면 너비')}×{size('height', '화면 높이')}</span></header>
+      <header className="zone-head"><ZoneLink to="look">화면과 조작</ZoneLink><span className="screen-size"><button title="누르면 사이드뷰, 탑뷰, 쿼터뷰 순서로 바뀝니다" onClick={() => put({ view: nextView }, '시점')}>{VIEW_LABELS[look.view]}</button>{size('width', '화면 너비')}×{size('height', '화면 높이')}</span></header>
       {hasScene(look.art) && <div className="scene-frame"><SceneArt name={look.art} /></div>}
       {picked && <p className="dim-text">{picked.name}. {picked.line}</p>}
-      {!picked && <p className="look-line"><EditableText value={look.line} placeholder="첫 장면을 말로 적기" onCommit={(line) => put({ line }, '첫 장면')} /></p>}
+      {!picked && <p className="look-line"><EditableText value={look.line} placeholder="첫 화면에 무엇이 보이나요?" onCommit={(line) => put({ line }, '첫 장면')} /></p>}
       <Extras kinds={['action', 'music']}>
         {(kind) => (kind === 'action'
           ? <PieceList kind="action" pieces={active(look.actions)} limits={[8]} className="tags" boxClass="tag">
-              {(action) => <>{action.key && <kbd>{action.key}</kbd>}<PieceText kind="action" piece={action} field="name" placeholder="무엇을 하나" />{action.ability && <small className="gold">얻음</small>}</>}
+              {(action) => <>{action.key && <kbd>{action.key}</kbd>}<PieceText kind="action" piece={action} field="name" placeholder="무엇을 하나요?" />{action.ability && <small className="gold">획득</small>}</>}
             </PieceList>
           : <PieceList kind="music" pieces={active(look.music)} limits={[6]} className="tags" boxClass="tag">
-              {(music) => <><span aria-hidden="true">♪</span><PieceText kind="music" piece={music} field="name" placeholder="음악" /></>}
+              {(music) => <><span aria-hidden="true">♪</span><PieceText kind="music" piece={music} field="name" placeholder="음악 이름" /></>}
             </PieceList>)}
       </Extras>
     </section>
@@ -259,14 +259,14 @@ function RulesZone() {
   return (
     <section className="zone">
       <header className="zone-head"><ZoneLink to="rules">규칙과 성장</ZoneLink>{systems.length > 0 && <AiButton target={{ do: 'add', kind: 'system' }} name="규칙" />}<Plus label="규칙" onClick={() => add('system')} /></header>
-      {!systems.length && <Empty kind="system" why="무엇이 늘고 무엇이 줄어드는지" action="규칙 하나 적기" onClick={() => add('system')} />}
+      {!systems.length && <Empty kind="system" why="어떤 행동을 하면 무엇이 늘거나 줄어드나요?" action="규칙 추가하기" onClick={() => add('system')} />}
       <PieceList kind="system" pieces={systems} limits={[7, 7, 7, 5, 3]} boxClass="system">
-        {(system) => <><Glyph name={SYSTEM_GLYPHS[system.kind]} size={15} /><PieceText kind="system" piece={system} field="name" placeholder="규칙" /><small>{SYSTEM_KIND_LABELS[system.kind]}</small></>}
+        {(system) => <><Glyph name={SYSTEM_GLYPHS[system.kind]} size={15} /><PieceText kind="system" piece={system} field="name" placeholder="규칙 이름" /><small>{SYSTEM_KIND_LABELS[system.kind]}</small></>}
       </PieceList>
       <Extras kinds={['step']}>
         {() => (
           <PieceList kind="step" pieces={steps} limits={[6]} className="tags" boxClass="tag">
-            {(step) => <><span aria-hidden="true">↑</span><PieceText kind="step" piece={step} field="name" placeholder="무엇이 느나" /></>}
+            {(step) => <><span aria-hidden="true">↑</span><PieceText kind="step" piece={step} field="name" placeholder="무엇이 성장하나요?" /></>}
           </PieceList>
         )}
       </Extras>
@@ -282,7 +282,7 @@ function Trays() {
 function Tray({ itemSet }: { itemSet: ItemSet }) {
   const { edit, add, go, setOpenSet } = usePlan()
   const items = active(itemSet.items)
-  const reorder = useReorder(itemSet.id, items.map((item) => item.id), (id, before) => edit((plan) => movePiece(plan, id, before), '차례 바꾸기'))
+  const reorder = useReorder(itemSet.id, items.map((item) => item.id), (id, before) => edit((plan) => movePiece(plan, id, before), '순서 바꾸기'))
   const rename = (name: string): void => edit((plan) => ({ ...plan, sets: plan.sets.map((set) => (set.id === itemSet.id ? { ...set, name } : set)) }), `목록 이름을 ${josa(name || '빈 글', '으로', '로')} 바꾸기`)
   return (
     <section className="tray">
@@ -293,7 +293,7 @@ function Tray({ itemSet }: { itemSet: ItemSet }) {
           return <PieceBox key={item.id} id={item.id} className={`item ${className}`} {...drag}><Mark piece={item} size={22} /><MadeTag dot id={item.id} /><PieceText kind={itemSet.role} piece={item} field="name" placeholder="이름" /></PieceBox>
         })}
       </div>}
-      {!items.length && <button className="slot" onClick={(event) => { event.stopPropagation(); add(itemSet.role, itemSet.id) }}>+ {itemSet.name || '첫 이름'}</button>}
+      {!items.length && <button className="slot" onClick={(event) => { event.stopPropagation(); add(itemSet.role, itemSet.id) }}>+ {itemSet.name || '첫 항목'}</button>}
       {items.length > 0 && <Plus label={itemSet.name} onClick={() => add(itemSet.role, itemSet.id)} />}
       <AiButton target={{ do: 'add', kind: itemSet.role, setId: itemSet.id }} name={itemSet.name} />
     </section>

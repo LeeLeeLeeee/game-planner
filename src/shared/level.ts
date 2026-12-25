@@ -148,16 +148,16 @@ export function whyStuck(plan: Plan, id: string): string | null {
   if (seen.has(id)) return null
   const units = new Map(activeUnits(plan).map((unit) => [unit.id, unit]))
   const mine = activeDoors(plan).filter((door) => door.a === id || door.b === id)
-  if (!mine.length) return '이어진 문이 없음'
+  if (!mine.length) return '연결된 문이 없습니다'
   const other = (door: Door): string => (door.a === id ? door.b : door.a)
   const closed = mine.find((door) => door.need && seen.has(other(door)))
-  if (!closed?.need) return `앞의 ${josa(units.get(other(mine[0]))?.name || '방', '이', '가')} 막혀서 함께 못 감`
+  if (!closed?.need) return `앞에 있는 ${josa(units.get(other(mine[0]))?.name || '방', '이', '가')} 막혀 있어 갈 수 없습니다`
   const need = activePieces(plan).get(closed.need)
-  const opens = `${josa(need ? pieceName(need) : '무언가', '이', '가')} 있어야 열리는데`
+  const opens = `문을 열려면 ${josa(need ? pieceName(need) : '무언가', '이', '가')} 필요한데`
   const homes = [...units.values()].filter((unit) => unit.gains.includes(closed.need ?? ''))
-  if (!homes.length) return `${opens} 어느 방에서도 얻지 못함`
-  if (homes.some((unit) => unit.id === id)) return `${opens}, 바로 이 방 안에 있음`
-  return `${opens}, 그것이 있는 ${homes[0].name || '방'}도 못 감`
+  if (!homes.length) return `${opens}, 얻을 수 있는 방이 없습니다`
+  if (homes.some((unit) => unit.id === id)) return `${opens}, 바로 이 방 안에 있습니다`
+  return `${opens}, 그것을 얻는 「${homes[0].name || '방'}」에도 갈 수 없습니다`
 }
 
 /** 얻는 것 하나를 다른 단위로 옮긴다. `to`가 null이면 어디서도 얻지 않는다. */

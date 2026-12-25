@@ -140,7 +140,7 @@ export function growthLine(plan: Plan): { columns: GrowthColumn[]; loose: Gain[]
   const have = new Set(active(plan.look.actions).filter((action) => !action.ability).map((action) => action.id))
   let at = 0
   const columns = [...order, ...stuck].map((unit): GrowthColumn => {
-    const when = stuck.includes(unit) ? '아직 못 감' : plan.level.shapes[0] === 'fork' ? '' : at ? `${minutesText(at)}쯤` : '처음'
+    const when = stuck.includes(unit) ? '아직 갈 수 없음' : plan.level.shapes[0] === 'fork' ? '' : at ? `${minutesText(at)}쯤` : '시작'
     at += unit.minutes
     unit.gains.forEach((id) => have.add(id))
     return { unit, when, gains: cards(find(unit.gains)), missing: find(unit.needs.filter((id) => !have.has(id))) }

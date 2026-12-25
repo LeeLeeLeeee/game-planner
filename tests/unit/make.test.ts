@@ -46,7 +46,7 @@ describe('끝나는 때', () => {
   it('「다시 볼 것」의 늦음과 같은 셈이고, 만들 양에서 열린다', () => {
     const plan = example('shop')
     const late = findings(plan, TODAY).find((one) => one.id === 'due')
-    expect(late).toMatchObject({ screen: 'amount', what: `정한 때보다 ${spanText(lateDays(plan, TODAY))}쯤 늦게 끝날 듯함` })
+    expect(late).toMatchObject({ screen: 'amount', what: `목표일보다 ${spanText(lateDays(plan, TODAY))}쯤 늦어질 것으로 예상됨` })
     const less = plan.make.amounts.reduce((lighter, amount) => updateAmount(lighter, amount.id, { count: 0 }), plan)
     expect(lateDays(less, TODAY)).toBe(0)
     expect(findings(less, TODAY).some((one) => one.id === 'due')).toBe(false)

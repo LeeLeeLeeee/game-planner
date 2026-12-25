@@ -29,7 +29,7 @@ describe('다시 볼 것', () => {
 
   it('장면이 일어나던 곳을 서랍에 넣으면 알린다', () => {
     const [first] = findings(takeOut(example('rpg'), 'r2'), TODAY).filter((one) => one.id === 'homeless:s2')
-    expect(first).toMatchObject({ piece: 's2', why: '일어나던 지역이 서랍에 들어감' })
+    expect(first).toMatchObject({ piece: 's2', why: '이 장면이 나오던 지역이 보관함에 있습니다' })
   })
 
   it('심는 장면이 뒤에 있거나 이야기와 레벨의 차례가 다르면 알린다', () => {
@@ -67,15 +67,15 @@ describe('다음에 정할 것', () => {
     plan = updatePiece(plan, 'loop', plan.intro.loops[0].id, { gain: '빗물', change: '우산이 커진다' })
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'pillar' })
     intro({ pillar: '젖으면 진다' })
-    expect(nextStep(plan, TODAY)).toMatchObject({ screen: 'level', title: '스테이지 셋' })
+    expect(nextStep(plan, TODAY)).toMatchObject({ screen: 'level', title: '스테이지 3개 만들기' })
     for (const name of ['처마', '골목', '다리']) plan = addUnit(plan, 'stages', null, { name }).plan
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'totalMinutes' })
     intro({ totalMinutes: 30 })
-    expect(nextStep(plan, TODAY)?.title).toContain('해 보기')
+    expect(nextStep(plan, TODAY)?.title).toContain('테스트하기')
   })
 
   it('어긋난 곳이 있으면 그것부터 권한다', () => {
-    expect(nextStep(example('lantern'), TODAY)).toMatchObject({ title: '막힌 길 풀기', screen: 'level', piece: 'bell' })
+    expect(nextStep(example('lantern'), TODAY)).toMatchObject({ title: '막힌 길 열기', screen: 'level', piece: 'bell' })
   })
 })
 

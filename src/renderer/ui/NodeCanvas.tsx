@@ -145,7 +145,7 @@ export function NodeCanvas({ nodes, wires, card, drop, className = '', field, pa
             return (
               <PieceBox key={node.id} id={node.id} className={`canvas-unit ${nodeClass?.(node.id) ?? ''} ${wire?.over === node.id ? 'over' : ''}`} style={{ left: at.x, top: at.y, width: card.width, height: card.height }} onPointerDown={move(node)} data-drop={drop} data-drop-id={node.id}>
                 {children(node.id)}
-                {onLink && ['n', 'e', 's', 'w'].map((side) => <i key={side} className={`handle ${side}`} title="다른 곳까지 끌면 이어짐" onPointerDown={link(node.id)} />)}
+                {onLink && ['n', 'e', 's', 'w'].map((side) => <i key={side} className={`handle ${side}`} title="다른 항목까지 끌면 연결됩니다" onPointerDown={link(node.id)} />)}
               </PieceBox>
             )
           })}

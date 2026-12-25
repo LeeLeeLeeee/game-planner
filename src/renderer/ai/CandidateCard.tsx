@@ -23,13 +23,13 @@ export function CandidateCard({ idea, labelled, onPick, onDecline }: Props) {
       {mode === 'read' && (
         <>
           <dl>
-            {idea.basis && <><dt>기댄 것</dt><dd>{idea.basis}</dd></>}
-            {idea.cost && <><dt>{idea.way ? '빠진 뜻' : '포기'}</dt><dd>{idea.cost}</dd></>}
+            {idea.basis && <><dt>근거</dt><dd>{idea.basis}</dd></>}
+            {idea.cost && <><dt>{idea.way ? '빠진 내용' : '부담'}</dt><dd>{idea.cost}</dd></>}
           </dl>
           <div className="ghost-row">
             <button className="btn sm" onClick={() => onPick(idea)}>고르기</button>
-            <button className="text-button" onClick={() => setMode('edit')}>고쳐서 넣기</button>
-            <button className="text-button" onClick={() => setMode('decline')}>이건 아님</button>
+            <button className="text-button" onClick={() => setMode('edit')}>수정해서 넣기</button>
+            <button className="text-button" onClick={() => setMode('decline')}>제외하기</button>
           </div>
         </>
       )}
@@ -69,7 +69,7 @@ function EditCard({ parts, onPick, onBack }: { parts: IdeaPart[]; onPick: (parts
       ))}
       <div className="ghost-row">
         <button className="btn sm" disabled={isEmpty} onClick={put}>이대로 넣기</button>
-        <button className="text-button" onClick={onBack}>그만두기</button>
+        <button className="text-button" onClick={onBack}>취소</button>
       </div>
     </article>
   )
@@ -82,10 +82,10 @@ function Reasons({ onDecline, onBack }: { onDecline: (why: string) => void; onBa
   }
   return (
     <div className="ghost-why">
-      <span>왜 아닌가요? 다음 후보가 피합니다.</span>
+      <span>왜 제외하나요? 다음 후보에 반영합니다.</span>
       {DECLINE_REASONS.map((why) => <button key={why} className="chip" onClick={() => onDecline(why)}>{why}</button>)}
-      <input className="text-input" aria-label="까닭 직접 적기" placeholder="직접 적고 Enter" value={own} onChange={(event) => setOwn(event.target.value)} onKeyDown={keysFor(send, onBack)} />
-      <button className="text-button" onClick={onBack}>그만두기</button>
+      <input className="text-input" aria-label="제외 이유 직접 입력" placeholder="직접 입력하고 Enter" value={own} onChange={(event) => setOwn(event.target.value)} onKeyDown={keysFor(send, onBack)} />
+      <button className="text-button" onClick={onBack}>취소</button>
     </div>
   )
 }

@@ -18,13 +18,13 @@ export function AxisChoices({ set, onAdded }: { set: ItemSet; onAdded?: () => vo
   const used = new Set(set.axes.map((axis) => axis.name))
   const ideas = [...(genre ? GENRE_AXES[genre][set.role] : []), ...USUAL[set.role]].filter(([name]) => !used.has(name))
   const put = (name: string, options: string[]): void => {
-    edit((before) => addAxis(before, set.id, name, options).plan, `기준 ${name ? `「${name}」 ` : ''}더하기`)
+    edit((before) => addAxis(before, set.id, name, options).plan, `기준 ${name ? `「${name}」 ` : ''}추가`)
     onAdded?.()
   }
   return (
     <div className="chips">
       {ideas.map(([name, options]) => <button key={name} className="chip" title={options.join(', ')} onClick={() => put(name, options)}>{name}</button>)}
-      <button className="chip" onClick={() => put('', ['적음', '중간', '많음'])}>내가 이름 짓기</button>
+      <button className="chip" onClick={() => put('', ['적음', '중간', '많음'])}>직접 만들기</button>
     </div>
   )
 }
@@ -37,7 +37,7 @@ export function AxisMenu({ set, side }: { set: ItemSet; side: Side }) {
   const rename = (id: string, name: string): void => edit((before) => renameAxis(before, set.id, id, name), '기준 이름 고치기')
   const remove = (id: string, name: string): void => {
     edit((before) => removeAxis(before, set.id, id), `기준 「${name}」 빼기`)
-    say('기준을 뺐습니다. 자리가 없어진 것은 「아직 자리 없음」에 모입니다')
+    say('기준을 뺐습니다. 놓을 칸이 없어진 항목은 「미배치」로 옮겼습니다')
   }
   return (
     <span className="axis-menu">

@@ -12,7 +12,7 @@ import { useSize } from '../ui/useSize'
 
 const CARD = 190
 const ROW = 66
-const MARKS = [{ tempo: 50, name: '숨 쉬듯' }, { tempo: 75, name: '걷는' }, { tempo: 105, name: '빠르게 걷는' }, { tempo: 135, name: '달리는' }, { tempo: 165, name: '쫓기는' }]
+const MARKS = [{ tempo: 50, name: '아주 느림' }, { tempo: 75, name: '느림' }, { tempo: 105, name: '보통' }, { tempo: 135, name: '빠름' }, { tempo: 165, name: '아주 빠름' }]
 
 /** 음악을 느린 데서 빠른 데로 놓는 줄. 왼쪽의 점이 그 빠르기로 뛴다. */
 export function TempoLine() {
@@ -27,11 +27,11 @@ export function TempoLine() {
   const write = (event: MouseEvent): void => {
     event.stopPropagation()
     const left = line.current?.getBoundingClientRect().left ?? 0
-    create('music', (before) => addPiece(before, 'music', { tempo: tempoAt((event.clientX - left) / room) }), '음악 더하기')
+    create('music', (before) => addPiece(before, 'music', { tempo: tempoAt((event.clientX - left) / room) }), '음악 추가')
   }
   return (
     <section>
-      <header className="zone-head"><h2>음악의 빠르기</h2><AiButton target={{ do: 'add', kind: 'music' }} name="음악" /><Plus label="음악" onClick={() => add('music')} /><span className="spec">줄의 빈 곳을 누르면 그 빠르기의 음악을 적습니다</span></header>
+      <header className="zone-head"><h2>음악 템포</h2><AiButton target={{ do: 'add', kind: 'music' }} name="음악" /><Plus label="음악" onClick={() => add('music')} /><span className="spec">빈 곳을 누르면 그 템포의 음악을 추가합니다</span></header>
       <AiDock at="tempo" />
       <div className="tempo" ref={box}>
         <div className="tempo-line" ref={line} onClick={write}>{MARKS.map(({ tempo, name }) => <small key={tempo} style={{ left: tempoPlace(tempo) * room }}>{name}</small>)}</div>

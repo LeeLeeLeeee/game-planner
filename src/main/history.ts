@@ -52,7 +52,7 @@ export function moveTo(planFolder: string, history: History, at: number): Histor
 export function stateBytes(planFolder: string, history: History, at: number): Buffer {
   const { file, hash } = history.states[at]
   const bytes = readFileSync(join(folderOf(planFolder), file))
-  if (hashOf(bytes) !== hash) throw new Error('되돌리기 기록의 파일이 바뀌어 쓸 수 없습니다.')
+  if (hashOf(bytes) !== hash) throw new Error('되돌리기 기록 파일이 변경되어 사용할 수 없습니다.')
   return bytes
 }
 

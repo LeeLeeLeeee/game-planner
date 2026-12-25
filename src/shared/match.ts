@@ -170,7 +170,7 @@ function heroes({ plan, game, made }: Facts): GameAsset[] {
 function screenGaps(facts: Facts): Gap[] {
   const { plan: { look }, game: { screen, view } } = facts
   const found: Gap[] = []
-  const basis = (isDefault: boolean): string => (isDefault ? ' (따로 정하지 않은 기본값)' : '')
+  const basis = (isDefault: boolean): string => (isDefault ? ' (기본값)' : '')
   if (look.width !== screen.width || look.height !== screen.height) {
     found.push({
       id: 'screen', what: '화면 크기', plan: `${look.width}×${look.height}`, game: `${screen.width}×${screen.height}${basis(screen.isDefault)}`, picture: null,
@@ -178,7 +178,7 @@ function screenGaps(facts: Facts): Gap[] {
     })
   }
   if (look.view !== view.value) {
-    found.push({ id: 'view', what: '보는 방향', plan: VIEW_LABELS[look.view], game: `${VIEW_LABELS[view.value]}${basis(view.isDefault)}`, picture: null, change: { kind: 'view', view: view.value } })
+    found.push({ id: 'view', what: '시점', plan: VIEW_LABELS[look.view], game: `${VIEW_LABELS[view.value]}${basis(view.isDefault)}`, picture: null, change: { kind: 'view', view: view.value } })
   }
   const [hero, other] = heroes(facts)
   if (!hero?.height || other) return found
@@ -270,7 +270,7 @@ const mayJoinInCode = ({ game }: Facts): boolean => game.isCoded && game.rooms.e
 function doorGaps(facts: Facts): Gap[] {
   if (mayJoinInCode(facts)) return []
   return doorPairs(facts).filter((pair) => pair.isPlanned !== pair.isInGame).map(({ a, b, isInGame }) => ({
-    id: `door:${pairId(a.id, b.id)}`, what: `${a.name || '이름 없음'}, ${b.name || '이름 없음'} 사이의 문`, plan: isInGame ? '없음' : '이어짐', game: isInGame ? '이어짐' : '없음', picture: null,
+    id: `door:${pairId(a.id, b.id)}`, what: `${a.name || '이름 없음'}, ${b.name || '이름 없음'} 사이의 문`, plan: isInGame ? '없음' : '연결됨', game: isInGame ? '연결됨' : '없음', picture: null,
     change: { kind: 'door', a: a.id, b: b.id, isInGame }
   }))
 }
@@ -279,15 +279,15 @@ function unknowns(facts: Facts): Unknown[] {
   const { plan, game } = facts
   const found: Unknown[] = []
   const players = heroes(facts)
-  if (players.length > 1) found.push({ id: 'hero', what: '주인공 키', why: `게임에 주인공이 여럿입니다(${players.map(({ name }) => name).join(', ')}). 어느 것인지 이으면 견줍니다.` })
+  if (players.length > 1) found.push({ id: 'hero', what: '주인공 키', why: `게임에 주인공이 여럿입니다(${players.map(({ name }) => name).join(', ')}). 맞는 캐릭터를 연결하면 비교합니다.` })
   for (const one of roomFoes(facts).filter((one) => mayComeLater(game, one))) {
-    found.push({ id: `foes:${one.unit.id}`, what: `${one.unit.name || one.room.name}의 ${plan.words.foe}`, why: '방에 놓인 것이 없습니다. 코드로 나오게 했다면 파일로는 알 수 없습니다.' })
+    found.push({ id: `foes:${one.unit.id}`, what: `${one.unit.name || one.room.name}의 ${plan.words.foe}`, why: '방에 배치된 것이 없습니다. 코드에서 등장시킨다면 파일만으로는 확인할 수 없습니다.' })
   }
   if (mayJoinInCode(facts) && doorPairs(facts).some((pair) => pair.isPlanned)) {
-    found.push({ id: 'doors', what: `${plan.words.unit} 사이의 문`, why: '이어진 문이 하나도 없습니다. 코드로 이었다면 파일로는 알 수 없습니다.' })
+    found.push({ id: 'doors', what: `${plan.words.unit} 사이의 문`, why: '연결된 문이 하나도 없습니다. 코드에서 연결했다면 파일만으로는 확인할 수 없습니다.' })
   }
   const rules = [...active(plan.rules.systems), ...active(plan.rules.steps)].filter((rule) => rule.name)
-  return [...found, ...rules.map(({ id, name, line }) => ({ id, what: [name, line].filter(Boolean).join('. '), why: '코드로 짠 규칙이라 해 봐야 압니다.' }))]
+  return [...found, ...rules.map(({ id, name, line }) => ({ id, what: [name, line].filter(Boolean).join('. '), why: '코드로 구현한 규칙은 직접 플레이해 확인해야 합니다.' }))]
 }
 
 // ── 다른 곳을 다루는 두 가지 ──

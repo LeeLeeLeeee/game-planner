@@ -4,7 +4,7 @@ import { newPersonSpot } from './peoplePlace'
 import { active, changeLists, updatePiece, type PieceKind, type PieceTypes } from './pieces'
 import {
   actionSchema, dayPartSchema, hudSchema, itemSchema, lawSchema, loopSchema, musicSchema, pastSchema, personSchema, placeSchema, sceneSchema, seedSchema,
-  setSchema, sideSchema, similarSchema, stepSchema, systemSchema, unitSchema, workSchema, type ItemSet, type Plan, type Review, type Shape, type Unit
+  setSchema, sideSchema, similarSchema, stepSchema, systemSchema, unitSchema, workSchema, type DoorOpens, type ItemSet, type Plan, type Review, type Shape, type Unit
 } from './plan'
 import { freeRuleSpot } from './rules'
 import { fillShapes, freeSpot, type PlacedShape } from './shapes'
@@ -151,6 +151,14 @@ export function addDoor(plan: Plan, a: string, b: string): Added {
 
 export const setDoorNeed = (plan: Plan, id: string, need: string | null): Plan =>
   ({ ...plan, level: { ...plan.level, doors: plan.level.doors.map((door) => (door.id === id ? { ...door, need } : door)) } })
+
+/** 문을 여는 방법. null이면 그냥 지나간다. */
+export const setDoorOpens = (plan: Plan, id: string, opens: DoorOpens | null): Plan =>
+  ({ ...plan, level: { ...plan.level, doors: plan.level.doors.map((door) => (door.id === id ? { ...door, opens: opens ?? undefined } : door)) } })
+
+/** 잠기는 쪽을 바꾼다. 문은 a에서 b로 갈 때 잠긴다. */
+export const turnDoor = (plan: Plan, id: string): Plan =>
+  ({ ...plan, level: { ...plan.level, doors: plan.level.doors.map((door) => (door.id === id ? { ...door, a: door.b, b: door.a } : door)) } })
 
 export const removeDoor = (plan: Plan, id: string): Plan =>
   ({ ...plan, level: { ...plan.level, doors: plan.level.doors.filter((door) => door.id !== id) } })

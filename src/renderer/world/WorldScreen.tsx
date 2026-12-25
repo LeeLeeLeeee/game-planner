@@ -25,10 +25,10 @@ export function WorldScreen() {
   const { plan, edit, selected, connections, say } = usePlan()
   const join = (target: string, id: string): void => {
     const name = quoted(nameOf(id), '을', '를')
-    if (connections.get(target)?.has(id)) say(`${name} 이미 이었습니다`)
-    else edit((before) => joinWorld(before, target, id), `${name} ${quoted(nameOf(target), '과', '와')} 잇기`)
+    if (connections.get(target)?.has(id)) say(`${name} 이미 연결했습니다`)
+    else edit((before) => joinWorld(before, target, id), `${name} ${quoted(nameOf(target), '과', '와')} 연결`)
   }
-  const cut = (target: string, id: string): void => edit((before) => cutWorld(before, target, id), `${quoted(nameOf(id), '을', '를')} 끊기`)
+  const cut = (target: string, id: string): void => edit((before) => cutWorld(before, target, id), `${quoted(nameOf(id), '', '')} 연결 끊기`)
   const nameOf = (id: string): string => {
     const ref = findPiece(plan, id)
     return ref ? pieceName(ref) : ''
@@ -57,7 +57,7 @@ function Jumps() {
   const to = (id: string, name: string, count: number) => (
     <button onClick={(event) => { event.stopPropagation(); document.getElementById(id)?.scrollIntoView({ block: 'start' }) }}>{name} <b>{count}</b></button>
   )
-  return <nav className="world-jumps" aria-label="세계관 안에서 가기">{to('world-laws', '규칙', active(laws).length)}{to('world-places', '장소', active(places).length)}{to('world-sides', '세력', active(sides).length)}</nav>
+  return <nav className="world-jumps" aria-label="세계관 바로가기">{to('world-laws', '규칙', active(laws).length)}{to('world-places', '장소', active(places).length)}{to('world-sides', '세력', active(sides).length)}</nav>
 }
 
 interface SectionProps { carry: Carry; onCut: (target: string, id: string) => void }
@@ -67,7 +67,7 @@ const dropMark = (carry: Carry, kind: WorldTarget, id: string): string => (carry
 /** 끌어서 차례 바꾸기. 놓을 자리는 줄 전체이고 잡는 곳은 조각이다. */
 function useOrder(kind: WorldTarget, ids: string[]) {
   const { edit } = usePlan()
-  return useReorder(`${kind}-order`, ids, (id, before) => edit((now) => movePiece(now, id, before), '차례 바꾸기'))
+  return useReorder(`${kind}-order`, ids, (id, before) => edit((now) => movePiece(now, id, before), '순서 바꾸기'))
 }
 
 function Laws({ carry, onCut }: SectionProps) {
@@ -79,7 +79,7 @@ function Laws({ carry, onCut }: SectionProps) {
   const loose = active(plan.world.past).filter((past) => !joinedTo(pieces, connections, past.id).some((ref) => ref.kind === 'law'))
   return (
     <section id="world-laws">
-      {laws.length + loose.length > 0 && <div className="law-head"><h2>지난 일</h2><h2>세계의 규칙</h2><h2>그래서 놀이에서는</h2></div>}
+      {laws.length + loose.length > 0 && <div className="law-head"><h2>과거 사건</h2><h2>세계의 규칙</h2><h2>플레이에 주는 영향</h2></div>}
       {laws.map((law) => {
         const { onPointerDown, className, ...drop } = order(law.id)
         const joined = joinedTo(pieces, connections, law.id, ['law'])
@@ -90,21 +90,21 @@ function Laws({ carry, onCut }: SectionProps) {
             <div className={`law-row ${dropMark(carry, 'law', law.id)}`} data-drop="law" data-drop-id={law.id}>
               <PastCell law={law} past={past} onCut={(id) => onCut(law.id, id)} />
               <PieceBox id={law.id} className="law-card" onPointerDown={onPointerDown}>
-                <div className="law-top"><PieceText className="law-text" kind="law" piece={law} field="text" placeholder="이 세계에서는" /><ConfButton kind="law" piece={law} /></div>
-                <p>까닭: <PieceText kind="law" piece={law} field="why" placeholder="왜 그런가" /></p>
+                <div className="law-top"><PieceText className="law-text" kind="law" piece={law} field="text" placeholder="어떤 규칙이 있나요?" /><ConfButton kind="law" piece={law} /></div>
+                <p>이유: <PieceText kind="law" piece={law} field="why" placeholder="왜 그런가요?" /></p>
               </PieceBox>
               <div className={`law-play ${play.length ? '' : 'none'}`}>
-                {play.length ? <LinkChips refs={play} onCut={(id) => onCut(law.id, id)} /> : <p className={`play-slot ${law.conf === 'guess' ? '' : 'bad-text'}`}>{law.conf === 'guess' ? '놀이에서 달라지는 것을 끌어다 놓기' : '놀이 어디에도 안 쓰임. 오른쪽에서 끌어다 놓기'}</p>}
+                {play.length ? <LinkChips refs={play} onCut={(id) => onCut(law.id, id)} /> : <p className={`play-slot ${law.conf === 'guess' ? '' : 'bad-text'}`}>{law.conf === 'guess' ? '이 규칙이 영향을 주는 항목을 끌어다 놓으세요' : '아직 플레이에 쓰이지 않습니다. 오른쪽에서 항목을 끌어다 놓으세요'}</p>}
               </div>
             </div>
           </div>
         )
       })}
       {loose.map((past) => <div key={past.id} className="law-order"><div className="law-row"><div className="law-past none"><PastCard past={past} /></div><LawSlot past={past} /></div></div>)}
-      {!laws.length && !loose.length && <p className="world-empty">이 세계에만 있는 규칙을 하나 적으면 적과 레벨이 거기서 나옵니다.</p>}
+      {!laws.length && !loose.length && <p className="world-empty">이 세계만의 규칙을 하나 적어 보세요. 적과 레벨을 구상하는 출발점이 됩니다.</p>}
       <div className="world-add">
-        <button className={`btn sm ${laws.length ? '' : 'pri'}`} onClick={(event) => { event.stopPropagation(); add('law') }}>{laws.length ? '규칙 더하기' : '첫 규칙 적기'}</button>
-        <AiButton target={{ do: 'add', kind: 'law' }} name="세계의 규칙" label="후보 셋 보기" className="btn sm ai" />
+        <button className={`btn sm ${laws.length ? '' : 'pri'}`} onClick={(event) => { event.stopPropagation(); add('law') }}>{laws.length ? '규칙 추가' : '첫 규칙 적기'}</button>
+        <AiButton target={{ do: 'add', kind: 'law' }} name="세계의 규칙" label="후보 3개 보기" className="btn sm ai" />
         {isWorldEmpty(plan) && <span className="world-other">또는 {(['place', 'side', 'past'] as const).map((kind) => <button key={kind} className="text-button" onClick={(event) => { event.stopPropagation(); add(kind) }}>{kindLabel(plan, kind)}부터 적기</button>)}</span>}
       </div>
       <AiDock at="world" />
@@ -115,8 +115,8 @@ function Laws({ carry, onCut }: SectionProps) {
 function PastCard({ past, onCut }: { past: Past; onCut?: () => void }) {
   return (
     <PieceBox id={past.id} className="past-card">
-      <b><PieceText kind="past" piece={past} field="name" placeholder="무슨 일" /></b>
-      <p><PieceText kind="past" piece={past} field="line" placeholder="언제, 어떻게" /></p>
+      <b><PieceText kind="past" piece={past} field="name" placeholder="사건 이름" /></b>
+      <p><PieceText kind="past" piece={past} field="line" placeholder="언제, 무슨 일이 있었나요?" /></p>
       {onCut && <button className="cross" aria-label={`${past.name} 끊기`} title="끊기" onClick={(event) => { event.stopPropagation(); onCut() }}>✕</button>}
     </PieceBox>
   )
@@ -127,8 +127,8 @@ function LawSlot({ past }: { past: Past }) {
   const write = (): void => create('law', (before) => {
     const { plan, id } = addPiece(before, 'law')
     return { plan: addLink(plan, past.id, id), id }
-  }, '규칙 더하기')
-  return <button className="past-slot" onClick={(event) => { event.stopPropagation(); write() }}>이 일 때문에 생긴 규칙 적기</button>
+  }, '규칙 추가')
+  return <button className="past-slot" onClick={(event) => { event.stopPropagation(); write() }}>이 사건으로 생긴 규칙 적기</button>
 }
 
 function PastCell({ law, past, onCut }: { law: Law; past: Past[]; onCut: (id: string) => void }) {
@@ -143,8 +143,8 @@ function PastCell({ law, past, onCut }: { law: Law; past: Past[]; onCut: (id: st
   const write = (): void => create('past', (before) => {
     const { plan, id } = addPiece(before, 'past')
     return { plan: addLink(plan, law.id, id), id }
-  }, '지난 일 더하기')
-  return <div className="law-past none"><button className="past-slot" onClick={(event) => { event.stopPropagation(); write() }}>지난 일 적기, 또는 끌어다 놓기</button></div>
+  }, '과거 사건 추가')
+  return <div className="law-past none"><button className="past-slot" onClick={(event) => { event.stopPropagation(); write() }}>과거 사건을 적거나 끌어다 놓기</button></div>
 }
 
 function Places({ carry, onCut }: SectionProps) {
@@ -154,7 +154,7 @@ function Places({ carry, onCut }: SectionProps) {
   return (
     <section id="world-places">
       <header className="zone-head"><h2>장소</h2><AiButton target={{ do: 'add', kind: 'place' }} name="장소" /><Plus label="장소" onClick={() => add('place')} /></header>
-      {!places.length && <p className="dim-text">어디서 벌어지는지 적으면 {plan.words.unit}마다 고를 수 있습니다.</p>}
+      {!places.length && <p className="dim-text">장소를 추가하면 {plan.words.unit}마다 지정할 수 있습니다.</p>}
       <div className="place-grid">
         {places.map((place) => {
           const { onPointerDown, className, ...drop } = order(place.id)
@@ -183,8 +183,8 @@ function PlaceCard({ place, mark, onGrab, onCut }: { place: Place; mark: string;
         </Popover>
       </div>
       <b><ConfDot conf={place.conf} /><PieceText kind="place" piece={place} field="name" placeholder="장소" /></b>
-      <p><PieceText kind="place" piece={place} field="line" placeholder="어떤 곳인가" /></p>
-      {units.length ? <LinkChips refs={units} onCut={onCut} /> : <small className="dim-text">쓰는 {plan.words.unit} 없음</small>}
+      <p><PieceText kind="place" piece={place} field="line" placeholder="어떤 곳인가요?" /></p>
+      {units.length ? <LinkChips refs={units} onCut={onCut} /> : <small className="dim-text">연결된 {plan.words.unit} 없음</small>}
     </PieceBox>
   )
 }
@@ -196,7 +196,7 @@ function Sides({ carry, onCut }: SectionProps) {
   return (
     <section id="world-sides">
       <header className="zone-head"><h2>세력</h2><AiButton target={{ do: 'add', kind: 'side' }} name="세력" /><Plus label="세력" onClick={() => add('side')} /></header>
-      {!sides.length && <p className="dim-text">세력이 없는 게임도 됩니다.</p>}
+      {!sides.length && <p className="dim-text">세력은 필요할 때만 추가하세요.</p>}
       <div className="side-grid">
         {sides.map((side) => {
           const { onPointerDown, className, ...drop } = order(side.id)
@@ -214,8 +214,8 @@ function SideCard({ side, mark, onGrab, onCut }: { side: Side; mark: string; onG
   return (
     <PieceBox id={side.id} className={`side-card ${mark}`} data-drop="side" data-drop-id={side.id} style={{ borderColor: side.color || 'var(--g2)' }} onPointerDown={onGrab}>
       <b><ConfDot conf={side.conf} /><PieceText kind="side" piece={side} field="name" placeholder="세력" /></b>
-      <p><PieceText kind="side" piece={side} field="line" placeholder="무엇을 바라나" /></p>
-      {joined.length ? <LinkChips refs={joined} onCut={onCut} /> : <small className="dim-text">속한 인물과 규칙을 끌어다 놓기</small>}
+      <p><PieceText kind="side" piece={side} field="line" placeholder="무엇을 원하나요?" /></p>
+      {joined.length ? <LinkChips refs={joined} onCut={onCut} /> : <small className="dim-text">이 세력의 인물과 규칙을 끌어다 놓으세요</small>}
       {selected === side.id && <div onClick={(event) => event.stopPropagation()}><ColorField value={side.color} options={pieceColors(plan)} onChange={(color) => set('side', side.id, { color })} /></div>}
     </PieceBox>
   )

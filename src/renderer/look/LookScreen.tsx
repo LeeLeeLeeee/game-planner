@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { josa, quoted } from '../../shared/korean'
+import { quoted } from '../../shared/korean'
 import { keyClashes, offScreen, putOnScreen, spotOf, type Device } from '../../shared/look'
 import { findPiece, pieceName, updatePiece } from '../../shared/pieces'
 import { AiButton } from '../ai/AiButton'
@@ -27,22 +27,22 @@ export function LookScreen() {
       if (!stage) return
       const at = [((pointer.current.x - stage.left) / stage.width) * 100, ((pointer.current.y - stage.top) / stage.height) * 100] as const
       const { plan: next, id } = putOnScreen(plan, carried, ...at)
-      edit(() => next, '화면에 놓기')
+      edit(() => next, 'HUD 배치')
       select(id)
       return
     }
     const from = (['key', 'pad'] as const).find((device) => carried.startsWith(`${device}:`))
     const id = from ? carried.slice(from.length + 1) : carried
     if (spot.group === 'action-list') {
-      if (from) edit((before) => updatePiece(before, 'action', id, { [from]: null }), '버튼에서 빼기')
+      if (from) edit((before) => updatePiece(before, 'action', id, { [from]: null }), '버튼 지정 해제')
       return
     }
     const { group, id: key } = spot
     if (!isDevice(group)) return
     const next = updatePiece(plan, 'action', id, { [group]: key })
-    edit(() => next, `${josa(key, '으로', '로')} 하기`)
+    edit(() => next, `${key} 버튼 지정`)
     const clash = keyClashes(next, group).find((one) => one.actions.some((action) => action.id === id))
-    if (clash) say(`${clash.actions.map((action) => quoted(action.name || '이름 없음', '', '')).join(', ')}: 같은 버튼을 씁니다`)
+    if (clash) say(`${clash.actions.map((action) => quoted(action.name || '이름 없음', '', '')).join(', ')}에 같은 버튼을 지정했습니다`)
   })
   return (
     <Workspace className="look-work">
@@ -71,21 +71,21 @@ function LookSide({ carry }: { carry: Carry }) {
   const lost = ref?.kind === 'action' && ref.piece.key && !spotOf('key', ref.piece.key) ? ref.piece.key : null
   const place = (id: string): void => {
     const next = putOnScreen(plan, id, 0, 0)
-    edit(() => next.plan, '화면에 놓기')
+    edit(() => next.plan, 'HUD 배치')
     select(next.id)
   }
   return (
-    <aside className="world-tray look-side" aria-label="화면에 놓을 것" onClick={(event) => event.stopPropagation()}>
+    <aside className="world-tray look-side" aria-label="HUD에 추가할 항목" onClick={(event) => event.stopPropagation()}>
       {isMine && <Detail />}
-      {lost && <p className="dim-text">「{lost}」 키는 그림에 없어 목록에만 보입니다.</p>}
-      {gaps.length > 0 && <><h2>게임과 다름</h2>{gaps.map((gap) => <Gap key={gap.id} gap={gap} />)}</>}
-      <h2>화면에 늘 보이는 것</h2>
-      <p className="dim-text">{rules.length ? '화면 위로 끌어다 놓습니다. 누르면 왼쪽 위에 놓입니다.' : '규칙과 자원을 적으면 여기에 나옵니다.'}</p>
+      {lost && <p className="dim-text">「{lost}」 키는 그림에 없어서 목록에만 표시됩니다.</p>}
+      {gaps.length > 0 && <><h2>게임과 다른 설정</h2>{gaps.map((gap) => <Gap key={gap.id} gap={gap} />)}</>}
+      <h2>HUD</h2>
+      <p className="dim-text">{rules.length ? '화면에 항상 표시할 항목을 끌어다 놓으세요. 누르면 왼쪽 위에 배치됩니다.' : '규칙과 자원을 추가하면 여기에 나옵니다.'}</p>
       <div className="tray-chips">{rules.map((one) => {
         const name = pieceName(one)
         return <button key={one.piece.id} className={`tray-chip ${carry.carried === one.piece.id ? 'dragged' : ''}`} title={name} onPointerDown={(event) => carry.begin(event, one.piece.id, name, ['stage'])} onClick={() => place(one.piece.id)}><span>{name}</span></button>
       })}</div>
-      <div className="look-add"><button className="btn sm" onClick={() => add('hud')}>새로 적기</button><AiButton target={{ do: 'add', kind: 'hud' }} name="늘 보이는 것" /></div>
+      <div className="look-add"><button className="btn sm" onClick={() => add('hud')}>직접 추가</button><AiButton target={{ do: 'add', kind: 'hud' }} name="HUD" /></div>
     </aside>
   )
 }

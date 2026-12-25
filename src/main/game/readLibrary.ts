@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { z } from 'zod'
 import type { GameAsset } from '../../shared/game'
@@ -42,6 +42,14 @@ export function readLibrary(root: string | null, gameId: string | null): Library
     }]
   })
   return { root, knowsGame: gameId !== null && existsSync(join(root, 'profiles', `${gameId}.json`)), assets, createdAt, problems: json.problems }
+}
+
+/** 고른 폴더가 라이브러리가 아닌 까닭. 라이브러리면 null. */
+export function libraryProblem(folder: string): string | null {
+  if (existsSync(join(folder, 'library.json'))) return null
+  const isEmpty = readdirSync(folder).every((name) => name.startsWith('.'))
+  if (!isEmpty) return 'aixel 라이브러리가 아닙니다. library.json이 있는 폴더를 골라 주세요.'
+  return '빈 폴더입니다. aixel에서 「라이브러리 열기」로 이 폴더를 고르고 「새 라이브러리로 만들기」를 누른 뒤, 여기서 다시 골라 주세요.'
 }
 
 /** 에셋의 지금 모습이 들었을 문서들. 가장 나중 단계가 먼저다. 관절, 부위, 방향, 동작은 기준 그림이 아니라 뺀다. */

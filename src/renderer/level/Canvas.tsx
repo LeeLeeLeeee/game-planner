@@ -36,13 +36,13 @@ export function Canvas({ shape, card, className, linkable = false, path, unitCla
       const result = addDoor(before, a, b)
       made = result.id
       return result.plan
-    }, '잇기')
+    }, '연결')
     if (made) onDoorMade?.(made)
   }
   return (
     <NodeCanvas
       nodes={units.map((unit) => ({ id: unit.id, x: unit.byShape[shape]?.x ?? 0, y: unit.byShape[shape]?.y ?? 0 }))}
-      wires={doors.map((door) => ({ id: door.id, a: door.a, b: door.b, className: `${door.need ? 'lock' : ''} ${door.a === selected || door.b === selected ? 'near' : ''} ${doorClass?.(door) ?? ''}` }))}
+      wires={doors.map((door) => ({ id: door.id, a: door.a, b: door.b, className: `${door.need || door.opens ? 'lock' : ''} ${door.a === selected || door.b === selected ? 'near' : ''} ${doorClass?.(door) ?? ''}` }))}
       card={card}
       drop="unit"
       className={className}
@@ -51,11 +51,11 @@ export function Canvas({ shape, card, className, linkable = false, path, unitCla
         const unit = byId.get(id)
         return (unit && unitClass?.(unit)) ?? ''
       }}
-      onMove={(id, x, y) => edit((before) => placeUnit(before, shape, id, x, y), '자리 옮기기')}
+      onMove={(id, x, y) => edit((before) => placeUnit(before, shape, id, x, y), '위치 옮기기')}
       onLink={linkable ? link : undefined}
       wireMark={doorMark && ((id) => {
         const door = doors.find((one) => one.id === id)
-        return door && doorMark(door, () => edit((before) => removeDoor(before, id), '이은 것 없애기'))
+        return door && doorMark(door, () => edit((before) => removeDoor(before, id), '연결 끊기'))
       })}
     >
       {(id) => {

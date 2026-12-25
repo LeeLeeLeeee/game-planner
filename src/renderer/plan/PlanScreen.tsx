@@ -45,7 +45,7 @@ function screenLabel(plan: Plan, screen: Screen): string {
   if (screen === 'items') return plan.sets.map((set) => set.name).filter(Boolean).join(', ') || `${plan.words.item}, ${plan.words.foe}`
   return {
     board: '기획 전체', intro: '소개와 재미', world: '세계관', story: '이야기와 인물', rules: '규칙과 성장',
-    level: '레벨과 난이도', look: '화면과 조작', amount: '만들 양', make: '만들기'
+    level: '레벨과 난이도', look: '화면과 조작', amount: '제작 분량', make: '만들기'
   }[screen]
 }
 
@@ -107,15 +107,15 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
         return twin ? updatePiece(next, twin.kind, twin.piece.id, { name }) : next
       }, ref ? `「${pieceName(ref)}」 고치기` : '고치기', group ?? (id === fresh ? `new:${id}` : undefined))
     },
-    add: (kind, setId, values) => create(kind, (before) => addPiece(before, kind, values, setId), '더하기'),
-    addUnit: (after) => create('unit', (before) => addUnit(before, shape, after), `${plan.words.unit} 더하기`),
+    add: (kind, setId, values) => create(kind, (before) => addPiece(before, kind, values, setId), '추가'),
+    addUnit: (after) => create('unit', (before) => addUnit(before, shape, after), `${plan.words.unit} 추가`),
     remove: (id) => {
       const ref = findPiece(plan, id)
       if (!ref) return
       const name = pieceName(ref)
       edit((before) => takeOut(before, id), `「${name}」 빼기`)
       select(null)
-      say(`${josa(name, '을', '를')} 서랍에 넣었습니다`)
+      say(`${josa(name, '을', '를')} 보관함에 넣었습니다`)
     },
     goNext: () => {
       const after = nextStep(session.getView().plan, today)
@@ -127,7 +127,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       if (!fresh) return
       setFresh(null)
       if (selected === fresh) select(null)
-      edit((before) => discard(before, fresh), '빈 조각 지우기', `new:${fresh}`)
+      edit((before) => discard(before, fresh), '빈 항목 지우기', `new:${fresh}`)
     },
     press: (id) => {
       if (!linking || !selected) {
@@ -137,11 +137,11 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       if (id === selected) return
       const link = joined.get(selected)?.get(id)
       if (link === null) {
-        say('레벨이나 이야기의 다른 칸에서 저절로 이어진 것입니다. 그 칸을 고치면 끊깁니다')
+        say('레벨이나 이야기에 적은 내용에 따라 자동으로 연결된 항목입니다. 그 내용을 고치면 연결이 끊깁니다')
         return
       }
-      if (link) edit((before) => removeLink(before, selected, id), '이음 끊기')
-      else edit((before) => addLink(before, selected, id), '잇기')
+      if (link) edit((before) => removeLink(before, selected, id), '연결 끊기')
+      else edit((before) => addLink(before, selected, id), '연결하기')
     },
     near: (id): Nearness => {
       if (!lit) return ''
@@ -188,7 +188,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       else asks.forget(ask.key)
       asks.close()
       select(put.id)
-      say(put.notice ?? (idea.way ? '다르게 적었습니다. 되돌리기로 전 글을 되살릴 수 있습니다' : '「짐작」으로 넣었습니다. 되돌리기로 뺄 수 있습니다'))
+      say(put.notice ?? (idea.way ? '다시 썼습니다. 되돌리기를 누르면 이전 글로 돌아갑니다' : '「구상 중」으로 넣었습니다. 되돌리기를 누르면 취소됩니다'))
     },
     decline: (ask, idea, why) => {
       edit((before) => declineIdea(before, ask.target, idea, why), 'AI 후보 거절')

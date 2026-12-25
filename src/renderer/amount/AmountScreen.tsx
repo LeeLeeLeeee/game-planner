@@ -12,7 +12,7 @@ import { EndLine } from './EndLine'
 import { SORT, WhenColumns } from './WhenColumns'
 import './amount.css'
 
-const MOVED: Record<When, string> = { now: '이번에 만듭니다', next: '다음 게임으로 미뤘습니다', never: '버렸습니다' }
+const MOVED: Record<When, string> = { now: '이번 게임에 넣었습니다', next: '다음 게임으로 미뤘습니다', never: '제작에서 제외했습니다' }
 const isWhen = (id: string): id is When => id in MOVED
 
 /** 만들 양: 이대로면 언제 끝나고, 무엇을 빼면 얼마나 당겨지나. */
@@ -28,7 +28,7 @@ export function AmountScreen() {
     const name = pieceName(ref)
     edit(() => next, `「${name}」 옮기기`)
     // 기획의 조각은 다른 화면에서도 사라지므로 어디로 갔는지 알린다.
-    say(`${quoted(name, '을', '를')} ${MOVED[when]}${ref.kind !== 'work' && when !== 'now' ? '. 서랍에 있습니다' : ''}`)
+    say(`${quoted(name, '을', '를')} ${MOVED[when]}${ref.kind !== 'work' && when !== 'now' ? '. 보관함에 있습니다' : ''}`)
   }
   const carry = useCarry((id, spot) => {
     if (isWhen(spot.id)) move(id, spot.id)

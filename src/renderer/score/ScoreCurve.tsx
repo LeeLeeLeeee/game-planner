@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { mainGenre, tensionLabel } from '../../shared/genres'
-import { josa, minutesText } from '../../shared/korean'
+import { minutesText } from '../../shared/korean'
 import { playOrder } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Scene, Shape, Unit } from '../../shared/plan'
@@ -35,9 +35,9 @@ export function ScoreCurve({ shape, lit }: { shape: Shape; lit?: ReadonlySet<str
     <div className={`score ${size.height < 196 ? 'low' : ''}`} ref={box}>
       {isEmpty && (
         <div className="score-empty">
-          <p><b>레벨은 아직 안 정함.</b> {mainGenre(plan).questions[0]}</p>
-          <button className={`btn ${next?.screen === 'level' ? 'asked' : ''}`} onClick={(event) => { event.stopPropagation(); addUnit(null) }}>첫 {josa(plan.words.unit, '을', '를')} 적기</button>
-          <AiButton target={{ do: 'add', kind: 'unit', after: null, shape }} name={plan.words.unit} label="후보 셋 보기" />
+          <p><b>아직 레벨이 없습니다.</b> {mainGenre(plan).questions[0]}</p>
+          <button className={`btn ${next?.screen === 'level' ? 'asked' : ''}`} onClick={(event) => { event.stopPropagation(); addUnit(null) }}>첫 {plan.words.unit} 추가하기</button>
+          <AiButton target={{ do: 'add', kind: 'unit', after: null, shape }} name={plan.words.unit} label="후보 3개 보기" />
         </div>
       )}
       {!isEmpty && size.width > 0 && <Curve {...size} shape={shape} order={order} stuck={stuck} lit={lit ?? null} />}
@@ -103,7 +103,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
         )}
         {all.map((unit, index) => (
           <g key={unit.id} className={`point ${near(unit.id)} ${index >= order.length ? 'stuck' : ''} ${lit && !lit.has(unit.id) ? 'off' : ''}`} data-point={unit.id} onPointerDown={dragPoint(unit)} onClick={pick(unit.id)}>
-            <title>{`${unit.name || '이름 없음'}: ${tensionLabel(plan, tensionOf(unit))}. 위아래로 끌어 고침`}</title>
+            <title>{`${unit.name || '이름 없음'}: ${tensionLabel(plan, tensionOf(unit))}. 위아래로 끌어 조절`}</title>
             <circle className="grab" cx={middle(index)} cy={tensionY(tensionOf(unit), box)} r={18} />
             <circle cx={middle(index)} cy={tensionY(tensionOf(unit), box)} r={unit.id === selected ? 8 : 5.5} />
             {drag?.id === unit.id && <text className="drag-word" x={Math.max(box.left + 50, Math.min(middle(index), width - 70))} y={tensionY(drag.tension, box) + (drag.tension > 3 ? 32 : -16)} textAnchor="middle">{tensionLabel(plan, drag.tension)}</text>}
@@ -132,12 +132,12 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
           <div key={unit.id}>
             <div className={`score-unit ${near(unit.id)} ${index >= order.length ? 'stuck' : ''}`} data-piece={unit.id} style={{ left: x, width: wide, top: box.bottom + (byTime ? 16 : 8) }} onClick={pick(unit.id)}>
               <span className="marks">
-                {foes.slice(0, Math.max(1, Math.floor((wide - 4) / 24))).map((foe) => <i key={foe.id} className={`${near(foe.id)} ${fresh.has(foe.id) ? 'new' : ''}`} title={fresh.has(foe.id) ? `${foe.name}, 처음 나옴` : foe.name}><Mark piece={foe} size={19} /></i>)}
+                {foes.slice(0, Math.max(1, Math.floor((wide - 4) / 24))).map((foe) => <i key={foe.id} className={`${near(foe.id)} ${fresh.has(foe.id) ? 'new' : ''}`} title={fresh.has(foe.id) ? `${foe.name}, 첫 등장` : foe.name}><Mark piece={foe} size={19} /></i>)}
               </span>
               <MadeTag dot id={unit.id} /><PieceText className={`unit-name ${wide < 74 ? 'tiny' : ''}`} kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} />
             </div>
             {gains.length > 0 && drag?.id !== unit.id && (
-              <span className={`gain ${near(unit.id)}`} style={{ left: middle(index), top: y - (y - 26 < box.top - 14 ? -12 : 28) }} title={`여기서 얻음: ${gains.map(pieceName).join(', ')}`}>
+              <span className={`gain ${near(unit.id)}`} style={{ left: middle(index), top: y - (y - 26 < box.top - 14 ? -12 : 28) }} title={`여기서 획득: ${gains.map(pieceName).join(', ')}`}>
                 {gains.slice(0, 2).map((ref) => (ref.kind === 'item' ? <Mark key={ref.piece.id} piece={ref.piece} size={14} /> : <Glyph key={ref.piece.id} name="up" size={13} />))}
                 {wide > 92 && gains.length === 1 && <b>{pieceName(gains[0])}</b>}
               </span>

@@ -12,7 +12,7 @@ const CHOICES: (Genre | null)[] = [...GENRES, null]
 export function GenreMenu() {
   const { plan, edit, say, setShapeAt } = usePlan()
   const main = plan.genres[0] ?? null
-  const label = plan.genres.map((genre) => GENRE_INFO[genre].label).join(' + ') || '장르 아직 모름'
+  const label = plan.genres.map((genre) => GENRE_INFO[genre].label).join(' + ') || '장르 미정'
 
   const pick = (genre: Genre | null): void => {
     if (genre === main) return
@@ -20,7 +20,7 @@ export function GenreMenu() {
     edit((before) => changeGenre(before, genre), '장르 바꾸기')
     setShapeAt(0)
     const count = activeUnits(next).length
-    if (count) say(`레벨이 「${SHAPE_INFO[next.level.shapes[0]].label}」 모양이 되었습니다. ${josa(next.words.unit, '은', '는')} ${count}개 그대로입니다`)
+    if (count) say(`레벨을 「${SHAPE_INFO[next.level.shapes[0]].label}」 구조로 바꿨습니다. ${josa(next.words.unit, '은', '는')} ${count}개 그대로입니다`)
   }
 
   return (
@@ -28,7 +28,7 @@ export function GenreMenu() {
       {() => (
         <>
           <h3>장르</h3>
-          <p className="dim-text">바꾸면 레벨의 모양과 부르는 이름이 달라집니다. 적어 둔 내용은 그대로 남습니다.</p>
+          <p className="dim-text">장르를 바꾸면 레벨 구조와 용어가 달라집니다. 적어 둔 내용은 그대로 남습니다.</p>
           {CHOICES.map((genre) => {
             const info = genreInfo(genre)
             const mixed = genre !== null && plan.genres.includes(genre)
@@ -37,7 +37,7 @@ export function GenreMenu() {
                 <button aria-current={genre === main ? 'true' : undefined} onClick={() => pick(genre)}>
                   <Icon name={info.shape} size={18} /><b>{info.label}</b><span>{SHAPE_INFO[info.shape].label}. {info.words.unit}, {info.words.item}, {info.words.foe}</span>
                 </button>
-                {genre === main && <em>지금</em>}
+                {genre === main && <em>현재</em>}
                 {genre !== null && main !== null && genre !== main && <button className={`mix ${mixed ? 'on' : ''}`} aria-pressed={mixed} onClick={() => edit((before) => toggleMixedGenre(before, genre), '장르 섞기')}>{mixed ? '섞음' : '섞기'}</button>}
               </div>
             )

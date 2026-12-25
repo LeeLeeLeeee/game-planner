@@ -27,16 +27,16 @@ export function Scenes({ onFold }: { onFold: () => void }) {
 
   const drop = (id: string, spot: DropSpot): void => {
     if (spot.group === 'scene-unit') {
-      edit((before) => updatePiece(before, 'scene', id, { unit: spot.id }), '장면이 일어날 곳')
+      edit((before) => updatePiece(before, 'scene', id, { unit: spot.id }), '장면 위치 정하기')
       return
     }
     if (spot.group === 'seed-slot') {
       const [before, seed] = spot.id.split('|')
-      if (id !== before) edit((now) => plantIn(now, id, before, seed), '심는 장면 정하기')
+      if (id !== before) edit((now) => plantIn(now, id, before, seed), '복선 장면 정하기')
       return
     }
     const before = dropBefore(scenes.map((scene) => scene.id), id, spot.id)
-    if (before !== undefined) edit((now) => movePiece(now, id, before), '차례 바꾸기')
+    if (before !== undefined) edit((now) => movePiece(now, id, before), '순서 바꾸기')
   }
   const carry = useCarry(drop)
   const indexOf = (id: string | null): number => scenes.findIndex((scene) => scene.id === id)
@@ -51,11 +51,11 @@ export function Scenes({ onFold }: { onFold: () => void }) {
       <section className="scenes">
         <header className="story-head">
           <h2>장면 {scenes.length > 0 && <b>{scenes.length}</b>}</h2>
-          <button className={`btn sm ${scenes.length ? '' : 'pri'}`} onClick={(event) => { event.stopPropagation(); add('scene') }}>{scenes.length ? '장면 더하기' : '결말부터 적기'}</button>
-          <AiButton target={{ do: 'add', kind: 'scene' }} name="이야기" label="후보 셋 보기" className="btn sm ai" />
-          <span className="story-side">{words > 0 && <span>대사 모두 <b>{words.toLocaleString()}자</b></span>}<button className="text-button" onClick={(event) => { event.stopPropagation(); onFold() }}>배경 한 줄로 접기</button></span>
+          <button className={`btn sm ${scenes.length ? '' : 'pri'}`} onClick={(event) => { event.stopPropagation(); add('scene') }}>{scenes.length ? '장면 추가' : '결말부터 적기'}</button>
+          <AiButton target={{ do: 'add', kind: 'scene' }} name="이야기" label="후보 3개 보기" className="btn sm ai" />
+          <span className="story-side">{words > 0 && <span>대사 총 <b>{words.toLocaleString()}자</b></span>}<button className="text-button" onClick={(event) => { event.stopPropagation(); onFold() }}>배경 한 줄로 접기</button></span>
         </header>
-        {!scenes.length && <p className="dim-text scenes-empty">결말이나 가장 큰 순간을 먼저 놓고, 앞에서 알아야 할 것을 거꾸로 채웁니다.</p>}
+        {!scenes.length && <p className="dim-text scenes-empty">결말이나 클라이맥스를 먼저 적고, 그 전에 알려 줄 내용을 거꾸로 채워 보세요.</p>}
         {scenes.length > 0 && (
           <div className={`scene-line ${scenes.length > MANY ? 'many' : ''}`}>
             {scenes.map((scene) => {
@@ -83,10 +83,10 @@ function SeedSlot({ seed, before, carry }: { seed: Seed; before: string; carry: 
   const id = `${before}|${seed.id}`
   return (
     <div className={`seed-slot ${carry.isOver('seed-slot', id) ? 'drop-here' : ''}`} data-drop="seed-slot" data-drop-id={id} onClick={(event) => event.stopPropagation()}>
-      <small>앞에서 심을 것</small>
-      <p>{seed.text || '무엇을 미리 알아야 하나'}</p>
-      <button className="btn sm" onClick={() => create('scene', (plan) => addPlanter(plan, before, seed.id), '심는 장면 만들기')}>심는 장면 만들기</button>
-      <small>또는 있는 장면을 끌어다 놓기</small>
+      <small>앞에 필요한 복선</small>
+      <p>{seed.text || '무엇을 미리 알려야 하나요?'}</p>
+      <button className="btn sm" onClick={() => create('scene', (plan) => addPlanter(plan, before, seed.id), '복선 장면 만들기')}>복선 장면 만들기</button>
+      <small>또는 기존 장면을 끌어다 놓으세요</small>
     </div>
   )
 }
@@ -100,25 +100,25 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
   const isHomeless = !units.some((unit) => unit.id === scene.unit)
   const shownPeople = isOpen ? people : people.filter((person) => scene.people.includes(person.id))
   const late = needs.filter((need) => need.state === 'late')
-  const bringForward = (planter: Scene): void => edit((before) => movePiece(before, planter.id, scene.id), '심는 장면 앞당기기')
+  const bringForward = (planter: Scene): void => edit((before) => movePiece(before, planter.id, scene.id), '복선 장면 앞으로 옮기기')
 
   return (
     <PieceBox id={scene.id} className={`scene-card ${isBig(scene) ? 'big' : ''} ${late.length ? 'late' : ''} ${mark}`} data-drop="scene" data-drop-id={scene.id} onPointerDown={(event) => carry.begin(event, scene.id, scene.title || '이름 없음', ['seed-slot', 'scene-unit', 'scene'])}>
       <div className="scene-top">
-        <select aria-label="어떤 장면" value={scene.kind} onClick={(event) => event.stopPropagation()} onChange={(event) => {
+        <select aria-label="장면 종류" value={scene.kind} onClick={(event) => event.stopPropagation()} onChange={(event) => {
           const kind = SCENE_KINDS.find((one) => one === event.target.value)
           if (kind) set('scene', scene.id, { kind })
         }}>{SCENE_KINDS.map((kind) => <option key={kind} value={kind}>{SCENE_KIND_LABELS[kind]}</option>)}</select>
         <span onClick={(event) => event.stopPropagation()}><ConfButton kind="scene" piece={scene} /></span>
       </div>
-      <PieceText className="scene-title" kind="scene" piece={scene} field="title" placeholder={scene.kind === 'ending' ? '어떻게 끝나나' : '무슨 일이 일어나나'} />
-      <p><PieceText kind="scene" piece={scene} field="line" placeholder="한 줄로" /></p>
+      <PieceText className="scene-title" kind="scene" piece={scene} field="title" placeholder={scene.kind === 'ending' ? '어떻게 끝나나요?' : '무슨 일이 일어나나요?'} />
+      <p><PieceText kind="scene" piece={scene} field="line" placeholder="한 줄 설명" /></p>
       {seeds.filter((seed) => scene.plants.includes(seed.id)).map((seed) => <SeedLine key={seed.id} scene={scene} field="plants" seed={seed} state="ok" />)}
       {needs.map((need) => <SeedLine key={need.seed.id} scene={scene} field="needs" seed={need.seed} state={need.state} />)}
       {late.map(({ seed, planter }) => planter && (
         <div key={seed.id} className="scene-late" role="alert" onClick={(event) => event.stopPropagation()}>
-          <span>심는 장면 {quoted(planter.title || '이름 없음', '이', '가')} 뒤에 있음</span>
-          <button className="text-button" onClick={() => bringForward(planter)}>이 앞으로 옮기기</button>
+          <span>복선 장면 {quoted(planter.title || '이름 없음', '이', '가')} 이 장면보다 뒤에 있음</span>
+          <button className="text-button" onClick={() => bringForward(planter)}>이 장면 앞으로 옮기기</button>
         </div>
       ))}
       {isOpen && <div className="seed-adds"><SeedPick scene={scene} field="plants" /><SeedPick scene={scene} field="needs" /></div>}
@@ -128,14 +128,14 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
             const isIn = scene.people.includes(person.id)
             const picture = <Mark piece={{ ...person, icon: person.icon || 'person' }} size={18} />
             if (!isOpen) return <span key={person.id} title={person.name}>{picture}</span>
-            return <button key={person.id} className={isIn ? 'on' : ''} aria-pressed={isIn} aria-label={`${person.name} 나옴`} title={person.name} onClick={(event) => { event.stopPropagation(); set('scene', scene.id, { people: toggled(scene.people, person.id) }) }}>{picture}</button>
+            return <button key={person.id} className={isIn ? 'on' : ''} aria-pressed={isIn} aria-label={`${person.name} 등장`} title={person.name} onClick={(event) => { event.stopPropagation(); set('scene', scene.id, { people: toggled(scene.people, person.id) }) }}>{picture}</button>
           })}
         </div>
       )}
       <div className="scene-foot" onClick={(event) => event.stopPropagation()}>
         {units.length > 0 && (
-          <select className={isHomeless && isBig(scene) ? 'bad-text' : ''} aria-label="일어나는 곳" value={isHomeless ? '' : scene.unit ?? ''} onChange={(event) => set('scene', scene.id, { unit: event.target.value || null })}>
-            <option value="">{plan.words.unit} 안 정함</option>
+          <select className={isHomeless && isBig(scene) ? 'bad-text' : ''} aria-label="장면 위치" value={isHomeless ? '' : scene.unit ?? ''} onChange={(event) => set('scene', scene.id, { unit: event.target.value || null })}>
+            <option value="">{plan.words.unit} 미정</option>
             {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name || '이름 없음'}</option>)}
           </select>
         )}
@@ -150,10 +150,10 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
 
 function SeedLine({ scene, field, seed, state }: { scene: Scene; field: SeedField; seed: Seed; state: SeedNeed['state'] }) {
   const { edit } = usePlan()
-  const label = field === 'plants' ? '심음' : '필요'
+  const label = field === 'plants' ? '복선' : '필요'
   return (
     <div className={`seed-line ${field} ${state}`} onClick={(event) => event.stopPropagation()}>
-      <b>{label}</b><PieceText kind="seed" piece={seed} field="text" placeholder="무엇을 알게 되나" />
+      <b>{label}</b><PieceText kind="seed" piece={seed} field="text" placeholder="무엇을 알게 되나요?" />
       <button className="cross" aria-label={`${label} 「${seed.text}」 빼기`} title="빼기" onClick={() => edit((before) => dropSeed(before, scene.id, field, seed.id), `「${seed.text}」 빼기`)}>✕</button>
     </div>
   )
@@ -163,7 +163,7 @@ function SeedLine({ scene, field, seed, state }: { scene: Scene; field: SeedFiel
 function SeedPick({ scene, field }: { scene: Scene; field: SeedField }) {
   const { plan, edit, create } = usePlan()
   const left = active(plan.story.seeds).filter((seed) => seed.text && !scene.plants.includes(seed.id) && !scene.needs.includes(seed.id))
-  const label = field === 'plants' ? '심는 것 더하기' : '필요한 것 더하기'
+  const label = field === 'plants' ? '복선 추가' : '필요한 정보 추가'
   const write = (): void => create('seed', (before) => addSeed(before, scene.id, field), label, true)
   if (!left.length) return <button className="text-button" onClick={(event) => { event.stopPropagation(); write() }}>+ {label}</button>
   return (
@@ -189,13 +189,13 @@ function UnitStrip({ scenes, carry }: { scenes: Scene[]; carry: Carry }) {
       <PieceBox key={unit.id} id={unit.id} className={`strip-unit ${carry.isOver('scene-unit', unit.id) ? 'drop-here' : ''}`} data-drop="scene-unit" data-drop-id={unit.id} title={mine.join(', ')}>
         <UnitPicture unit={unit} />
         <b>{unit.name || '이름 없음'}</b>
-        <small>{mine.length ? mine.slice(0, 2).join(', ') + (mine.length > 2 ? ` 밖에 ${mine.length - 2}개` : '') : '장면 없음'}</small>
+        <small>{mine.length ? mine.slice(0, 2).join(', ') + (mine.length > 2 ? ` 외 ${mine.length - 2}개` : '') : '장면 없음'}</small>
       </PieceBox>
     )
   }
   return (
-    <section className="unit-strip" aria-label="일어나는 곳">
-      <p>일어나는 {plan.words.unit}<small>장면을 {josa(plan.words.unit, '으로', '로')} 끌어다 놓기</small></p>
+    <section className="unit-strip" aria-label="장면 배치">
+      <p>{plan.words.unit}별 장면<small>장면을 {josa(plan.words.unit, '으로', '로')} 끌어다 놓으세요</small></p>
       <div className="strip-units">{[...order, ...stuck].map(card)}</div>
     </section>
   )

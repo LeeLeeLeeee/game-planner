@@ -2,8 +2,8 @@ const FILE_PROBLEMS: Record<string, string> = {
   ENOENT: '파일이나 폴더가 없습니다.',
   EACCES: '이 파일을 읽거나 쓸 권한이 없습니다.',
   EPERM: '이 파일을 읽거나 쓸 권한이 없습니다.',
-  EROFS: '읽기만 할 수 있는 디스크입니다.',
-  ENOSPC: '디스크에 빈 자리가 없습니다.',
+  EROFS: '읽기 전용 디스크입니다.',
+  ENOSPC: '디스크 공간이 부족합니다.',
   EISDIR: '파일이 있어야 할 자리에 폴더가 있습니다.'
 }
 

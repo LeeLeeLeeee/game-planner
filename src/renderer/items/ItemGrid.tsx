@@ -56,7 +56,7 @@ export function ItemGrid({ set, grid, carry, onMove }: Props) {
       const added = addOption(before, set.id, axis.id)
       made = added.id
       return added.plan
-    }, `「${axis.name || '기준'}」에 칸 더하기`)
+    }, `「${axis.name || '기준'}」에 칸 추가`)
     naming.start(made)
   }
   const { length } = active(set.items)
@@ -69,7 +69,7 @@ export function ItemGrid({ set, grid, carry, onMove }: Props) {
         <div className="item-grid" style={size}>
           <i className="grid-corner" />
           {x.options.map((option) => <OptionName key={option.id} set={set} axis={x} option={option} token={naming.tokenOf(option.id)} className="across" />)}
-          <button className="grid-more" title={`「${x.name || '기준'}」에 칸 더하기`} aria-label="가로 칸 더하기" onClick={(event) => { event.stopPropagation(); more(x) }}>+</button>
+          <button className="grid-more" title={`「${x.name || '기준'}」에 칸 추가`} aria-label="가로 칸 추가" onClick={(event) => { event.stopPropagation(); more(x) }}>+</button>
           {rows.map((row, at) => {
             const down = y?.options[at]
             return (
@@ -83,12 +83,12 @@ export function ItemGrid({ set, grid, carry, onMove }: Props) {
               </div>
             )
           })}
-          {y && <button className="grid-more under" title={`「${y.name || '기준'}」에 칸 더하기`} aria-label="세로 칸 더하기" onClick={(event) => { event.stopPropagation(); more(y) }}>+</button>}
+          {y && <button className="grid-more under" title={`「${y.name || '기준'}」에 칸 추가`} aria-label="세로 칸 추가" onClick={(event) => { event.stopPropagation(); more(y) }}>+</button>}
         </div>
       </div>
-      <section className={`unplaced ${carry.isOver(CELLS, NO_PLACE) ? 'drop-here' : ''}`} aria-label="아직 자리 없음" data-drop={CELLS} data-drop-id={NO_PLACE}>
-        <span>아직 자리 없음{unplaced.length > 0 && <b> {unplaced.length}</b>}</span>
-        {!unplaced.length && <small>여기로 끌면 자리를 비웁니다</small>}
+      <section className={`unplaced ${carry.isOver(CELLS, NO_PLACE) ? 'drop-here' : ''}`} aria-label="미배치" data-drop={CELLS} data-drop-id={NO_PLACE}>
+        <span>미배치{unplaced.length > 0 && <b> {unplaced.length}</b>}</span>
+        {!unplaced.length && <small>여기로 끌면 배치가 해제됩니다</small>}
         <div>
           {unplaced.map((item) => <ItemCard key={item.id} kind={set.role} item={item} short carried={carry.carried === item.id} onPointerDown={(event) => carry.begin(event, item.id, item.name || '이름 없음', [CELLS])} />)}
         </div>
@@ -103,7 +103,7 @@ function FirstItem({ set, cell }: { set: ItemSet; cell: Cell | undefined }) {
   if (!cell) return null
   return (
     <div className="grid-first">
-      <p>칸 하나를 눌러 떠오르는 것을 적으세요. 빈 칸은 비워 둬도 됩니다.</p>
+      <p>칸을 눌러 떠오르는 아이디어를 적으세요. 모든 칸을 채우지 않아도 됩니다.</p>
       <button className="btn sm pri" onClick={(event) => { event.stopPropagation(); add(set.role, set.id, { at: cell }) }}>「{cellName(set, cell)}」 칸에 첫 {set.name || plan.words[set.role]} 적기</button>
     </div>
   )
@@ -122,7 +122,7 @@ function GridCell({ set, cell, count, isOver, children }: { set: ItemSet; cell: 
       {children}
       {count
         ? <Plus label={`${name} 칸에`} onClick={put} />
-        : <><button className="cell-add" aria-label={`${name} 칸에 더하기`} onClick={(event) => { event.stopPropagation(); put() }}>+</button><AiButton target={target} name={`${name} 칸`} /></>}
+        : <><button className="cell-add" aria-label={`${name} 칸에 추가`} onClick={(event) => { event.stopPropagation(); put() }}>+</button><AiButton target={target} name={`${name} 칸`} /></>}
     </div>
   )
 }
@@ -134,12 +134,12 @@ function OptionName({ set, axis, option, token, className }: { set: ItemSet; axi
   const remove = (): void => {
     const count = set.items.filter((item) => !item.out && item.at[axis.id] === option.id).length
     edit((before) => removeOption(before, set.id, axis.id, option.id), `칸 「${name}」 빼기`)
-    if (count) say(`「${name}」에 있던 ${count}개를 「아직 자리 없음」에 모았습니다`)
+    if (count) say(`「${name}」에 있던 ${count}개를 「미배치」로 옮겼습니다`)
   }
   return (
     <span className={`option-name ${className}`} onClick={(event) => event.stopPropagation()}>
       <EditableText value={option.name} placeholder="칸 이름" focusToken={token} onCommit={(next) => edit((before) => renameOption(before, set.id, axis.id, option.id, next), '칸 이름 고치기')} />
-      {axis.options.length > 1 && <button className="cross" aria-label={`칸 「${name}」 빼기`} title="빼도 여기 있던 것은 「아직 자리 없음」에 남습니다" onClick={remove}>✕</button>}
+      {axis.options.length > 1 && <button className="cross" aria-label={`칸 「${name}」 빼기`} title="칸을 빼도 항목은 「미배치」에 남습니다" onClick={remove}>✕</button>}
     </span>
   )
 }

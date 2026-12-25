@@ -25,18 +25,18 @@ function placeOf(plan: Plan, { target, screen }: Ask): DockPlace {
 }
 
 function titleOf(plan: Plan, target: IdeaTarget, isRewrite: boolean, now: string): string {
-  const tail = isRewrite ? ' 다르게 적기' : ''
+  const tail = isRewrite ? ' 다시 쓰기' : ''
   if (target.do === 'intro') return `${target.fields ? ideaFields(plan, target).map((one) => one.label).join(', ') : '한 줄 소개'}${tail}`
-  if (target.do === 'pillar') return `지킬 것${tail}`
+  if (target.do === 'pillar') return `기획 원칙${tail}`
   if (target.do === 'add') {
     const set = 'setId' in target ? plan.sets.find((one) => one.id === target.setId) : undefined
     const cell = set && 'at' in target && target.at ? cellName(set, target.at) : ''
-    return `${set?.name || kindLabel(plan, target.kind)} 더하기${cell && `: 「${cell}」 칸`}`
+    return `${set?.name || kindLabel(plan, target.kind)} 추가${cell && `: 「${cell}」 칸`}`
   }
   const ref = findPiece(plan, target.piece)
   if (!ref) return ''
   const name = pieceName(ref)
-  // 이름이 곧 지금 글이면(규칙 등) 아래 「지금 글」에 나오므로 되풀이하지 않는다.
+  // 이름이 곧 지금 글이면(규칙 등) 아래 「기존 문구」에 나오므로 되풀이하지 않는다.
   const isShown = name !== '이름 없음' && !(isRewrite && now === name)
   return `${kindLabel(plan, ref.kind)}${isShown ? ` 「${name}」` : ''}${tail || ' 채우기'}`
 }
@@ -90,11 +90,11 @@ function Dock({ ask, at }: { ask: Ask; at: DockPlace }) {
       <header>
         <b>AI 후보</b>
         <span className="ai-title">{titleOf(plan, ask.target, isRewrite, now)}</span>
-        {count > 0 && !ask.running && <span>{isRewrite ? '고르면 글만 바뀜' : now ? `고르면 지금 글 ${quoted(now, '이', '가')} 바뀜` : '고르면 「짐작」으로 들어감'}</span>}
-        {ask.cards && !ask.running && <button className="text-button" onClick={() => start(ask.key)}>다른 셋</button>}
-        <button className="cross" aria-label="후보 닫기" title="닫아도 받은 후보는 남음" onClick={close}>✕</button>
+        {count > 0 && !ask.running && <span>{isRewrite ? '고르면 문구만 바뀝니다' : now ? `고르면 기존 문구 ${quoted(now, '이', '가')} 바뀝니다` : '고르면 「구상 중」 상태로 들어갑니다'}</span>}
+        {ask.cards && !ask.running && <button className="text-button" onClick={() => start(ask.key)}>다른 후보 받기</button>}
+        <button className="cross" aria-label="후보 닫기" title="닫아도 받은 후보는 남습니다" onClick={close}>✕</button>
       </header>
-      {isRewrite && now && <p className="ai-now"><small>지금 글</small>{now}</p>}
+      {isRewrite && now && <p className="ai-now"><small>기존 문구</small>{now}</p>}
       <Body ask={ask} />
     </section>
   )
@@ -104,22 +104,22 @@ function Body({ ask }: { ask: Ask }) {
   const { plan } = usePlan()
   const { told, agree, start, stop, pick, decline } = useAi()
   const { target } = ask
-  if (!ideaFields(plan, target).length) return <p className="ai-line">채울 자리가 없어졌습니다. 서랍에 넣었다면 되살린 뒤 다시 누르세요.</p>
-  if (ask.running) return <Waiting title={rewriting(plan, target).length ? '같은 뜻으로 다르게 적는 중' : '서로 다른 셋을 만드는 중'} since={ask.running.since} onStop={() => stop(ask.key)} />
+  if (!ideaFields(plan, target).length) return <p className="ai-line">채울 항목이 없습니다. 보관함에 있다면 되살린 뒤 다시 눌러 주세요.</p>
+  if (ask.running) return <Waiting title={rewriting(plan, target).length ? '같은 뜻으로 다시 쓰는 중' : '서로 다른 후보 3개를 만드는 중'} since={ask.running.since} onStop={() => stop(ask.key)} />
   if (!ask.cards && !ask.error && isTooEmpty(plan)) return <Questions onDone={() => start(ask.key)} />
   if (!told) {
     return (
       <div className="ai-line">
-        <p><b>기획 내용이 Claude에 보내집니다.</b> 내 Claude 구독의 한도를 씁니다. 이 알림은 처음 한 번만 나옵니다.</p>
+        <p><b>기획 내용을 Claude에 보냅니다.</b> 내 Claude 구독 사용량을 씁니다. 이 안내는 처음 한 번만 나옵니다.</p>
         <button className="btn sm" onClick={() => agree(ask.key)}>보내고 후보 받기</button>
       </div>
     )
   }
   return (
     <>
-      {ask.error && <div className="ai-line bad-text" role="alert"><p>{ask.error}</p><button className="btn sm" onClick={() => start(ask.key)}>다시 하기</button></div>}
-      {!ask.error && !ask.cards && <div className="ai-line"><p>멈췄습니다.</p><button className="btn sm" onClick={() => start(ask.key)}>다시 하기</button></div>}
-      {!ask.error && ask.cards?.length === 0 && <p className="ai-line">남은 후보가 없습니다. 「다른 셋」을 누르면 거절한 것을 피해서 다시 냅니다.</p>}
+      {ask.error && <div className="ai-line bad-text" role="alert"><p>{ask.error}</p><button className="btn sm" onClick={() => start(ask.key)}>다시 시도</button></div>}
+      {!ask.error && !ask.cards && <div className="ai-line"><p>중지했습니다.</p><button className="btn sm" onClick={() => start(ask.key)}>다시 시도</button></div>}
+      {!ask.error && ask.cards?.length === 0 && <p className="ai-line">남은 후보가 없습니다. 「다른 후보 받기」를 누르면 제외한 후보를 피해 새로 제안합니다.</p>}
       {ask.cards && ask.cards.length > 0 && (
         <div className="ghosts">
           {ask.cards.map((card) => <CandidateCard key={card.id} idea={card} labelled={target.do !== 'add' && !(card.way && card.parts.length === 1)} onPick={(idea) => pick(ask, idea)} onDecline={(why) => decline(ask, card, why)} />)}
@@ -138,7 +138,7 @@ function Waiting({ title, since, onStop }: { title: string; since: number; onSto
   const seconds = Math.max(0, Math.round((now - since) / 1000))
   return (
     <div className="ghosts waiting">
-      <article className="ghost" role="status"><b>{title}</b><p>기다리는 동안 판을 계속 고쳐도 됩니다. {seconds}초</p><div className="ghost-row"><button className="btn sm" onClick={onStop}>멈추기</button></div></article>
+      <article className="ghost" role="status"><b>{title}</b><p>기다리는 동안 기획을 계속 고쳐도 됩니다. {seconds}초</p><div className="ghost-row"><button className="btn sm" onClick={onStop}>중지</button></div></article>
       <article className="ghost" aria-hidden="true" /><article className="ghost" aria-hidden="true" />
     </div>
   )
@@ -158,11 +158,11 @@ function Questions({ onDone }: { onDone: () => void }) {
       edit((plan) => ({ ...plan, intro: { ...plan.intro, who: answers.who.trim(), does: answers.does.trim(), but: answers.but.trim() } }), '한 줄 소개')
       onDone()
     }}>
-      <p>아직 아는 것이 적어 먼저 묻습니다. 하나만 답해도 됩니다. 답은 한 줄 소개에 들어갑니다.</p>
+      <p>아직 기획 내용이 적어 먼저 몇 가지를 묻습니다. 하나만 답해도 됩니다. 답은 한 줄 소개에 들어갑니다.</p>
       {INTRO_QUESTIONS.map(({ field, question }, at) => (
         <label key={field}>{question}<input className="text-input" autoFocus={at === 0} placeholder={EXAMPLES[field]} value={answers[field]} onKeyDown={(event) => event.stopPropagation()} onChange={(event) => { const { value } = event.target; setAnswers((before) => ({ ...before, [field]: value })) }} /></label>
       ))}
-      <button className="btn sm" disabled={isEmpty}>답을 적고 후보 받기</button>
+      <button className="btn sm" disabled={isEmpty}>답하고 후보 받기</button>
     </form>
   )
 }

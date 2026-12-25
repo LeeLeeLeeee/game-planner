@@ -32,7 +32,7 @@ export function GameArt({ picture, height, className = '', fallback = null }: { 
 }
 
 export const madeLabel = (made: Made): string => {
-  if (made.state === 'none') return '아직'
+  if (made.state === 'none') return '제작 전'
   if (made.state === 'noArt') return '그림 없이 씀'
   if (made.state === 'inGame') return '게임에 있음'
   return made.room ? 'Workbench에서 만드는 중' : 'aixel에서 만드는 중'

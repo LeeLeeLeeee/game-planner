@@ -97,7 +97,7 @@ test('음악을 빠르기 줄에서 끌고, 이은 게임이 있으면 진짜 �
   await expect(page.locator('.stage-hero')).toBeVisible()
   await expect(page.locator('.stage-room')).toBeVisible()
   await shot(page, 'look-game')
-  await page.getByRole('article', { name: '화면 크기' }).getByRole('button', { name: '기획을 게임에 맞춤' }).click()
+  await page.getByRole('article', { name: '화면 크기' }).getByRole('button', { name: '기획을 게임에 맞추기' }).click()
   await expect(page.getByLabel('화면 너비')).toHaveValue('480')
 
   const note = page.locator('.note', { hasText: '폐허' }).first()
@@ -128,9 +128,9 @@ test('빈 기획과 네 장르의 보기에서 옆으로 넘치지 않는다', a
     await page.locator('.examples .plan', { hasText: name }).click()
     await fits(name.replaceAll(' ', ''))
   }
-  await page.getByRole('button', { name: /^그림 한 장/ }).click()
+  await page.getByRole('button', { name: /^비주얼/ }).click()
   await page.keyboard.type('물에 잠긴 운동장과 노란 부표')
-  await page.getByRole('button', { name: '기획 전체에 놓기' }).click()
+  await page.getByRole('button', { name: '기획 시작하기' }).click()
   await fits('빈기획')
   await app.close()
   rmSync(root, { recursive: true, force: true })

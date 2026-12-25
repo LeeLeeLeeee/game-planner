@@ -1,4 +1,4 @@
-import type { GameLink, View } from './plan'
+import type { DoorOpens, GameLink, View } from './plan'
 
 // 이은 게임과 aixel 라이브러리에서 읽은 것의 모양. 파일에서 본 사실만 담고, 기획과 견주는 것은 match.ts가 한다.
 
@@ -113,19 +113,26 @@ export interface NewGameRequest {
   size: [number, number]
   view: View
   genre?: string
+  /** 주인공 키(게임 화면의 픽셀). Workbench가 만들 수 있는 가장 가까운 키를 보이고 사람이 고른다. */
+  heroHeight?: number
   plan: { id: string }
 }
+/** `item`은 기획의 조각. `asset`은 그 조각에 이은 aixel 에셋(assetId). 갈 곳과 연출은 글이고, 진짜 자리와 소품은 Workbench에서 고른다. */
+export interface RoomGoal { item: string; name: string; count: number; destination: string; action: string; asset?: string }
+/** 도형은 [왼쪽, 위, 너비, 높이]. 발판인지 바닥인지 장식인지는 Workbench에서 고른다. */
+export interface RoomSketch { size: [number, number]; blocks: [number, number, number, number][] }
 export interface NewRoomsRequest {
   screen: 'new-rooms'
   folder: string
   plan: { id: string }
   /**
    * `at`은 게임 지도에서 방의 왼쪽 위(픽셀). `room`은 사람이 손으로 이은, 이미 있는 방의 폴더 이름이다.
-   * `room`이 있거나 이 기획에서 이미 만든 방은 다시 만들지 않고 문만 잇는다.
+   * `room`이 있거나 이 기획에서 이미 만든 방은 다시 만들지 않는다. 목표와 스케치는 Workbench가 지난번에 받은 것과 견주어
+   * 바뀐 것만 보인다. 요청에 든 방에 없으면 기획에서 뺀 것으로 읽으므로, 이웃이라 끼운 방에도 있는 대로 모두 적는다.
    */
-  rooms: { piece: string; name: string; size?: [number, number]; at?: [number, number]; start?: boolean; room?: string }[]
-  /** 양 끝은 `rooms`의 piece. */
-  doors: { a: string; b: string }[]
+  rooms: { piece: string; name: string; size?: [number, number]; at?: [number, number]; start?: boolean; room?: string; goal?: RoomGoal; sketch?: RoomSketch }[]
+  /** 양 끝은 `rooms`의 piece이고, a에서 b로 갈 때 잠긴다. 요청에 든 방 사이의 문은 모두 적는다. */
+  doors: { a: string; b: string; need?: { id: string; name: string }; opens?: DoorOpens }[]
 }
 export type WorkbenchRequest = NewGameRequest | NewRoomsRequest | { screen: 'game'; folder: string; room?: string }
 

@@ -37,7 +37,7 @@ export function FunRings({ carry, cell, onCell }: Props) {
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {loops.map((loop, i) => <ellipse key={loop.id} className={`ring r${i} ${loop.conf} ${near(loop.id)}`} cx="50" cy={CY} rx={RINGS[i].rx} ry={RINGS[i].ry} vectorEffect="non-scaling-stroke" />).reverse()}
         </svg>
-        <div className="hub"><small>지킬 것 <AiButton target={{ do: 'pillar' }} name="지킬 것" /></small><IntroLine field="pillar" placeholder="이것만은 지킨다" label="지킬 것" /></div>
+        <div className="hub"><small>기획 원칙 <AiButton target={{ do: 'pillar' }} name="기획 원칙" /></small><IntroLine field="pillar" placeholder="꼭 지킬 원칙은?" label="기획 원칙" /></div>
         {loops.map((loop, i) => LOOP_PARTS.map((part, at) => {
           const spot = pointOn(RINGS[i], CY, RINGS[i].angles[at])
           const arrow = arrowOn(RINGS[i], CY, RINGS[i].angles[at] + (at === 2 ? 62 : 59), aspect)
@@ -100,14 +100,14 @@ function Whys({ loops }: { loops: Loop[] }) {
         const { whole } = loopLinks(plan, connections, loop.id)
         return (
           <PieceBox key={loop.id} id={loop.id} className={`why r${i}`}>
-            <div className="why-top"><b><PieceText kind="loop" piece={loop} field="tag" placeholder="얼마마다" /></b><button className="text-button" onClick={(event) => { event.stopPropagation(); select(null); edit((before) => takeOut(before, loop.id), `「${loop.tag}」 고리 빼기`) }}>이 게임엔 없음</button><ConfButton kind="loop" piece={loop} /></div>
-            <p><PieceText kind="loop" piece={loop} field="why" placeholder="왜 또 하고 싶나" /></p>
-            {whole.length > 0 && <p className="why-links">이어진 것 {whole.map((ref) => <button key={ref.piece.id} onClick={(event) => { event.stopPropagation(); press(ref.piece.id) }}>{pieceName(ref)}</button>)}</p>}
+            <div className="why-top"><b><PieceText kind="loop" piece={loop} field="tag" placeholder="반복 주기" /></b><button className="text-button" onClick={(event) => { event.stopPropagation(); select(null); edit((before) => takeOut(before, loop.id), `「${loop.tag}」 루프 빼기`) }}>이 루프 빼기</button><ConfButton kind="loop" piece={loop} /></div>
+            <p><PieceText kind="loop" piece={loop} field="why" placeholder="왜 다시 하고 싶을까요?" /></p>
+            {whole.length > 0 && <p className="why-links">연결 {whole.map((ref) => <button key={ref.piece.id} onClick={(event) => { event.stopPropagation(); press(ref.piece.id) }}>{pieceName(ref)}</button>)}</p>}
           </PieceBox>
         )
       })}
       {missing.map((loop) => (
-        <p key={loop.id} className="no-loop"><span>「{loop.tag || '이름 없음'}」 고리는 이 게임에 없음</span><button className="text-button" onClick={(event) => { event.stopPropagation(); edit((before) => putBack(before, loop.id), `「${loop.tag}」 고리 되살리기`) }}>되살리기</button></p>
+        <p key={loop.id} className="no-loop"><span>「{loop.tag || '이름 없음'}」 루프는 이 게임에서 뺌</span><button className="text-button" onClick={(event) => { event.stopPropagation(); edit((before) => putBack(before, loop.id), `「${loop.tag}」 루프 되살리기`) }}>되살리기</button></p>
       ))}
       <Trial />
     </div>
@@ -119,11 +119,11 @@ function Trial() {
   const { unknown, test, tested } = plan.intro
   return (
     <div className="trial" onClick={(event) => event.stopPropagation()}>
-      <header className="zone-head"><h2>해 보기 전에는 모르는 것</h2><AiButton target={{ do: 'intro', fields: ['unknown', 'test'] }} name="모르는 것" /></header>
+      <header className="zone-head"><h2>테스트로 확인할 것</h2><AiButton target={{ do: 'intro', fields: ['unknown', 'test'] }} name="테스트로 확인할 것" /></header>
       <ol>
-        <li className={unknown ? 'has' : ''}><IntroLine field="unknown" placeholder="재미있을지 가장 걱정되는 것 하나" label="가장 모르는 것" /></li>
-        <li className={test ? 'has' : ''}><small>해 볼 방법</small><IntroLine field="test" placeholder="가장 작게 해 보는 방법" label="해 볼 방법" /></li>
-        <li className={tested ? 'has done' : ''}><small>{tested ? '해 본 결과' : '아직 안 해 봄'}</small><IntroLine field="tested" placeholder="해 보고 나서 적기" label="해 본 결과" /></li>
+        <li className={unknown ? 'has' : ''}><IntroLine field="unknown" placeholder="재미있을지 확신이 안 드는 부분은?" label="가장 걱정되는 점" /></li>
+        <li className={test ? 'has' : ''}><small>테스트 방법</small><IntroLine field="test" placeholder="가장 간단하게 확인할 방법은?" label="테스트 방법" /></li>
+        <li className={tested ? 'has done' : ''}><small>{tested ? '테스트 결과' : '테스트 전'}</small><IntroLine field="tested" placeholder="테스트한 뒤 결과를 적어 주세요" label="테스트 결과" /></li>
       </ol>
     </div>
   )

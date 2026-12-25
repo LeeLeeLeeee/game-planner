@@ -25,6 +25,7 @@ export function connections(plan: Plan): Connections {
   for (const unit of plan.level.units) {
     for (const id of [...unit.foes, ...unit.gains, ...unit.needs]) join(unit.id, id)
     join(unit.id, unit.place)
+    if (unit.goal?.kind === 'collect') join(unit.id, unit.goal.item)
   }
   for (const scene of plan.story.scenes) {
     for (const id of [...scene.people, ...scene.plants, ...scene.needs]) join(scene.id, id)

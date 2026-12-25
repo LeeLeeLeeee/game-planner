@@ -56,7 +56,7 @@ export function StopRuler({ name, stops, value, text, mark, unit, asked, focusTo
         </div>
       </div>
       <label className="ruler-value">
-        <input ref={input} type="number" min={0} step={unit.minutes === 1 ? 1 : 0.5} aria-label={`${name} 적기`} value={shown / unit.minutes || ''} onKeyDown={(event) => event.stopPropagation()} onChange={(event) => {
+        <input ref={input} type="number" min={0} step={unit.minutes === 1 ? 1 : 0.5} aria-label={`${name} 직접 입력`} value={shown / unit.minutes || ''} onKeyDown={(event) => event.stopPropagation()} onChange={(event) => {
           const next = event.target.value ? event.target.valueAsNumber : 0
           if (next >= 0) onChange(Math.round(next * unit.minutes))
         }} />

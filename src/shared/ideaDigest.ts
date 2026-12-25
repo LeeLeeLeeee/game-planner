@@ -1,4 +1,5 @@
 import { GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
+import { goalText } from './goal'
 import { minutesText } from './korean'
 import { playOrder } from './level'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
@@ -16,46 +17,46 @@ export function digest(plan: Plan): Digest {
   const ids = new Map([...pieces.values()].filter(({ kind }) => kind !== 'similar' && kind !== 'work').map(({ piece }, i) => [i + 1, piece.id]))
   const numbers = new Map([...ids].map(([number, id]) => [id, number]))
   const refs = (list: (string | null)[]): string => list.flatMap((id) => (id && numbers.has(id) ? [`[${numbers.get(id)}]`] : [])).join(' ')
-  const row = (piece: Piece, ...parts: string[]): string => `${refs([piece.id]) || '-'}${piece.conf === 'decided' ? '(정함)' : ''} ${parts.filter(Boolean).join('. ')}`
+  const row = (piece: Piece, ...parts: string[]): string => `${refs([piece.id]) || '-'}${piece.conf === 'decided' ? '(확정)' : ''} ${parts.filter(Boolean).join('. ')}`
   const noted = (label: string, value: string): string => (value ? `${label}: ${value}` : '')
   const block = (title: string, rows: string[]): string => (rows.length ? `## ${title}\n${rows.join('\n')}` : '')
 
   const { intro, world, story, rules, look, make, words } = plan
   const { order, stuck } = playOrder(plan)
   const unitRow = (unit: Unit, i: number): string =>
-    row(unit, `${i + 1}째 ${unit.name}`, unit.line, `긴장 ${tensionLabel(plan, unit.tension)}`, minutesText(unit.minutes), unit.boss ? '큰 고비' : '',
-      noted('장소', refs([unit.place])), noted(`나오는 ${words.foe}`, refs(unit.foes)), noted('얻는 것', refs(unit.gains)), noted('있어야 하는 것', refs(unit.needs)))
+    row(unit, `${i + 1}째 ${unit.name}`, unit.line, `긴장도 ${tensionLabel(plan, unit.tension)}`, minutesText(unit.minutes), unit.boss ? '큰 고비' : '',
+      noted('장소', refs([unit.place])), noted(`나오는 ${words.foe}`, refs(unit.foes)), noted('얻는 것', refs(unit.gains)), noted('있어야 하는 것', refs(unit.needs)), noted('목표', goalText(plan, unit)))
   const dropped = active(make.work).filter((work) => work.when === 'never')
 
   const text = [
     [
       noted('제목', plan.title), noted('장르', plan.genres.map((genre) => GENRE_INFO[genre].label).join(', ')),
-      noted('한 줄 소개', [intro.who, intro.does, intro.but].filter(Boolean).join(' ')), noted('지킬 것', intro.pillar), noted('누가 하나', intro.audience),
-      noted('한 번 하는 시간', minutesText(intro.sessionMinutes)), noted('아직 가장 모르는 것', intro.unknown),
-      noted('이 게임에서 쓰는 말', `레벨의 단위는 「${words.unit}」, 마주치는 것은 「${words.foe}」, 얻는 것은 「${words.item}」`)
+      noted('한 줄 소개', [intro.who, intro.does, intro.but].filter(Boolean).join(' ')), noted('기획 원칙', intro.pillar), noted('타깃 플레이어', intro.audience),
+      noted('1회 플레이 시간', minutesText(intro.sessionMinutes)), noted('가장 걱정되는 점', intro.unknown),
+      noted('이 게임에서 쓰는 말', `레벨의 단위는 「${words.unit}」, 상대하는 것은 「${words.foe}」, 얻는 것은 「${words.item}」`)
     ].filter(Boolean).join('\n'),
-    block('되풀이되는 재미', active(intro.loops).filter((loop) => loop.act || loop.gain || loop.change).map((loop) =>
-      row(loop, noted(loop.tag, [loop.act, loop.gain, loop.change].filter(Boolean).join(' → ')), noted('또 하고 싶은 까닭', loop.why)))),
-    block('비슷한 게임', active(intro.similar).map((one) => row(one, one.name, noted('닮은 점', one.same), noted('다른 점', one.different)))),
-    block('세계의 규칙', active(world.laws).map((law) => row(law, law.text, noted('까닭', law.why)))),
+    block('반복되는 재미', active(intro.loops).filter((loop) => loop.act || loop.gain || loop.change).map((loop) =>
+      row(loop, noted(loop.tag, [loop.act, loop.gain, loop.change].filter(Boolean).join(' → ')), noted('또 하고 싶은 이유', loop.why)))),
+    block('비슷한 게임', active(intro.similar).map((one) => row(one, one.name, noted('비슷한 점', one.same), noted('다른 점', one.different)))),
+    block('세계의 규칙', active(world.laws).map((law) => row(law, law.text, noted('이유', law.why)))),
     block('장소', active(world.places).map((one) => row(one, one.name, one.line))),
     block('세력', active(world.sides).map((one) => row(one, one.name, one.line))),
-    block('지난 일', active(world.past).map((one) => row(one, one.name, one.line))),
+    block('과거 사건', active(world.past).map((one) => row(one, one.name, one.line))),
     story.backdrop ? `## 배경\n${story.backdrop}` : '',
-    block('이야기', active(story.scenes).map((one) => row(one, `${SCENE_KIND_LABELS[one.kind]} 「${one.title}」`, one.line, noted('일어나는 곳', refs([one.unit])), noted('나오는 인물', refs(one.people))))),
-    block('이야기에 심는 것', active(story.seeds).map((one) => row(one, one.text))),
+    block('이야기', active(story.scenes).map((one) => row(one, `${SCENE_KIND_LABELS[one.kind]} 「${one.title}」`, one.line, noted('나오는 곳', refs([one.unit])), noted('나오는 인물', refs(one.people))))),
+    block('복선', active(story.seeds).map((one) => row(one, one.text))),
     block('인물', active(story.people).map((one) => row(one, one.name, noted('원하는 것', one.want), noted('할 수 있는 것', one.can)))),
     block('게임 규칙', active(rules.systems).map((one) => row(one, `${one.name}(${SYSTEM_KIND_LABELS[one.kind]})`, one.line))),
     block('성장', active(rules.steps).map((one) => row(one, one.name, one.line, noted('언제', one.at)))),
-    ...plan.sets.map((set) => block(`${set.name}(${set.role === 'foe' ? '마주치는 것' : '얻는 것'})`,
+    ...plan.sets.map((set) => block(`${set.name}(${set.role === 'foe' ? '상대하는 것' : '얻는 것'})`,
       active(set.items).map((item) => row(item, item.name, item.line, noted('대신 잃는 것', item.lose), cellOf(set, item), item.boss ? '큰 고비' : '')))),
     block(`레벨: ${plan.level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [...order, ...stuck].map(unitRow)),
     block('하루', active(plan.level.day).filter((one) => one.line).map((one) => row(one, one.name, one.line))),
     block('버튼으로 하는 일', active(look.actions).filter((one) => one.name).map((one) => row(one, one.name))),
-    block('화면에 늘 보이는 것', active(look.hud).filter((one) => one.name).map((one) => row(one, one.name, one.line))),
-    block('음악', active(look.music).filter((one) => one.name).map((one) => row(one, one.name, one.line, `빠르기 ${one.tempo}`))),
+    block('HUD', active(look.hud).filter((one) => one.name).map((one) => row(one, one.name, one.line))),
+    block('음악', active(look.music).filter((one) => one.name).map((one) => row(one, one.name, one.line, `템포 ${one.tempo}`))),
     look.line ? `## 첫 장면\n${look.line}` : '',
-    block('이음', plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${refs([link.a])}${link.flow === 'both' ? '↔' : '→'}${refs([link.b])}${link.note ? ` ${link.note}` : ''}`)),
+    block('연결', plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${refs([link.a])}${link.flow === 'both' ? '↔' : '→'}${refs([link.b])}${link.note ? ` ${link.note}` : ''}`)),
     block('만들지 않기로 한 것', dropped.map((work) => row(work, work.name))),
     block('사람이 뺀 것', drawer(plan).map((ref) => `- ${pieceName(ref)}`))
   ].filter(Boolean).join('\n\n')

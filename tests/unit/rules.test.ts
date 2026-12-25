@@ -33,10 +33,10 @@ describe('들고 남', () => {
   })
   it('자원이 들어오기만 하면 알리고, 나갈 곳을 이으면 그친다', () => {
     const inOnly = addFlow(old('lantern'), 'y1', 'y2')
-    expect(flowFindings(inOnly)).toEqual(['「불씨」가 들어오기만 함'])
+    expect(flowFindings(inOnly)).toEqual(['「불씨」의 사용처가 없음'])
     const both = addFlow(inOnly, 'y2', 'y3')
     expect(flowFindings(both)).toEqual([])
-    expect(flowFindings(takeOut(both, 'y1'))).toEqual(['「불씨」가 나가기만 함'])
+    expect(flowFindings(takeOut(both, 'y1'))).toEqual(['「불씨」의 획득처가 없음'])
   })
   it('반대로 다시 이으면 양쪽이 되고, 그냥 이은 것은 화살표가 된다', () => {
     const plan = addLink(removeLink(old('shop'), 'y4', 'y6'), 'y4', 'y6', '설비 값')

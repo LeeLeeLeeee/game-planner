@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { cellName, firstHome, gridAxes, homesOf, pairsOf, setPlace, setTested, toggleHome, togglePair, unitsInOrder } from '../../shared/grid'
-import { josa } from '../../shared/korean'
 import { moveGain } from '../../shared/level'
 import { active, findPiece } from '../../shared/pieces'
 import type { Axis, Item, ItemSet } from '../../shared/plan'
@@ -17,7 +16,7 @@ export function ItemSide({ set }: { set: ItemSet }) {
   const { plan, selected } = usePlan()
   const ref = selected ? findPiece(plan, selected) : null
   if (!ref || (ref.kind !== 'item' && ref.kind !== 'foe')) {
-    return <p className="dim-text">하나를 누르면 여기에 자세히 적습니다.{gridAxes(set).x && ' 끌면 칸이 바뀌고, 빈 칸을 누르면 그 칸에 새로 생깁니다.'}</p>
+    return <p className="dim-text">항목을 고르면 여기에 자세히 적을 수 있습니다.{gridAxes(set).x && ' 끌면 칸을 옮기고, 빈 칸을 누르면 새 항목을 추가합니다.'}</p>
   }
   return <ItemFields key={ref.piece.id} kind={ref.kind} item={ref.piece} set={set} />
 }
@@ -47,21 +46,21 @@ function ItemFields({ kind, item, set }: { kind: ItemSet['role']; item: Item; se
           <ColorField value={item.color} options={pieceColors(plan)} onChange={(color) => change(kind, item.id, { color })} />
         </>
       )}
-      <Field label="무엇을 하나"><PieceText still kind={kind} piece={item} field="line" placeholder="한 줄로" /></Field>
-      <Field label={kind === 'item' ? '대신 잃는 것' : '대하는 법'}><PieceText still kind={kind} piece={item} field="lose" placeholder={kind === 'item' ? '얻는 만큼 무엇이 나빠지나' : '무엇을 하면 되나'} /></Field>
-      <Picks label="어울리는 짝" on={pairsOf(set, item.id, connections)} options={others} add="짝 더하기" onToggle={(id) => edit((before) => togglePair(before, item.id, id), '어울리는 짝 바꾸기')} />
+      <Field label="무엇을 하나요?"><PieceText still kind={kind} piece={item} field="line" placeholder="한 줄 설명" /></Field>
+      <Field label={kind === 'item' ? '대신 잃는 것' : '대처법'}><PieceText still kind={kind} piece={item} field="lose" placeholder={kind === 'item' ? '얻는 대신 무엇을 잃나요?' : '어떻게 대처하나요?'} /></Field>
+      <Picks label="어울리는 조합" on={pairsOf(set, item.id, connections)} options={others} add="조합 추가" onToggle={(id) => edit((before) => togglePair(before, item.id, id), '어울리는 조합 바꾸기')} />
       {kind === 'item' && (
-        <Picks label={`처음 얻는 ${word}`} on={home ? [home] : []} options={units} add={home ? '다른 곳으로' : `${word} 정하기`} onToggle={(id) => edit((before) => moveGain(before, item.id, id === home?.id ? null : id), `「${nameOf(item)}」 처음 얻는 곳 바꾸기`)} />
+        <Picks label={`처음 얻는 ${word}`} on={home ? [home] : []} options={units} add={home ? '다른 곳으로 변경' : `${word} 정하기`} onToggle={(id) => edit((before) => moveGain(before, item.id, id === home?.id ? null : id), `「${nameOf(item)}」 처음 얻는 곳 바꾸기`)} />
       )}
-      {kind === 'foe' && <Picks label={`나오는 ${word}`} on={homesOf(plan, item.id)} options={units} add={`${word} 더하기`} empty={`나오는 ${josa(word, '이', '가')} 아직 없음`} onToggle={(id) => edit((before) => toggleHome(before, item.id, id), `「${nameOf(item)}」 나오는 곳 바꾸기`)} />}
+      {kind === 'foe' && <Picks label="등장 위치" on={homesOf(plan, item.id)} options={units} add={`${word} 추가`} empty="등장 위치 미정" onToggle={(id) => edit((before) => toggleHome(before, item.id, id), `「${nameOf(item)}」 등장 위치 바꾸기`)} />}
       {kind === 'foe' && actions.length > 0 && (
-        <OneOf label="시험하는 행동" value={item.tests} options={actions} onPick={(tests) => edit((before) => setTested(before, item.id, tests), `「${nameOf(item)}」 시험하는 행동 바꾸기`)} />
+        <OneOf label="요구하는 행동" value={item.tests} options={actions} onPick={(tests) => edit((before) => setTested(before, item.id, tests), `「${nameOf(item)}」 요구하는 행동 바꾸기`)} />
       )}
       {set.axes.filter((axis) => !shown.includes(axis.id) && !isTestAxis(axis)).map((axis) => (
         <OneOf key={axis.id} label={axis.name || '기준'} value={item.at[axis.id] ?? null} options={axis.options} onPick={(option) => edit((before) => setPlace(before, item.id, axis.id, option), `「${nameOf(item)}」 ${axis.name || '기준'} 바꾸기`)} />
       ))}
       {kind === 'foe' && <CheckField label="큰 고비" checked={item.boss} onChange={(boss) => change(kind, item.id, { boss })} />}
-      {x && <p className="dim-text side-place">{place ? `지금 자리는 「${place}」` : '아직 자리 없음'}. 카드를 끌거나, 누른 뒤 방향키로 옮깁니다.</p>}
+      {x && <p className="dim-text side-place">{place ? `현재 위치는 「${place}」` : '아직 배치하지 않음'}. 카드를 끌거나, 고른 뒤 방향키로 옮기세요.</p>}
     </div>
   )
 }
