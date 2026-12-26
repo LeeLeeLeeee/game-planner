@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { rmSync } from 'node:fs'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { slowly } from './mouse'
 
 /** 잡을 자리. 가운데는 글을 고치는 칸일 수 있어 왼쪽 위 모서리를 잡는다. */
@@ -29,6 +29,7 @@ for (const { screen, example, box: boxName, piece: pieceName, inside, height } o
     page.setDefaultTimeout(5_000)
     await page.setViewportSize({ width: 1280, height })
     await page.locator('.examples .plan', { hasText: example }).click()
+    await toBoard(page)
     await page.locator('.rail button').filter({ hasText: screen === '아이템' ? '분실물 떼' : screen }).click()
     const box = page.locator(boxName)
     const piece = page.locator(pieceName).last()

@@ -18,3 +18,9 @@ export async function launch(root: string): Promise<{ app: ElectronApplication; 
   })
   return { app, page: await app.firstWindow() }
 }
+
+/** 문서로 열린 기획에서 「기획 전체」 도구로 간다. */
+export async function toBoard(page: Page): Promise<void> {
+  await page.getByRole('button', { name: '도구', exact: true }).click()
+  await page.locator('.tool-row', { hasText: '기획 전체' }).click()
+}

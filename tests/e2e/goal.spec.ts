@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plan } from '../../src/shared/plan'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 
 const readPlan = (root: string): Plan => {
   const folder = readdirSync(root).find((name) => !name.startsWith('.'))
@@ -15,6 +15,7 @@ async function openRoom(): Promise<Opened> {
   const { app, page } = await launch(root)
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
   await page.locator('.examples .plan', { hasText: '마지막 등불' }).click()
+  await toBoard(page)
   await page.getByRole('button', { name: '레벨과 난이도', exact: true }).click()
   await page.locator('.canvas-unit', { hasText: '노을 폐허' }).click({ position: { x: 84, y: 60 } })
   return { app, page, root }
@@ -123,6 +124,7 @@ test('빈 기획의 내 방식에서도 목표, 스케치, 문 조건을 정한�
   await page.getByRole('button', { name: /^플레이/ }).click()
   await page.keyboard.type('멈춘 시계를 다시 움직인다')
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await page.getByRole('button', { name: '레벨과 난이도', exact: true }).click()
   await page.locator('.no-units').getByRole('button', { name: /적기$/ }).click()
   for (const name of ['시계방', '다락']) {

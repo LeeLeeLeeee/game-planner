@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 
 /** 가운데를 잡아 끌어 놓는다. */
 async function drag(page: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
@@ -28,6 +28,7 @@ test('빈 기획에서 레벨 다섯을 적고 모양을 바꾼 뒤, 껐다 켜�
   await page.keyboard.type('벽을 밀어 길을 낸다')
   await page.getByRole('button', { name: '메트로배니아', exact: true }).click()
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await expect(page.locator('.board')).toContainText('벽을 밀어 길을 낸다')
 
   await openLevel(page)
@@ -55,6 +56,7 @@ test('빈 기획에서 레벨 다섯을 적고 모양을 바꾼 뒤, 껐다 켜�
 
   const second = await launch(root)
   await second.page.locator('.plan').first().click()
+  await toBoard(second.page)
   await openLevel(second.page)
   await expect(second.page.locator('.stage')).toHaveCount(5)
   await expect(second.page.locator('.stage').first()).toContainText('입구')
@@ -72,6 +74,7 @@ test('판에서 더하고, 고치고, 잇고, 빼고, 되살리고, 차례를 �
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.locator('.examples .plan').first().click()
+  await toBoard(page)
   const laws = page.locator('.law .ed')
   await expect(laws.first()).toBeVisible()
   const lawCount = await laws.count()
@@ -116,6 +119,7 @@ test('일곱 모양이 같은 단위를 보인다', async () => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.locator('.examples .plan').nth(1).click()
+  await toBoard(page)
   await openLevel(page)
   await expect(page.locator('.score-unit').first()).toBeVisible()
   const count = await page.locator('.score-unit').count()
@@ -138,6 +142,7 @@ test('방을 끌어 잇고 문을 잠그면 못 가는 방이 드러난다', asy
   await page.keyboard.type('줄을 던져 매달린다')
   await page.getByRole('button', { name: '메트로배니아', exact: true }).click()
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await openLevel(page)
   await page.locator('.no-units').getByRole('button', { name: /적기$/ }).click()
   await page.keyboard.type('입구')
@@ -169,6 +174,7 @@ test('적던 글은 바로 꺼도 남고, 밖에서 고친 것은 화면에 나�
   const root = makeRoot()
   const first = await launch(root)
   await first.page.locator('.examples .plan').first().click()
+  await toBoard(first.page)
   await first.page.locator('.game-name .ed').fill('막차 뒤')
   const closed = first.app.waitForEvent('close', { timeout: 10_000 })
   await first.app.evaluate(({ app }) => app.quit())
@@ -177,6 +183,7 @@ test('적던 글은 바로 꺼도 남고, 밖에서 고친 것은 화면에 나�
   const second = await launch(root)
   await expect(second.page.locator('.plan').first()).toContainText('막차 뒤')
   await second.page.locator('.plan').first().click()
+  await toBoard(second.page)
   await expect(second.page.locator('.game-name')).toHaveText('막차 뒤')
   const [folder] = readdirSync(root).filter((name) => existsSync(join(root, name, 'plan.json')))
   const file = join(root, folder, 'plan.json')
@@ -191,6 +198,7 @@ test('1440과 1280 폭에서 기획 전체가 스크롤 없이 곡선까지 보�
   const { app, page } = await launch(root)
   for (const index of [0, 1, 2, 3]) {
     await page.locator('.examples .plan').nth(index).click()
+    await toBoard(page)
     for (const size of [{ width: 1440, height: 868 }, { width: 1280, height: 768 }]) {
       await page.setViewportSize(size)
       await expect.poll(() => page.locator('.board-scroll').evaluate((box) => box.scrollHeight - box.clientHeight)).toBe(0)
@@ -206,6 +214,7 @@ test('긴 플레이 설명이 중앙의 기획 원칙이나 다른 설명을 가
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.locator('.examples .plan').first().click()
+  await toBoard(page)
   const nodes = page.locator('.center .ring-part .node')
   await nodes.nth(0).locator('.ed').fill('멈춘 태엽 사이에서 뛰는 태엽을 찾아 뛰어올라 줍는다')
   await nodes.nth(2).locator('.ed').fill('주운 태엽이 사라지고 남은 수가 준다')
@@ -229,6 +238,7 @@ test('빈 기획에서는 빛나는 칸을 한 번 누르고 Enter만으로 다�
   await page.getByRole('button', { name: /^세계/ }).first().click()
   await page.keyboard.type('해가 지면 바다가 굳는다')
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await page.locator('.ed.asked').click()
   for (const text of ['등대지기가', '배를 꺼내는데', '바다가 갈라진다', '바다를 두드린다', '조각을 얻는다', '새 길이 난다', '밤에만 걷는다']) {
     await expect(page.locator('.ed.asked')).toBeFocused()
@@ -246,6 +256,7 @@ test('끄는 순간 밖에서 고친 것과 부딪히면 창을 남기고 묻는
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.locator('.examples .plan').first().click()
+  await toBoard(page)
   await page.locator('.game-name .ed').fill('막차 뒤')
   const [folder] = readdirSync(root).filter((name) => existsSync(join(root, name, 'plan.json')))
   const file = join(root, folder, 'plan.json')

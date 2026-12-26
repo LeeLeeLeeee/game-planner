@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { IPC } from '../../src/shared/api'
 import type { Plan } from '../../src/shared/plan'
 import { fakeGames, lanternGame, LINK, tell } from './fakeGame'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { centerOf, dragTo } from './mouse'
 
 const shot = async (page: Page, name: string): Promise<void> => {
@@ -17,6 +17,7 @@ async function openLook(root: string, name: string): Promise<{ app: ElectronAppl
   opened.page.setDefaultTimeout(5_000)
   await opened.page.setViewportSize({ width: 1440, height: 900 })
   await opened.page.locator('.examples .plan', { hasText: name }).click()
+  await toBoard(opened.page)
   await toLook(opened.page)
   return opened
 }
@@ -86,6 +87,7 @@ test('음악을 빠르기 줄에서 끌고, 이은 게임이 있으면 진짜 �
   await page.setViewportSize({ width: 1440, height: 900 })
   await fakeGames(app, [], { ok: false, reason: '없음' })
   await page.locator('.examples .plan', { hasText: '마지막 등불' }).click()
+  await toBoard(page)
   await expect(page.locator('.rail')).toBeVisible()
   const folder = readdirSync(root).find((name) => !name.startsWith('.')) ?? ''
   const { id } = JSON.parse(readFileSync(join(root, folder, 'plan.json'), 'utf8')) as Plan
@@ -126,11 +128,13 @@ test('빈 기획과 네 장르의 보기에서 옆으로 넘치지 않는다', a
   }
   for (const name of ['첫차 전까지', '마지막 사전', '장마 세탁소', '마지막 등불']) {
     await page.locator('.examples .plan', { hasText: name }).click()
+    await toBoard(page)
     await fits(name.replaceAll(' ', ''))
   }
   await page.getByRole('button', { name: /^비주얼/ }).click()
   await page.keyboard.type('물에 잠긴 운동장과 노란 부표')
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await fits('빈기획')
   await app.close()
   rmSync(root, { recursive: true, force: true })

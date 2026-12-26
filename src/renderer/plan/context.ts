@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type RefObject } from 'react'
 import type { NextStep } from '../../shared/checks'
 import type { Connections } from '../../shared/links'
 import type { PieceKind, PieceTypes } from '../../shared/pieces'
@@ -7,6 +7,16 @@ import type { Plan, Shape } from '../../shared/plan'
 import type { Screen } from '../../shared/screens'
 
 export type Nearness = '' | 'sel' | 'lit' | 'dim'
+
+/** 문서에서 보던 곳. 도구에 다녀오면 여기로 돌아온다. */
+export interface DocSpot {
+  top: number
+  chapter: string
+  piece: string | null
+  /** 커서가 있던 칸(`조각:칸`)과 그 안의 자리. */
+  field: string | null
+  caret: number
+}
 
 /** 연 기획과, 파일에 넣지 않는 화면 상태. */
 export interface PlanContextValue {
@@ -51,6 +61,8 @@ export interface PlanContextValue {
   /** 잠깐 떴다 사라지는 알림. 빈 글이면 떠 있는 것을 지운다. */
   say: (text: string) => void
   screen: Screen
+  docSpot: RefObject<DocSpot | null>
+  /** 조각이나 칸을 주지 않고 문서로 가면 보던 곳으로 돌아간다. */
   go: (screen: Screen, piece?: string | null, field?: string | null) => void
 }
 

@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Locator, type Page } from 
 import { rmSync } from 'node:fs'
 import { SCREENS } from '../../src/shared/screens'
 import { fakeCalls } from '../fakeClaude'
-import { fakeDir, launch, makeRoot } from './launch'
+import { fakeDir, launch, makeRoot, toBoard } from './launch'
 
 const cell = (page: Page, name: string): Locator => page.getByRole('group', { name, exact: true })
 const card = (within: Page | Locator, name: string): Locator => within.locator('.item-card', { hasText: name })
@@ -30,6 +30,7 @@ async function openItems(title: string): Promise<{ app: ElectronApplication; pag
   await page.evaluate(() => localStorage.setItem('ai-told', '1'))
   await page.reload()
   await page.locator('.examples .plan', { hasText: title }).click()
+  await toBoard(page)
   await page.locator('.rail button').nth(SCREENS.indexOf('items')).click()
   return { app, page, root }
 }
@@ -200,6 +201,7 @@ test('장르 없는 빈 기획은 그냥 목록으로 시작하고, 셋을 적�
   await page.getByRole('button', { name: /^플레이/ }).click()
   await page.keyboard.type('우산으로 빗방울을 튕긴다')
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await page.locator('.rail button').nth(SCREENS.indexOf('items')).click()
   await expect(page.locator('.item-grid')).toHaveCount(0)
   await page.getByRole('button', { name: '첫 아이템 적기' }).click()

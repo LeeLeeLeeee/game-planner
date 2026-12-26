@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { rmSync } from 'node:fs'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { dragTo } from './mouse'
 
 test('왼쪽 줄, 판의 영역 이름, 「검토할 항목」에서 알맞은 화면으로 가고 고른 것이 남는다', async () => {
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.locator('.examples .plan', { hasText: '마지막 사전' }).click()
+  await toBoard(page)
   const rail = page.locator('.rail')
   await expect(rail.getByRole('button')).toHaveText(['기획 전체', '소개와 재미', '세계관', '이야기와 인물', '규칙과 성장', '낱말, 잊힌 것', '레벨과 난이도', '화면과 조작', '제작 분량', '만들기'])
 
@@ -37,6 +38,7 @@ test('AI 후보는 부른 화면의 부른 영역에 나오고, 다른 화면에
   await page.reload()
   await page.setViewportSize({ width: 1280, height: 768 })
   await page.locator('.examples .plan', { hasText: '마지막 사전' }).click()
+  await toBoard(page)
   const rail = page.locator('.rail')
   const ai = (name: string) => page.getByRole('button', { name: `${name} AI 후보`, exact: true })
   await ai('세계의 규칙').click()

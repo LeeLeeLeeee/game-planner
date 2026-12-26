@@ -11,6 +11,7 @@ import { AmountScreen } from '../amount/AmountScreen'
 import { Asks } from '../ai/asks'
 import { AiContext, type AiContextValue } from '../ai/context'
 import { BoardScreen } from '../board/BoardScreen'
+import { DocScreen } from '../doc/DocScreen'
 import { GameContext } from '../game/context'
 import { useGameState } from '../game/useGameState'
 import { IntroScreen } from '../intro/IntroScreen'
@@ -24,7 +25,8 @@ import { commitTyping } from '../ui/EditableText'
 import { Icon } from '../ui/Icon'
 import { WorldScreen } from '../world/WorldScreen'
 import { sameAs } from '../../shared/rules'
-import { PlanContext, type Nearness, type PlanContextValue } from './context'
+import { PlanContext, type DocSpot, type Nearness, type PlanContextValue } from './context'
+import { screenLabel } from './kinds'
 import type { PlanSession } from './session'
 import { SaveNotice } from './SaveNotice'
 import { TopBar } from './TopBar'
@@ -36,23 +38,15 @@ const TOLD_KEY = 'ai-told'
 const NAME_FIELD: Partial<Record<PieceKind, string>> = { law: 'text', scene: 'title', loop: 'act', seed: 'text' }
 
 const VIEWS: Record<Screen, () => ReactNode> = {
-  board: BoardScreen, intro: IntroScreen, world: WorldScreen, story: StoryScreen, rules: RulesScreen,
+  doc: DocScreen, board: BoardScreen, intro: IntroScreen, world: WorldScreen, story: StoryScreen, rules: RulesScreen,
   items: ItemsScreen, level: LevelScreen, look: LookScreen, amount: AmountScreen, make: MakeScreen
-}
-
-/** 아이템과 적 화면은 기획의 목록 이름으로 부른다. */
-function screenLabel(plan: Plan, screen: Screen): string {
-  if (screen === 'items') return plan.sets.map((set) => set.name).filter(Boolean).join(', ') || `${plan.words.item}, ${plan.words.foe}`
-  return {
-    board: '기획 전체', intro: '소개와 재미', world: '세계관', story: '이야기와 인물', rules: '규칙과 성장',
-    level: '레벨과 난이도', look: '화면과 조작', amount: '제작 분량', make: '만들기'
-  }[screen]
 }
 
 export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: () => void }) {
   const view = useSyncExternalStore(session.subscribe, session.getView)
   const { plan } = view
-  const [screen, setScreen] = useState<Screen>('board')
+  const [screen, setScreen] = useState<Screen>('doc')
+  const docSpot = useRef<DocSpot | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [linking, setLinking] = useState(false)
   const [focus, setFocus] = useState({ key: '', token: 0 })
@@ -96,7 +90,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   }, [])
 
   const value: PlanContextValue = {
-    folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, next, nextKey: next?.field ? `${next.piece ?? 'intro'}:${next.field}` : '', fresh, shape, shapeAt, setShapeAt, openSet, setOpenSet, say, screen, create,
+    folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, next, nextKey: next?.field ? `${next.piece ?? 'intro'}:${next.field}` : '', fresh, shape, shapeAt, setShapeAt, openSet, setOpenSet, say, screen, docSpot, create,
     set: (kind, id, values, group) => {
       const ref = findPiece(plan, id)
       // 같은 것으로 이은 성장과 아이템은 한쪽 이름만 바꾸면 갈라지므로 함께 바꾼다.
@@ -149,8 +143,10 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       return lit.has(id) ? 'lit' : 'dim'
     },
     go: (to, piece = null, field = null) => {
+      if (to === 'doc' && (piece || field)) docSpot.current = null
+      const back = to === 'doc' && docSpot.current?.piece ? findPiece(session.getView().plan, docSpot.current.piece) : null
       setScreen(to)
-      select(piece)
+      select(back && !back.piece.out ? back.piece.id : piece)
       if (field) focusOn(`${piece ?? 'intro'}:${field}`)
     }
   }
@@ -258,12 +254,15 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
         <TopBar view={view} onHome={() => void goHome()} onUndo={() => step('undo')} onRedo={() => step('redo')} />
         <SaveNotice session={session} view={view} />
         <div className="body">
-          <nav className="rail" aria-label="화면">
-            {SCREENS.map((one) => {
-              const label = screenLabel(plan, one)
-              return <button key={one} className={screen === one ? 'on' : ''} aria-current={screen === one ? 'page' : undefined} title={label} onClick={() => value.go(one, selected)}><Icon name={one} /><span>{label}</span></button>
-            })}
-          </nav>
+          {screen !== 'doc' && <div className="rail-side">
+            <button className="to-doc" onClick={() => value.go('doc')}><Icon name="story" />문서로 돌아가기</button>
+            <nav className="rail" aria-label="도구">
+              {SCREENS.map((one) => {
+                const label = screenLabel(plan, one)
+                return <button key={one} className={screen === one ? 'on' : ''} aria-current={screen === one ? 'page' : undefined} title={label} onClick={() => value.go(one, selected)}><Icon name={one} /><span>{label}</span></button>
+              })}
+            </nav>
+          </div>}
           <View />
         </div>
         {toast && <div className="toast" role="status">{toast.text}</div>}

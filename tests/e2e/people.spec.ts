@@ -1,7 +1,7 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { dragTo } from './mouse'
 
 async function openPeople(root: string, plan: string): Promise<{ app: ElectronApplication; page: Page }> {
@@ -11,6 +11,7 @@ async function openPeople(root: string, plan: string): Promise<{ app: ElectronAp
   await opened.page.reload()
   await opened.page.setViewportSize({ width: 1280, height: 768 })
   await opened.page.locator('.plan', { hasText: plan }).first().click()
+  await toBoard(opened.page)
   await opened.page.locator('.rail').getByRole('button', { name: '이야기와 인물' }).click()
   return opened
 }

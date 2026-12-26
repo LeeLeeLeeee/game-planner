@@ -11,10 +11,12 @@ interface Props {
   onEnter?: (value: string) => void
   /** Esc로 그만뒀을 때 */
   onEscape?: () => void
+  /** 커서를 두었던 칸을 다시 찾을 이름. */
+  name?: string
 }
 
 /** 문장 속에서 바로 고치는 글. 적는 동안은 화면이 다시 그려져도 글과 커서를 건드리지 않는다. */
-export function EditableText({ value, placeholder, onCommit, className = '', focusToken = 0, onEnter, onEscape }: Props) {
+export function EditableText({ value, placeholder, onCommit, className = '', focusToken = 0, onEnter, onEscape, name }: Props) {
   const ref = useRef<HTMLSpanElement>(null)
   const skipCommit = useRef(false)
 
@@ -72,6 +74,7 @@ export function EditableText({ value, placeholder, onCommit, className = '', foc
       role="textbox"
       aria-label={placeholder}
       data-ph={placeholder}
+      data-field={name}
       spellCheck={false}
       tabIndex={0}
       onBlur={commit}

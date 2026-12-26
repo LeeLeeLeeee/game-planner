@@ -1,7 +1,7 @@
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { rmSync } from 'node:fs'
 import { fakeCalls, nextAnswer } from '../fakeClaude'
-import { fakeDir, launch, makeRoot } from './launch'
+import { fakeDir, launch, makeRoot, toBoard } from './launch'
 
 const ai = (page: Page, name: string): Locator => page.getByRole('button', { name: `${name} AI 후보`, exact: true })
 const names = (page: Page): Locator => page.locator('.ghost-name')
@@ -13,6 +13,7 @@ async function openExample(root: string): Promise<{ app: ElectronApplication; pa
   await opened.page.evaluate(() => localStorage.setItem('ai-told', '1'))
   await opened.page.reload()
   await opened.page.locator('.examples .plan').first().click()
+  await toBoard(opened.page)
   return opened
 }
 async function finish(app: ElectronApplication, root: string): Promise<void> {
@@ -24,6 +25,7 @@ test('처음 한 번만 알리고, 고른 후보가 「구상 중」으로 들�
   const root = makeRoot()
   const { app, page } = await launch(root)
   await page.locator('.examples .plan').first().click()
+  await toBoard(page)
   const laws = page.locator('.law')
   await page.getByRole('button', { name: '1개 더' }).click().catch(() => undefined)
   const before = await laws.count()
@@ -149,6 +151,7 @@ test('빈 기획에서는 먼저 묻고, 답을 한 줄 소개에 넣은 뒤 부
   const { app, page } = await launch(root)
   await page.getByRole('button', { name: /^플레이/ }).click()
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await ai(page, '인물').click()
   await page.getByLabel('가장 자주 하는 행동은 무엇인가요?').fill('우산으로 빗방울을 튕긴다')
   await page.keyboard.press('Enter')
@@ -199,6 +202,7 @@ for (const index of [0, 1, 2, 3]) {
     await page.evaluate(() => localStorage.setItem('ai-told', '1'))
     await page.reload()
     await page.locator('.examples .plan').nth(index).click()
+    await toBoard(page)
     /** 조각을 하나씩 골라 겹친 것을 모은다. */
     const covered = (): Promise<{ seen: number; bad: string[] }> => page.evaluate(async () => {
       const frame = (): Promise<void> => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())) })

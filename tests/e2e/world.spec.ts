@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { rmSync } from 'node:fs'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { dragTo } from './mouse'
 
 async function openWorld(root: string): Promise<{ app: ElectronApplication; page: Page }> {
@@ -8,6 +8,7 @@ async function openWorld(root: string): Promise<{ app: ElectronApplication; page
   opened.page.setDefaultTimeout(5_000)
   await opened.page.setViewportSize({ width: 1280, height: 768 })
   await opened.page.locator('.examples .plan', { hasText: '마지막 사전' }).click()
+  await toBoard(opened.page)
   await opened.page.locator('.rail').getByRole('button', { name: '세계관' }).click()
   return opened
 }
@@ -104,6 +105,7 @@ test('빈 기획에서 과거 사건부터 적고, 그 일에서 규칙을 만�
   await page.getByRole('button', { name: /^플레이/ }).click()
   await page.keyboard.type('벽을 밀어 길을 낸다')
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await page.locator('.rail').getByRole('button', { name: '세계관' }).click()
   await page.getByRole('button', { name: '과거 사건부터 적기' }).click()
   await page.keyboard.type('종이 멈췄다')

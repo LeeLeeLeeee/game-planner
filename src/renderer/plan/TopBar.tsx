@@ -4,10 +4,11 @@ import { findings, type Finding } from '../../shared/checks'
 import { putBack, removeReview } from '../../shared/edit'
 import { removeDeclined } from '../../shared/ideas'
 import { drawer, pieceName } from '../../shared/pieces'
+import { SCREENS } from '../../shared/screens'
 import { useGame } from '../game/context'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
-import { kindLabel } from './kinds'
+import { kindLabel, screenLabel } from './kinds'
 import { usePlan } from './context'
 import type { SessionView } from './session'
 
@@ -19,7 +20,7 @@ interface Props {
 }
 
 export function TopBar({ view, onHome, onUndo, onRedo }: Props) {
-  const { plan, today } = usePlan()
+  const { plan, today, go, screen, selected } = usePlan()
   const found = findings(plan, today)
   const out = drawer(plan)
   return (
@@ -31,15 +32,29 @@ export function TopBar({ view, onHome, onUndo, onRedo }: Props) {
         <Popover className="review-menu" label={<>검토할 항목 <b className={found.length ? 'gold' : ''}>{found.length}</b></>}>
           {(close) => <ReviewList found={found} close={close} />}
         </Popover>
-        <Popover className="brief-menu" label="기획서">{(close) => <BriefMenu close={close} />}</Popover>
+        <Popover className="brief-menu" label="내보내기">{(close) => <BriefMenu close={close} />}</Popover>
+        <Popover className="tool-menu" label="도구">{(close) => <ToolMenu close={close} />}</Popover>
         {out.length + plan.declined.length > 0 && (
           <Popover className="drawer-menu" label={<>보관함 <b>{out.length + plan.declined.length}</b></>}>{() => <DrawerList />}</Popover>
         )}
         <button className="btn icon" disabled={!view.undo} onClick={onUndo} aria-label="되돌리기" title={view.undo ? `되돌리기: ${view.undo}` : '되돌릴 작업이 없습니다'}><Icon name="undo" /></button>
         <button className="btn icon" disabled={!view.redo} onClick={onRedo} aria-label="다시 하기" title={view.redo ? `다시 하기: ${view.redo}` : '다시 할 작업이 없습니다'}><Icon name="redo" /></button>
+        {screen === 'doc' && <button className="btn" onClick={() => go('make', selected)}>만들기</button>}
       </div>
     </header>
   )
+}
+
+const TOOL_HINTS: Record<(typeof SCREENS)[number], string> = {
+  board: '재미 루프와 정한 내용을 한 그림으로', intro: '재미 루프와 플레이 시간', world: '세계의 규칙, 장소, 세력', story: '장면 순서와 인물 관계도',
+  rules: '자원과 규칙의 흐름, 성장', items: '기준별 분류표', level: '레벨 구조와 난이도 곡선', look: '첫 장면, 버튼, HUD', amount: '일정과 작업 개수', make: '게임으로 넘기기'
+}
+
+function ToolMenu({ close }: { close: () => void }) {
+  const { plan, go, selected } = usePlan()
+  return SCREENS.filter((one) => one !== 'make').map((one) => (
+    <button key={one} className="tool-row" onClick={() => { go(one, selected); close() }}><Icon name={one} /><b>{screenLabel(plan, one)}</b><span>{TOOL_HINTS[one]}</span></button>
+  ))
 }
 
 /** 두 앱에 받을 자리가 없는 것까지 모두 글로 적는다. 게임에 저절로 들어가지 않는다. */
@@ -88,7 +103,8 @@ function ReviewList({ found, close }: { found: Finding[]; close: () => void }) {
   const visit = (finding: Finding): void => {
     const { review } = finding
     if (review) edit((plan) => removeReview(plan, review), '검토할 항목 확인')
-    go(finding.screen, finding.piece)
+    // 고친 것 때문에 다시 읽을 글은 문서에서, 배치나 연결처럼 글로 고칠 수 없는 것은 그 도구에서 연다.
+    go(review && finding.piece ? 'doc' : finding.screen, finding.piece)
     close()
   }
   return (

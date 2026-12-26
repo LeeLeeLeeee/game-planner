@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { rmSync } from 'node:fs'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { dragTo } from './mouse'
 
 async function openIntro(root: string, name: string): Promise<{ app: ElectronApplication; page: Page }> {
@@ -8,6 +8,7 @@ async function openIntro(root: string, name: string): Promise<{ app: ElectronApp
   opened.page.setDefaultTimeout(5_000)
   await opened.page.setViewportSize({ width: 1440, height: 900 })
   await opened.page.locator('.examples .plan', { hasText: name }).click()
+  await toBoard(opened.page)
   await opened.page.locator('.rail').getByRole('button', { name: '소개와 재미' }).click()
   return opened
 }
@@ -68,6 +69,7 @@ test('빈 기획에서는 다음에 적을 칸 하나만 빛나고, 이 화면�
   await page.getByRole('button', { name: /^플레이/ }).click()
   await page.keyboard.type('벽을 밀어 길을 낸다')
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await page.locator('.rail').getByRole('button', { name: '소개와 재미' }).click()
   await expect(page.locator('.intro-main .asked')).toHaveCount(1)
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/intro-blank.png` })
@@ -105,6 +107,7 @@ test('네 장르의 보기에서 화면이 옆으로 넘치지 않는다', async
   const { app, page } = await launch(root)
   for (const name of ['첫차 전까지', '마지막 사전', '장마 세탁소', '마지막 등불']) {
     await page.locator('.examples .plan', { hasText: name }).click()
+    await toBoard(page)
     await page.locator('.rail').getByRole('button', { name: '소개와 재미' }).click()
     for (const width of [1440, 1280]) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 })

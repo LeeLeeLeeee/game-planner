@@ -33,7 +33,7 @@ export function Center() {
   )
 }
 
-function Minutes({ label, unit, field, scale, step }: { label: string; unit: string; field: 'sessionMinutes' | 'totalMinutes'; scale: number; step: number }) {
+export function Minutes({ label, unit, field, scale, step }: { label: string; unit: string; field: 'sessionMinutes' | 'totalMinutes'; scale: number; step: number }) {
   const { plan, focus, nextKey } = usePlan()
   const put = useIntro()
   const input = useRef<HTMLInputElement>(null)

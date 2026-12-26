@@ -15,7 +15,7 @@ import { Picture } from './Picture'
 /** 형식에 적힌 칸만. looseObject는 모르는 칸도 받아서 keyof만으로는 모든 글이 칸 이름이 된다. */
 type Known<T> = { [K in keyof T as string extends K ? never : K]: T[K] }
 type TextFieldOf<T> = { [K in keyof T]-?: T[K] extends string ? K : never }[keyof T] & string
-type TextField<K extends PieceKind> = TextFieldOf<Known<PieceTypes[K]>>
+export type TextField<K extends PieceKind> = TextFieldOf<Known<PieceTypes[K]>>
 
 interface PieceTextProps<K extends PieceKind> {
   kind: K
@@ -38,6 +38,7 @@ export function PieceText<K extends PieceKind>({ kind, piece, field, placeholder
       className={`${className ?? ''} ${isAsked ? 'asked' : ''}`}
       value={value}
       placeholder={placeholder}
+      name={still ? undefined : `${piece.id}:${field}`}
       focusToken={!still && focus.key === `${piece.id}:${field}` ? focus.token : 0}
       // field는 글이 든 칸으로만 받는다. 계산된 열쇠라 TypeScript가 Partial로 좁히지 못한다.
       onCommit={(next) => set(kind, piece.id, { [field]: next } as Partial<PieceTypes[K]>)}

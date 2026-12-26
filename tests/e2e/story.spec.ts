@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { rmSync } from 'node:fs'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { centerOf, dragTo } from './mouse'
 
 async function openStory(root: string, title: string): Promise<{ app: ElectronApplication; page: Page }> {
@@ -8,6 +8,7 @@ async function openStory(root: string, title: string): Promise<{ app: ElectronAp
   opened.page.setDefaultTimeout(5_000)
   await opened.page.setViewportSize({ width: 1280, height: 768 })
   await opened.page.locator('.examples .plan', { hasText: title }).click()
+  await toBoard(opened.page)
   await opened.page.locator('.rail').getByRole('button', { name: '이야기와 인물' }).click()
   return opened
 }

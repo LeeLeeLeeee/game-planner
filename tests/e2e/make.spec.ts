@@ -5,7 +5,7 @@ import { IPC } from '../../src/shared/api'
 import type { Plan } from '../../src/shared/plan'
 import { SCREENS } from '../../src/shared/screens'
 import { failOpening, fakeGames, lanternGame, LINK, sentRequests, tell } from './fakeGame'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { centerOf, dragTo, slowly } from './mouse'
 
 const card = (page: Page, name: string): Locator => page.locator('.mk-card', { hasText: name })
@@ -25,6 +25,7 @@ async function openMake(isLinked: boolean): Promise<Opened> {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
   await fakeGames(app, [], { ok: false, reason: '없음' })
   await page.locator('.examples .plan', { hasText: '마지막 등불' }).click()
+  await toBoard(page)
   await expect(page.locator('.rail')).toBeVisible()
   const planId = readPlan(root).id
   if (isLinked) {
@@ -160,7 +161,7 @@ test('기획서를 복사하고 저장한다', async () => {
     ipcMain.handle(copy, (_event, text: string) => { state.texts.push(text) })
     ipcMain.handle(save, (_event, name: string, text: string) => { state.texts.push(text); return { ok: true, picked: `/글/${name}` } })
   }, { copy: IPC.copyText, save: IPC.saveText })
-  const menu = page.getByRole('button', { name: '기획서', exact: true })
+  const menu = page.getByRole('button', { name: '내보내기', exact: true })
   await menu.click()
   await page.getByRole('button', { name: '복사' }).click()
   await expect(page.locator('.toast')).toContainText('복사했습니다')

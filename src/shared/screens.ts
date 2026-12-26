@@ -1,8 +1,9 @@
 import type { PieceKind } from './pieces'
 
-/** 왼쪽 줄의 화면들. 기획 파일에는 적지 않는다. */
+/** 기획의 한 부분을 그림으로 다루는 도구 화면들. 기획 파일에는 적지 않는다. */
 export const SCREENS = ['board', 'intro', 'world', 'story', 'rules', 'items', 'level', 'look', 'amount', 'make'] as const
-export type Screen = (typeof SCREENS)[number]
+/** 기획을 열면 먼저 보이는 문서와, 거기서 여는 도구들. */
+export type Screen = 'doc' | (typeof SCREENS)[number]
 
 const HOMES: Partial<Record<PieceKind, Screen>> = {
   loop: 'intro', similar: 'intro',

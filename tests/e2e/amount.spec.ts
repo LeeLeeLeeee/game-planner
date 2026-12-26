@@ -6,7 +6,7 @@ import type { GameAsset } from '../../src/shared/game'
 import type { Plan } from '../../src/shared/plan'
 import { nextAnswer } from '../fakeClaude'
 import { fakeGames, lanternGame, LINK, tell } from './fakeGame'
-import { fakeDir, launch, makeRoot } from './launch'
+import { fakeDir, launch, makeRoot, toBoard } from './launch'
 import { centerOf, dragTo } from './mouse'
 
 const shot = async (page: Page, name: string): Promise<void> => {
@@ -24,6 +24,7 @@ async function openAmount(root: string, name: string, size = { width: 1440, heig
   opened.page.setDefaultTimeout(5_000)
   await opened.page.setViewportSize(size)
   await opened.page.locator('.examples .plan', { hasText: name }).click()
+  await toBoard(opened.page)
   await toAmount(opened.page)
   return opened
 }
@@ -125,6 +126,7 @@ test('이은 게임의 기록으로 센 속도를 함께 보이고, 누르면 �
   await page.setViewportSize({ width: 1440, height: 900 })
   await fakeGames(app, [], { ok: false, reason: '없음' })
   await page.locator('.examples .plan', { hasText: '마지막 등불' }).click()
+  await toBoard(page)
   await expect(page.locator('.rail')).toBeVisible()
   const planId = saved(root).id
   const game = lanternGame(planId)
@@ -169,6 +171,7 @@ test('빈 기획에서는 날짜를 지어내지 않고 다음에 정할 것 하
   await page.getByRole('textbox').first().fill('빗자루로 쓸어 담기')
   await page.getByRole('button', { name: '퍼즐' }).click()
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await toAmount(page)
   await expect(end(page)).toContainText('추가하면 예상 완료일이 표시됩니다.')
   await expect(end(page)).not.toContainText('년')

@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { rmSync } from 'node:fs'
-import { launch, makeRoot } from './launch'
+import { launch, makeRoot, toBoard } from './launch'
 import { centerOf, dragTo } from './mouse'
 
 const shot = async (page: Page, name: string): Promise<void> => {
@@ -14,6 +14,7 @@ async function openRules(root: string, name: string): Promise<{ app: ElectronApp
   opened.page.setDefaultTimeout(5_000)
   await opened.page.setViewportSize({ width: 1440, height: 900 })
   await opened.page.locator('.examples .plan', { hasText: name }).click()
+  await toBoard(opened.page)
   await toRules(opened.page)
   return opened
 }
@@ -102,12 +103,14 @@ test('빈 기획과 네 장르의 보기에서 옆으로 넘치지 않고, 빈 �
   }
   for (const name of ['첫차 전까지', '마지막 사전', '장마 세탁소', '마지막 등불']) {
     await page.locator('.examples .plan', { hasText: name }).click()
+    await toBoard(page)
     await fits(name.replaceAll(' ', ''))
     await page.reload()
   }
   await page.getByRole('button', { name: /^비주얼/ }).click()
   await page.keyboard.type('물에 잠긴 운동장과 노란 부표')
   await page.getByRole('button', { name: '기획 시작하기' }).click()
+  await toBoard(page)
   await fits('빈기획')
   await expect(page.locator('.rule-empty')).toBeVisible()
   await expect(page.locator('.lead')).toContainText('한 줄 소개')
