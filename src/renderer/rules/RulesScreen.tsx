@@ -8,7 +8,6 @@ import { addFlow, flowTray, moveOpening } from '../../shared/rules'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { Glyph } from '../art/Glyph'
-import { Detail } from '../detail/Detail'
 import { SYSTEM_GLYPHS } from '../plan/kinds'
 import { RefMark } from '../plan/LinkChips'
 import { usePlan } from '../plan/context'
@@ -60,7 +59,7 @@ export function RulesScreen() {
   )
 }
 
-/** 고른 것의 자세한 칸, 판에 놓을 규칙의 종류, 규칙에 이을 것. */
+/** 판에 놓을 규칙의 종류와 규칙에 이을 것. */
 function RulesSide({ carry }: { carry: Carry }) {
   const { plan, selected, connections, linking, press, edit, add } = usePlan()
   const ref = selected ? findPiece(plan, selected) : null
@@ -86,7 +85,6 @@ function RulesSide({ carry }: { carry: Carry }) {
   }
   return (
     <aside className="world-tray rules-side" aria-label="규칙 추가와 연결" onClick={(event) => event.stopPropagation()}>
-      {(ref?.kind === 'system' || ref?.kind === 'step' || ref?.kind === 'action') && <Detail />}
       {!target && (
         <>
           <h2>이 게임에 필요한 규칙</h2>

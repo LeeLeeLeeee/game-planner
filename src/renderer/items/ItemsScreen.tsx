@@ -1,17 +1,18 @@
 import { useEffect } from 'react'
-import { cellName, gridOf, placeItem, type Cell } from '../../shared/grid'
+import { cellName, gridOf, placeItem, setTested, homesOf, firstHome, type Cell } from '../../shared/grid'
 import { quoted } from '../../shared/korean'
 import { active, findPiece, pieceName } from '../../shared/pieces'
 import type { ItemSet } from '../../shared/plan'
 import { AiDock } from '../ai/AiDock'
 import { usePlan } from '../plan/context'
 import { Workspace } from '../plan/Workspace'
-import { useCarry } from '../ui/useCarry'
+import { useCarry, type Carry } from '../ui/useCarry'
 import { AxisChoices } from './AxisMenu'
 import { cellFrom } from './cells'
 import { ItemCard } from './ItemCard'
 import { ItemGrid } from './ItemGrid'
-import { ItemSide } from './ItemSide'
+import { putHome, nameOf } from './ItemMore'
+import { ItemTray } from './ItemTray'
 import { AddSet, SetHead } from './SetHead'
 import './items.css'
 
@@ -38,7 +39,16 @@ export function ItemsScreen() {
     const action = after.piece.tests ? findPiece(plan, after.piece.tests) : null
     if (action) say(`요구하는 행동도 ${quoted(pieceName(action), '으로', '로')} 바꿨습니다`)
   }
-  const carry = useCarry((id, spot) => move(id, cellFrom(spot.id)))
+  /** 나오는 곳이나 요구하는 행동을 카드에 놓는다. 이미 있으면 알리고 그대로 둔다. */
+  const put = (id: string, to: string): void => {
+    const [ref, given] = [findPiece(plan, to), findPiece(plan, id)]
+    if ((ref?.kind !== 'item' && ref?.kind !== 'foe') || !given) return
+    const { kind, piece } = ref
+    const isThere = given.kind === 'action' ? piece.tests === id : kind === 'foe' ? homesOf(plan, to).some((unit) => unit.id === id) : firstHome(plan, to)?.id === id
+    if (isThere) return say(`${quoted(pieceName(given), '은', '는')} 이미 들어 있습니다`)
+    edit((before) => (given.kind === 'action' ? setTested(before, to, id) : putHome(before, kind, to, id)), `「${nameOf(piece)}」에 ${quoted(pieceName(given), '을', '를')} 넣기`)
+  }
+  const carry = useCarry((id, spot) => (spot.group === 'item' ? put(id, spot.id) : move(id, cellFrom(spot.id))))
 
   if (!set) {
     return (
@@ -53,8 +63,8 @@ export function ItemsScreen() {
       <SetHead set={set} grid={grid} />
       <AiDock at="items" />
       <div className="items-body">
-        {grid ? <ItemGrid key={set.id} set={set} grid={grid} carry={carry} onMove={move} /> : <PlainList set={set} />}
-        <aside className="side items-side" onClick={(event) => event.stopPropagation()}><ItemSide set={set} /></aside>
+        {grid ? <ItemGrid key={set.id} set={set} grid={grid} carry={carry} onMove={move} /> : <PlainList set={set} carry={carry} />}
+        <ItemTray set={set} carry={carry} onPut={put} />
       </div>
       {carry.ghost}
     </Workspace>
@@ -65,7 +75,7 @@ export function ItemsScreen() {
 const ENOUGH = 3
 
 /** 기준을 안 정한 목록. 격자로 보면 무엇이 좋은지 말하고 기준을 권한다. */
-function PlainList({ set }: { set: ItemSet }) {
+function PlainList({ set, carry }: { set: ItemSet; carry: Carry }) {
   const { add, plan } = usePlan()
   const items = active(set.items)
   return (
@@ -76,7 +86,7 @@ function PlainList({ set }: { set: ItemSet }) {
           <AxisChoices set={set} />
         </section>
       )}
-      <div className="plain-cards">{items.map((item) => <ItemCard key={item.id} kind={set.role} item={item} />)}
+      <div className="plain-cards">{items.map((item) => <ItemCard key={item.id} set={set} item={item} isOver={carry.isOver('item', item.id)} />)}
         {items.length > 0 && <button className="plain-add" onClick={(event) => { event.stopPropagation(); add(set.role, set.id) }}>+ 항목 추가</button>}
       </div>
       {!items.length && (

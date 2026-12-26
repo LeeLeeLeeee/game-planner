@@ -68,9 +68,10 @@ test('없는 종류를 판에 끌어다 놓아 적고, 성장을 레벨로 끌�
   await dragTo(page, kind, spot)
   await page.keyboard.type('동이 틀 때까지')
   await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.grown')).toHaveCount(0)
   const made = await centerOf(card(page, '동이 틀 때까지'))
   expect(Math.hypot(made.x - spot.x, made.y - spot.y)).toBeLessThan(12)
-  await page.keyboard.press('Escape')
 
   const column = page.locator('.growth-column').nth(1)
   await column.scrollIntoViewIfNeeded()

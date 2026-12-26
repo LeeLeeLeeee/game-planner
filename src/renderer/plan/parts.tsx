@@ -84,7 +84,7 @@ export function PlanMark({ piece, size }: MarkProps) {
 }
 
 /** 누르면 골라지는 조각의 틀. 이어진 것을 밝히고, 끌기와 옆 창의 자리에도 쓴다. */
-export function PieceBox({ id, className = '', children, ...rest }: { id: string; className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+export function PieceBox({ id, className = '', children, onKeyDown: onOtherKey, ...rest }: { id: string; className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
   const { near, press, selected } = usePlan()
   const onClick = (event: MouseEvent): void => {
     event.stopPropagation()
@@ -93,8 +93,12 @@ export function PieceBox({ id, className = '', children, ...rest }: { id: string
     if (onText && selected === id) return
     press(id)
   }
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.target !== event.currentTarget) return
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      onOtherKey?.(event)
+      return
+    }
     event.preventDefault()
     press(id)
   }

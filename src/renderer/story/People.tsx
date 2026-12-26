@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { addLink, removeLink } from '../../shared/links'
 import { overlapped, PERSON_CARD as CARD, SMALLEST, spreadPeople, TIE_NOTE } from '../../shared/peoplePlace'
 import { active, updatePiece } from '../../shared/pieces'
+import type { Person } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
-import { Detail } from '../detail/Detail'
+import { FacePick } from '../detail/pickers'
 import { MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
 import { Mark, PieceText } from '../plan/parts'
@@ -36,15 +37,16 @@ export function People() {
 }
 
 function PeopleMap() {
-  const { plan, edit, selected } = usePlan()
+  const { plan, edit, selected, linking } = usePlan()
   const [box, room] = useSize()
   /** 막 이은 사이. 어떤 사이인지 바로 적게 한다. */
   const [made, setMade] = useState({ id: '', token: 0 })
   const people = active(plan.story.people)
   const byId = new Map(people.map((person) => [person.id, person]))
+  const picked = selected && !linking ? byId.get(selected) : undefined
   const ties = plan.links.filter((link) => byId.has(link.a) && byId.has(link.b))
 
-  // 백분율의 바탕. 옆 창이 열려도 카드가 움직이지 않게 옆 창까지 넣은 크기로 잡는다.
+  // 백분율의 바탕. 창이 작아도 카드가 겹치지 않을 만큼은 둔다.
   const base = { width: Math.max(SMALLEST.width, room.width - BAR), height: Math.max(SMALLEST.height, room.height - BAR) }
   const lowest = Math.max(...people.map((person) => (person.y / 100) * base.height + CARD.height / 2))
   // 바탕 안에 드는 카드는 바탕을 넓히지 않는다. 넘친 것이 있을 때만 아래로 넓어진다.
@@ -76,6 +78,7 @@ function PeopleMap() {
             field={field}
             drop="person"
             markSize={TIE_NOTE}
+            grown={picked ? { id: picked.id, content: <PersonCard key={picked.id} person={picked} /> } : null}
             onMove={(id, x, y) => edit((before) => updatePiece(before, 'person', id, { x: percent(x, CARD.width, field.width, base.width), y: percent(y, CARD.height, field.height, base.height) }), '위치 옮기기')}
             onLink={link}
             wireMark={(id) => {
@@ -101,7 +104,23 @@ function PeopleMap() {
         )}
       </div>
       {crowded && <button className="btn sm people-spread" onClick={(event) => { event.stopPropagation(); edit(spreadPeople, '겹친 카드 펼치기') }}>겹친 카드 펼치기</button>}
-      {people.some((person) => person.id === selected) && <aside className="side" onClick={(event) => event.stopPropagation()}><Detail /></aside>}
+    </div>
+  )
+}
+
+/** 고른 인물을 크게 펼친 카드. 그림을 누르면 모양과 색을 고른다. */
+function PersonCard({ person }: { person: Person }) {
+  const { select } = usePlan()
+  return (
+    <div className="unit-card">
+      <FacePick kind="person" piece={person}>
+        <b><PieceText kind="person" piece={person} field="name" placeholder="이름" /> <MadeTag id={person.id} /></b>
+        <button className="cross" aria-label="카드 접기" title="카드 접기" onClick={(event) => { event.stopPropagation(); select(null) }}>✕</button>
+      </FacePick>
+      <div className="unit-more named" onClick={(event) => event.stopPropagation()}>
+        <p><small>원하는 것</small><PieceText kind="person" piece={person} field="want" placeholder="무엇을 원하나요?" /></p>
+        <p><small>할 수 있는 것</small><PieceText kind="person" piece={person} field="can" placeholder="무엇을 할 수 있나요?" /></p>
+      </div>
     </div>
   )
 }

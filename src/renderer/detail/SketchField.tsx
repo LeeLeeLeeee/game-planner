@@ -5,7 +5,6 @@ import { blockBetween, drawnBlocks, moveBlock, resizeBlock, SKETCH, starterBlock
 import { usePlan } from '../plan/context'
 import { beginDrag } from '../ui/drag'
 import { Sheet } from '../ui/Sheet'
-import { Field } from './fields'
 
 const VIEW_BOX = `0 0 ${SKETCH.width} ${SKETCH.height}`
 
@@ -14,13 +13,13 @@ export function SketchField({ unit }: { unit: Unit }) {
   const [open, setOpen] = useState(false)
   const blocks = drawnBlocks(unit)
   return (
-    <Field label="스케치">
+    <>
       <button className="sketch-open" onClick={() => setOpen(true)}>
         <svg viewBox={VIEW_BOX} aria-hidden="true">{blocks.map(([x, y, width, height], i) => <rect key={i} x={x} y={y} width={width} height={height} />)}</svg>
         <span>{blocks.length ? `도형 ${blocks.length}개 고치기` : '스케치 그리기'}</span>
       </button>
       {open && <SketchEditor unit={unit} onClose={() => setOpen(false)} />}
-    </Field>
+    </>
   )
 }
 

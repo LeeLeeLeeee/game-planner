@@ -9,12 +9,16 @@ import { Glyph } from '../art/Glyph'
 import { Mark, PieceText } from '../plan/parts'
 import { MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
+import { Num } from '../amount/Num'
 import { beginDrag } from '../ui/drag'
+import { Grip } from '../ui/Grip'
 import { columnsOf, hardRuns, tensionAt, tensionY, tickStep, type CurveBox } from './layout'
 
 /** 곡선 아래에 나오는 것과 이름이 서는 자리. 낮은 판에서는 이름을 한 줄로 줄인다. */
 const FOOT = 88
 const LOW_FOOT = 62
+/** 고르게 나눈 칸에서 시간 한 눈금을 바꾸는 거리(px). */
+const MINUTE_PX = 8
 
 /** 긴장 곡선. 점을 위아래로 끌고, 이야기, 나오는 것, 얻는 것이 같은 자리에 선다. 판과 레벨 화면이 함께 쓴다. */
 export function ScoreCurve({ shape, lit }: { shape: Shape; lit?: ReadonlySet<string> | null }) {
@@ -48,9 +52,12 @@ export function ScoreCurve({ shape, lit }: { shape: Shape; lit?: ReadonlySet<str
 function Curve({ width, height, shape, order, stuck, lit }: { width: number; height: number; shape: Shape; order: Unit[]; stuck: Unit[]; lit: ReadonlySet<string> | null }) {
   const { plan, set, near, press, selected, select } = usePlan()
   const [drag, setDrag] = useState<{ id: string; tension: number } | null>(null)
+  /** 끄는 동안만 보일 시간과, 손이 옮겨 간 거리. */
+  const [stretch, setStretch] = useState<{ id: string; minutes: number; dx: number } | null>(null)
   const area = useRef<SVGSVGElement>(null)
 
-  const all = [...order, ...stuck]
+  const saved = [...order, ...stuck]
+  const all = stretch ? saved.map((unit) => (unit.id === stretch.id ? { ...unit, minutes: stretch.minutes } : unit)) : saved
   const byTime = shape === 'time'
   const scenes = plan.folded.includes('story') ? [] : active(plan.story.scenes).filter((scene) => all.some((unit) => unit.id === scene.unit))
   const rows = Math.max(0, ...all.map((unit) => scenes.filter((scene) => scene.unit === unit.id).length))
@@ -62,6 +69,12 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
   const points = order.map((unit, index) => `${middle(index)},${tensionY(tensionOf(unit), box)}`)
   const total = all.reduce((sum, unit) => sum + unit.minutes, 0)
   const step = tickStep(total)
+  const minuteStep = byTime ? 0.5 : 5
+  /** 시간에 맞춰 나눈 칸은 눈금대로, 고르게 나눈 칸은 MINUTE_PX마다 한 눈금씩 바뀐다. */
+  const minutesAt = (unit: Unit, dx: number): number => {
+    const perPixel = byTime ? saved.reduce((sum, one) => sum + one.minutes, 0) / (box.right - box.left) : minuteStep / MINUTE_PX
+    return Math.max(minuteStep, Math.round((unit.minutes + dx * perPixel) / minuteStep) * minuteStep)
+  }
   const pieces = activePieces(plan)
   const seen = new Set<string>()
 
@@ -95,6 +108,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
         {all.map((unit, index) => (
           <rect key={unit.id} className={`column ${near(unit.id)} ${hard.has(index) ? 'hard' : ''} ${index % 2 ? 'odd' : ''}`} x={columns[index].x + 1} y={0} width={Math.max(2, columns[index].width - 2)} height={height} rx={5} onClick={pick(unit.id)} />
         ))}
+        {stretch && !byTime && saved.map((unit, index) => (unit.id === stretch.id ? <rect key={unit.id} className="column stretching" x={columns[index].x} y={0} width={Math.max(8, columns[index].width + stretch.dx)} height={height} /> : null))}
         {points.length > 1 && (
           <>
             <path className="tension-fill" d={`M${middle(0)},${box.bottom} L${points.join(' L')} L${middle(points.length - 1)},${box.bottom}z`} />
@@ -130,7 +144,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
         const y = tensionY(tensionOf(unit), box)
         return (
           <div key={unit.id}>
-            <div className={`score-unit ${near(unit.id)} ${index >= order.length ? 'stuck' : ''}`} data-piece={unit.id} style={{ left: x, width: wide, top: box.bottom + (byTime ? 16 : 8) }} onClick={pick(unit.id)}>
+            <div className={`score-unit ${near(unit.id)} ${index >= order.length ? 'stuck' : ''}`} data-piece={unit.id} data-drop="unit" data-drop-id={unit.id} style={{ left: x, width: wide, top: box.bottom + (byTime ? 16 : 8) }} onClick={pick(unit.id)}>
               <span className="marks">
                 {foes.slice(0, Math.max(1, Math.floor((wide - 4) / 24))).map((foe) => <i key={foe.id} className={`${near(foe.id)} ${fresh.has(foe.id) ? 'new' : ''}`} title={fresh.has(foe.id) ? `${foe.name}, 첫 등장` : foe.name}><Mark piece={foe} size={19} /></i>)}
               </span>
@@ -145,6 +159,25 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
           </div>
         )
       })}
+      {saved.map((unit, index) => {
+        const { x, width: wide } = columns[index]
+        const isHeld = stretch?.id === unit.id
+        const isOn = unit.id === selected
+        // 시간에 맞춰 나눈 칸은 칸 자체가 늘어나고, 고르게 나눈 칸은 손잡이만 손을 따라간다.
+        const edge = x + wide + (isHeld && !byTime ? Math.max(8 - wide, stretch.dx) : 0)
+        const minutes = isHeld ? stretch.minutes : unit.minutes
+        const flip = edge > width - 120
+        return (
+          <div key={unit.id}>
+            <Grip className={`minutes-grip ${isOn || isHeld ? '' : 'idle'}`} label={`${unit.name || plan.words.unit} 플레이 시간`} value={minutes} text={minutesText(minutes)} min={0.5} step={minuteStep} style={{ left: edge }}
+              valueAt={({ dx }) => minutesAt(unit, dx)}
+              onHold={(value) => setStretch(value === null ? null : { id: unit.id, minutes: value, dx: ((value - unit.minutes) / minuteStep) * MINUTE_PX })}
+              onPut={(value, isKey) => set('unit', unit.id, { minutes: value }, isKey ? `minutes:${unit.id}` : undefined)} />
+            {isOn && !isHeld && <span className="minutes-now" style={{ left: edge }}><Num value={unit.minutes} label="플레이 시간" min={0.5} step={minuteStep} onChange={(value) => set('unit', unit.id, { minutes: value }, `minutes:${unit.id}`)} />분</span>}
+            {isHeld && <span className={`minutes-now held ${flip ? 'flip' : ''}`} style={{ left: edge }}>{minutesText(unit.minutes)} → {minutesText(minutes)}</span>}
+          </div>
+        )
+      })}
       {stuck.length > 0 && <span className="stuck-label" style={{ left: columns[order.length].x + 8, top: 2 + rows * 20 }}>못 가는 {plan.words.unit}</span>}
     </>
   )
@@ -154,6 +187,6 @@ function SceneFlag({ scene, left, width, top }: { scene: Scene; left: number; wi
   const { near, press } = usePlan()
   const isPeak = scene.kind === 'peak' || scene.kind === 'ending'
   return (
-    <button className={`scene-flag ${isPeak ? 'peak' : ''} ${near(scene.id)}`} style={{ left, width, top }} title={scene.title} onClick={(event) => { event.stopPropagation(); press(scene.id) }}>{scene.title || '이름 없음'}</button>
+    <button data-flag={scene.id} className={`scene-flag ${isPeak ? 'peak' : ''} ${near(scene.id)}`} style={{ left, width, top }} title={scene.title} onClick={(event) => { event.stopPropagation(); press(scene.id) }}>{scene.title || '이름 없음'}</button>
   )
 }

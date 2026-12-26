@@ -95,7 +95,9 @@ test('게임에만 있는 것을 끌어다 잇고, 되돌리고, 끊는다', asy
   await page.getByRole('button', { name: '되돌리기' }).click()
   await expect(shield).toBeVisible()
   // 끌어 놓은 조각이 골라져 있어 옆 칸에서 이어서 고른다.
-  await page.getByLabel('기존 항목과 연결하기').selectOption({ label: '방패병' })
+  const links = page.getByRole('group', { name: '기존 항목과 연결하기' })
+  await links.getByRole('button', { name: /^아직 연결하지 않은 항목/ }).click()
+  await links.getByRole('button', { name: '방패병', exact: true }).press('Enter')
   await expect(card(page, '돌아서는 방패병')).toHaveClass(/inGame/)
   await page.getByRole('button', { name: '직접 연결한 항목 끊기' }).click()
   await expect(shield).toBeVisible()

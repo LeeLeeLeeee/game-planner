@@ -47,9 +47,12 @@ export function ItemGrid({ set, grid, carry, onMove }: Props) {
     moved.current = id
     onMove(id, to, `place:${id}`)
   }
-  const { edit } = usePlan()
+  const { edit, selected } = usePlan()
+  // 고른 카드가 커져도 글이 들어가게 그 칸이 있는 줄을 넓힌다.
+  const wide = active(set.items).find((item) => item.id === selected)?.at[x.id]
+  const across = x.options.map((option) => (option.id === wide ? 'minmax(290px, 1.6fr)' : `minmax(${wide ? 122 : 150}px, 1fr)`)).join(' ')
   // CSSProperties에는 변수 이름이 없다.
-  const size = { '--columns': x.options.length, '--rows': rows.length } as CSSProperties
+  const size = { '--across': across, '--rows': rows.length } as CSSProperties
   const more = (axis: Axis): void => {
     let made = ''
     edit((before) => {
@@ -77,7 +80,7 @@ export function ItemGrid({ set, grid, carry, onMove }: Props) {
                 {y && down ? <OptionName set={set} axis={y} option={down} token={naming.tokenOf(down.id)} className="down" /> : <i className="down" />}
                 {row.map(({ cell, items }) => (
                   <GridCell key={cellId(cell)} set={set} cell={cell} count={items.length} isOver={carry.isOver(CELLS, cellId(cell))}>
-                    {items.map((item) => <ItemCard key={item.id} kind={set.role} item={item} short={items.length > roomFor(length)} carried={carry.carried === item.id} onPointerDown={(event) => carry.begin(event, item.id, item.name || '이름 없음', [CELLS])} />)}
+                    {items.map((item) => <ItemCard key={item.id} set={set} item={item} isOver={carry.isOver('item', item.id)} short={items.length > roomFor(length)} carried={carry.carried === item.id} onPointerDown={(event) => carry.begin(event, item.id, item.name || '이름 없음', [CELLS])} />)}
                   </GridCell>
                 ))}
               </div>
@@ -90,7 +93,7 @@ export function ItemGrid({ set, grid, carry, onMove }: Props) {
         <span>미배치{unplaced.length > 0 && <b> {unplaced.length}</b>}</span>
         {!unplaced.length && <small>여기로 끌면 배치가 해제됩니다</small>}
         <div>
-          {unplaced.map((item) => <ItemCard key={item.id} kind={set.role} item={item} short carried={carry.carried === item.id} onPointerDown={(event) => carry.begin(event, item.id, item.name || '이름 없음', [CELLS])} />)}
+          {unplaced.map((item) => <ItemCard key={item.id} set={set} item={item} isOver={carry.isOver('item', item.id)} short carried={carry.carried === item.id} onPointerDown={(event) => carry.begin(event, item.id, item.name || '이름 없음', [CELLS])} />)}
         </div>
       </section>
     </div>

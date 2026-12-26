@@ -28,7 +28,8 @@ export function EditableText({ value, placeholder, onCommit, className = '', foc
 
   useLayoutEffect(() => {
     const element = ref.current
-    if (!element || !focusToken) return
+    // 흐리게만 보이는 사본은 커서를 받지 못하면서 글자 선택만 빼앗는다.
+    if (!element || !focusToken || element.closest('[inert]')) return
     element.focus()
     window.getSelection()?.selectAllChildren(element)
     element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -86,4 +87,19 @@ export function EditableText({ value, placeholder, onCommit, className = '', foc
 /** 적고 있던 글을 저장으로 넘긴다. 화면을 바꾸거나 되돌리기 전에 부른다. */
 export function commitTyping(): void {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+}
+
+/** 커서가 칸의 몇 번째 글자에 있나. */
+export function caretIn(field: HTMLElement, selection: Selection): number {
+  if (!selection.focusNode) return 0
+  const range = document.createRange()
+  range.selectNodeContents(field)
+  range.setEnd(selection.focusNode, selection.focusOffset)
+  return range.toString().length
+}
+
+export function putCaret(field: HTMLElement, at: number): void {
+  field.focus({ preventScroll: true })
+  const text = field.firstChild
+  if (text) document.getSelection()?.collapse(text, Math.min(at, text.textContent?.length ?? 0))
 }

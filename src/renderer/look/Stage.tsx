@@ -3,7 +3,9 @@ import { VIEW_LABELS } from '../../shared/genres'
 import { enlarged, heroPercentOf, heroPixels, hudRows, SCREEN_SHAPES, shapeOf, snapSpot, stepSize } from '../../shared/look'
 import { active } from '../../shared/pieces'
 import { VIEWS, type Hud, type Plan, type View } from '../../shared/plan'
+import { HudPicture, HudShapePick } from '../detail/pickers'
 import { useGame } from '../game/context'
+import { growSpot } from '../level/growSpot'
 import { usePlan } from '../plan/context'
 import { PieceBox, PieceText } from '../plan/parts'
 import { beginDrag } from '../ui/drag'
@@ -26,7 +28,7 @@ export function useLook(): (values: Partial<Look>, label: string, group?: string
 
 /** 고른 크기의 실제 비율로 보는 게임 화면. 주인공의 머리, 오른쪽 아래 모서리, 늘 보이는 것을 끈다. */
 export function Stage({ carry }: { carry: Carry }) {
-  const { plan } = usePlan()
+  const { plan, selected, linking } = usePlan()
   const { game } = useGame()
   const put = useLook()
   const { look } = plan
@@ -80,6 +82,7 @@ export function Stage({ carry }: { carry: Carry }) {
   const { times, isEven, on } = enlarged({ width, height })
   const hud = active(look.hud)
   const rows = hudRows(hud)
+  const picked = linking ? undefined : hud.find((one) => one.id === selected)
 
   return (
     <div className="stage-wrap" ref={box}>
@@ -91,7 +94,7 @@ export function Stage({ carry }: { carry: Carry }) {
           <button className="hero-grip" role="slider" aria-label="주인공 키" aria-valuemin={HERO.min} aria-valuemax={HERO.max} aria-valuenow={heroPercent} aria-valuetext={`${pixels}px`} title="위아래로 끌기" onPointerDown={grabHero} onKeyDown={arrow((by) => put({ heroPercent: keep(heroPercentOf(height, pixels + by)) }, '주인공 키', 'heroPercent'))} />
           <span><b>{pixels}px</b> 화면 높이의 {heroPercent}%</span>
         </div>
-        <div className="hud-layer">{hud.map((one) => <HudItem key={one.id} hud={one} row={rows.get(one.id) ?? 0} />)}</div>
+        <div className="hud-layer">{hud.map((one) => <HudItem key={one.id} hud={one} row={rows.get(one.id) ?? 0} />)}{picked && <HudMore key={picked.id} hud={picked} />}</div>
         <button className="size-grip" role="slider" aria-label="화면 크기" aria-valuenow={width} aria-valuetext={`${width}×${height}`} title="끌어서 화면 크기 바꾸기" onPointerDown={grabCorner} onKeyDown={arrow((by) => put(stepSize(look, by), '화면 크기'))} />
       </div>
       <div className="stage-foot">
@@ -136,11 +139,42 @@ function HudItem({ hud, row }: { hud: Hud; row: number }) {
     <div className="hud-spot" ref={root} style={{ left: `${x}%`, top: `${y}%`, transform: `translate(${-x}%, ${shift - y}%)` }}>
       <PieceBox id={hud.id} className={`hud ${hud.shape}`} onPointerDown={grab}>
         <PieceText kind="hud" piece={hud} field="name" placeholder="무엇을 표시하나요?" />
-        {hud.shape === 'bar' && <i className="hud-bar" />}
-        {hud.shape === 'number' && <b>120</b>}
-        {hud.shape === 'icons' && <i className="hud-icons"><u /><u /><u className="off" /></i>}
-        {hud.shape === 'map' && <i className="hud-map"><u /><u /><u /></i>}
+        <HudPicture shape={hud.shape} />
       </PieceBox>
+    </div>
+  )
+}
+
+/** 고른 HUD 옆의 작은 창. 다른 HUD를 가리지 않는 자리에 뜬다. */
+function HudMore({ hud }: { hud: Hud }) {
+  const { plan } = usePlan()
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const panel = box.current
+    const layer = panel?.parentElement
+    if (!panel || !layer) return
+    const place = (): void => {
+      const from = layer.getBoundingClientRect()
+      const others = Array.from(layer.querySelectorAll<HTMLElement>('[data-piece]')).map((one) => {
+        const { left, top, width, height } = one.getBoundingClientRect()
+        return { id: one.dataset.piece, left: left - from.left, top: top - from.top, width, height }
+      })
+      const own = others.find((one) => one.id === hud.id)
+      if (!own) return
+      const { at } = growSpot(own, others, { width: from.width, height: from.height }, { width: panel.offsetWidth, height: panel.offsetHeight })
+      panel.style.left = `${at.left}px`
+      panel.style.top = `${at.top}px`
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(layer)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [hud, plan])
+  return (
+    <div ref={box} className="hud-more" onClick={(event) => event.stopPropagation()}>
+      <PieceText kind="hud" piece={hud} field="line" placeholder="플레이어가 이걸 보고 무엇을 판단하나요?" />
+      <HudShapePick hud={hud} />
     </div>
   )
 }

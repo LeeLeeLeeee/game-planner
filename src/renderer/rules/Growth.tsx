@@ -56,16 +56,23 @@ export function Growth({ carry }: { carry: Carry }) {
 }
 
 function GainCard({ gain: { ref: item, same }, drag }: { gain: Gain; drag: HTMLAttributes<HTMLDivElement> }) {
-  const { plan, edit } = usePlan()
+  const { plan, edit, selected } = usePlan()
   const { className, ...rest } = drag
-  if (item.kind !== 'step') return <PieceBox {...rest} id={item.piece.id} className={`gain-card ${className}`}><RefMark item={item} size={16} /><b>{pieceName(item)}</b></PieceBox>
+  if (item.kind !== 'step') return <PieceBox {...rest} id={item.piece.id} className={`gain-card ${className}`}><RefMark item={item} size={16} /><b>{item.kind === 'action' ? <PieceText kind="action" piece={item.piece} field="name" placeholder="행동 이름" /> : pieceName(item)}</b></PieceBox>
   const { piece } = item
   const maybe = maybeSame(plan, piece.id)
+  const isPicked = selected === piece.id
   return (
     <PieceBox {...rest} id={piece.id} className={`gain-card step ${className}`} title={piece.line}>
       <i className="grip" aria-hidden="true" />{same && <RefMark item={same} size={16} />}<ConfDot conf={piece.conf} />
-      <div><b><PieceText kind="step" piece={piece} field="name" placeholder="무엇이 성장하나요?" /></b>{piece.at && <small>{piece.at}</small>}
+      <div><b><PieceText kind="step" piece={piece} field="name" placeholder="무엇이 성장하나요?" /></b>{piece.at && !isPicked && <small>{piece.at}</small>}
         {maybe && <button className="text-button" title={`이름이 같은 ${kindLabel(plan, maybe.kind)}: 「${pieceName(maybe)}」`} onClick={(event) => { event.stopPropagation(); edit((before) => joinSame(before, piece.id, maybe.piece.id), '하나로 합치기') }}>하나로 합치기</button>}
+        {isPicked && (
+          <div className="step-more" onClick={(event) => event.stopPropagation()}>
+            <p><PieceText kind="step" piece={piece} field="line" placeholder="무엇이 달라지나요?" /></p>
+            <p><small>시점</small><PieceText kind="step" piece={piece} field="at" placeholder="예: 두 번째 보스 뒤" /></p>
+          </div>
+        )}
       </div>
     </PieceBox>
   )

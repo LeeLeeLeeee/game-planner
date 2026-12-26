@@ -102,6 +102,21 @@
 .beat { width: 11px; height: 11px; margin-top: 4px; flex: none; border-radius: 50%; background: var(--g1); animation: beat var(--beat) ease-out infinite; }
 @keyframes beat { from { transform: scale(1.25); opacity: 1; } to { transform: scale(0.6); opacity: 0.4; } }
 .look-add { display: flex; align-items: center; gap: 8px; }
-.look-side .detail { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .beat { animation: none; } }
 @media (max-width: 1320px) { .look-main { padding-inline: 18px; } .stage-row { grid-template-columns: minmax(0, 1fr) 232px; gap: 18px; } .devices { gap: 14px; grid-template-columns: minmax(0, 1.6fr) 112px minmax(0, 1fr); } }
+.hud-more { position: absolute; z-index: 3; width: 268px; display: grid; gap: 8px; padding: 9px 11px; border: 1px solid #fff; border-radius: 7px; background: var(--card); pointer-events: auto; font-size: 12.5px; }
+.hud-more .ed { box-shadow: 0 1px 0 #3a3a3a; }
+.hud-more .ed:focus { box-shadow: 0 0 0 2px var(--sky); }
+.dragging .hud-more { opacity: 0.25; pointer-events: none; }
+.gain-mark { margin-left: 8px; padding: 0 6px; min-height: 20px; border: 1px dashed var(--slate); border-radius: 4px; color: var(--fog); font-size: 11px; font-weight: 400; }
+.gain-mark.on { border: 1px solid var(--gold); color: var(--gold); }
+.gain-mark:hover { border-color: #fff; }
+.action-chip kbd .ed { min-width: 22px; }
+.note.sel { height: auto; min-height: 58px; z-index: 2; }
+.note.sel p { white-space: normal; }
+.note .num { float: right; width: 44px; font-size: 11.5px; }
+.note.held { z-index: 3; }
+.music-units { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.music-units > small { color: var(--fog); font-size: 12px; margin-right: 4px; }
+.music-units .tray-chip { cursor: pointer; }
+.music-units em { font-style: normal; color: var(--fog); font-size: 11px; }

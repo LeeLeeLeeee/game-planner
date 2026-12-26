@@ -26,15 +26,15 @@ export function fitView(spots: Spot[], card: Card, room: Card, pad = 46): View {
   return { scale, left: (room.width - width * scale) / 2 - x0 * scale, top: (room.height - height * scale) / 2 - y0 * scale }
 }
 
-/** 두 조각 사이의 빈틈을 잇는 선과 그 가운데. */
-export function gapLine(a: Spot, b: Spot, card: Card): { x1: number; y1: number; x2: number; y2: number; x: number; y: number } {
+/** 두 조각 사이의 빈틈을 잇는 선과 그 가운데. 크기가 다르면 `other`에 b의 크기를 준다. */
+export function gapLine(a: Spot, b: Spot, card: Card, other: Card = card): { x1: number; y1: number; x2: number; y2: number; x: number; y: number } {
   const from = { x: a.x + card.width / 2, y: a.y + card.height / 2 }
-  const to = { x: b.x + card.width / 2, y: b.y + card.height / 2 }
+  const to = { x: b.x + other.width / 2, y: b.y + other.height / 2 }
   const dx = to.x - from.x
   const dy = to.y - from.y
-  const edge = Math.min(dx ? card.width / 2 / Math.abs(dx) : 0.5, dy ? card.height / 2 / Math.abs(dy) : 0.5, 0.5)
+  const edge = (size: Card): number => Math.min(dx ? size.width / 2 / Math.abs(dx) : 0.5, dy ? size.height / 2 / Math.abs(dy) : 0.5, 0.5)
   const at = (part: number): Spot => ({ x: from.x + dx * part, y: from.y + dy * part })
-  const start = at(edge)
-  const end = at(1 - edge)
+  const start = at(edge(card))
+  const end = at(1 - edge(other))
   return { x1: start.x, y1: start.y, x2: end.x, y2: end.y, x: from.x + dx / 2, y: from.y + dy / 2 }
 }

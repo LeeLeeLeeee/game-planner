@@ -4,7 +4,7 @@ import { newAssetRequest, type NewAssetKind } from '../../shared/handoff'
 import { linkPiece, setNoArt, type GameView, type Made } from '../../shared/match'
 import { findPiece, pieceName, type PieceRef } from '../../shared/pieces'
 import { twinAsset, twinsToLink } from '../../shared/twins'
-import { SelectField } from '../detail/fields'
+import { ChoiceChips } from '../detail/pickers'
 import { useGame } from '../game/context'
 import { GameArt, madeLabel } from '../game/GameArt'
 import { usePlan } from '../plan/context'
@@ -62,7 +62,7 @@ function Picked({ item, made, view, game, onMakeRoom }: { item: PieceRef; made: 
       {made.state === 'none' && isRoom && <button className="btn pri" disabled={busy} onClick={() => onMakeRoom(id)}>{opening === 'workbench' ? 'Workbench 여는 중' : '빈 방 만들기'}</button>}
       {made.state === 'none' && !isRoom && (
         <>
-          <SelectField label="에셋 종류" value={kind} options={KINDS} onChange={setKind} />
+          <ChoiceChips label="에셋 종류" value={kind} options={KINDS} onPick={setKind} />
           <button className="btn pri" disabled={busy || !game.library} onClick={make}>{opening === 'aixel' ? 'aixel 여는 중' : 'aixel에서 만들기'}</button>
           <p className="dim-text">{game.library ? 'aixel에서 이름과 설명을 확인한 뒤 제작을 시작하세요.' : '위에서 aixel 라이브러리를 먼저 고르세요.'}</p>
         </>
@@ -77,16 +77,17 @@ function Picked({ item, made, view, game, onMakeRoom }: { item: PieceRef; made: 
       {asset?.assetId && game.library && <button className="btn" disabled={busy} onClick={() => void openAixel({ library: game.library ?? '', screen: 'asset', assetId: asset.assetId ?? '' })}>{opening === 'aixel' ? 'aixel 여는 중' : 'aixel에서 열기'}</button>}
       {room && <button className="btn" disabled={busy} onClick={() => void openWorkbench({ screen: 'game', folder: game.folder, room: room.folder })}>{opening === 'workbench' ? 'Workbench 여는 중' : 'Workbench에서 방 열기'}</button>}
 
-      <LinkSelect isRoom={isRoom} now={asset?.assetId ?? room?.folder ?? null} view={view} game={game} onPick={link} />
+      <LinkPick isRoom={isRoom} now={asset?.assetId ?? room?.folder ?? null} view={view} game={game} onPick={link} />
       {made.by === 'hand' && <button className="text-button" onClick={() => link(null)}>직접 연결한 항목 끊기</button>}
     </section>
   )
 }
 
-/** 끌지 않고 고르는 길. 다른 조각에 이미 이은 것도 함께 쓸 수 있게 뒤에 보인다. */
-function LinkSelect({ isRoom, now, view, game, onPick }: { isRoom: boolean; now: string | null; view: GameView; game: GameReading; onPick: (id: string) => void }) {
+/** 끌지 않고 그림을 눌러 고르는 길. 다른 조각에 이미 이은 것도 함께 쓸 수 있게 뒤에 보인다. */
+function LinkPick({ isRoom, now, view, game, onPick }: { isRoom: boolean; now: string | null; view: GameView; game: GameReading; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState('')
   const loose = new Set([...view.loose.assets.map((asset) => asset.assetId), ...view.loose.rooms.map((room) => room.folder)])
-  const all = isRoom ? game.rooms.map((room) => ({ id: room.folder, name: room.name })) : game.assets.filter(canLink).map((asset) => ({ id: asset.assetId, name: asset.name }))
+  const all = isRoom ? game.rooms.map((room) => ({ id: room.folder, name: room.name, picture: room.picture })) : game.assets.filter(canLink).map((asset) => ({ id: asset.assetId, name: asset.name, picture: asset.picture }))
   const options = all.filter((one) => one.id !== now)
   if (!options.length) return null
   const used = new Set([...view.made.values()].map((one) => one.asset?.assetId ?? one.room?.folder))
@@ -97,9 +98,14 @@ function LinkSelect({ isRoom, now, view, game, onPick }: { isRoom: boolean; now:
     { label: 'aixel 라이브러리의 다른 항목', list: options.filter((one) => !loose.has(one.id) && !used.has(one.id)) }
   ].filter((group) => group.list.length)
   return (
-    <select className="mk-link" aria-label="기존 항목과 연결하기" value="" onChange={(event) => onPick(event.target.value)}>
-      <option value="" disabled>기존 항목과 연결하기</option>
-      {groups.map((group) => <optgroup key={group.label} label={group.label}>{group.list.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}</optgroup>)}
-    </select>
+    <div className="mk-link" role="group" aria-label="기존 항목과 연결하기">
+      <p className="dim-text">기존 항목과 연결하려면 아래 목록에서 카드로 끌거나, 여기서 고르세요.</p>
+      {groups.map(({ label, list }) => (
+        <div key={label}>
+          <button className="text-button" aria-expanded={open === label} onClick={() => setOpen(open === label ? '' : label)}>{label} {list.length}개</button>
+          {open === label && <div className="mk-link-list">{list.map((one) => <button key={one.id} title={one.name} onClick={() => onPick(one.id)}><span className="mk-art">{one.picture && <GameArt picture={one.picture} />}</span><b>{one.name}</b></button>)}</div>}
+        </div>
+      ))}
+    </div>
   )
 }

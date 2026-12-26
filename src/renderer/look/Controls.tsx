@@ -7,6 +7,7 @@ import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { usePlan } from '../plan/context'
 import { ConfDot, PieceBox, PieceText, Plus } from '../plan/parts'
+import { EditableText } from '../ui/EditableText'
 import type { Carry } from '../ui/useCarry'
 
 interface SpotProps { device: Device; spot: string; label?: string; className?: string; style?: CSSProperties; carry: Carry; at: Map<string, Action[]>; clashes: KeyClash[] }
@@ -42,13 +43,17 @@ export function Controls({ carry }: { carry: Carry }) {
 }
 
 function ActionChip({ action, carry }: { action: Action; carry: Carry }) {
+  const { selected, set } = usePlan()
+  const isPicked = selected === action.id
   const isFree = !action.key && !action.pad
   return (
     <PieceBox id={action.id} className={`action-chip ${isFree ? 'free' : ''} ${carry.carried === action.id ? 'dragged' : ''}`} onPointerDown={(event) => carry.begin(event, action.id, action.name || '이름 없음', ['key', 'pad'])}>
       <i className="grip" aria-hidden="true" /><ConfDot conf={action.conf} /><PieceText kind="action" piece={action} field="name" placeholder="무엇을 하나요?" />
-      {action.key && <kbd>{action.key}</kbd>}{action.pad && <kbd className="pad-key">{action.pad}</kbd>}
-      {isFree && <small>버튼 미지정</small>}
-      {action.ability && <small className="gold">획득 능력</small>}
+      {/* 그림에 없는 키는 고른 뒤 눌러서 적는다. */}
+      {(action.key || isPicked) && <kbd>{isPicked ? <EditableText value={action.key ?? ''} placeholder="키" onCommit={(key) => set('action', action.id, { key: key || null })} /> : action.key}</kbd>}
+      {(action.pad || isPicked) && <kbd className="pad-key">{isPicked ? <EditableText value={action.pad ?? ''} placeholder="패드" onCommit={(pad) => set('action', action.id, { pad: pad || null })} /> : action.pad}</kbd>}
+      {isFree && !isPicked && <small>버튼 미지정</small>}
+      {(action.ability || isPicked) && <button className={`gain-mark ${action.ability ? 'on' : ''}`} aria-pressed={action.ability} title="플레이 중에 얻는 능력이면 켭니다" onClick={(event) => { event.stopPropagation(); set('action', action.id, { ability: !action.ability }) }}>획득 능력</button>}
     </PieceBox>
   )
 }

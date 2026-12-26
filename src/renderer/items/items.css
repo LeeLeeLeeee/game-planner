@@ -21,14 +21,12 @@
 .new-set input { width: 100%; margin-bottom: 8px; }
 
 .items-body { flex: 1; min-height: 0; display: flex; }
-.items-side { width: 280px; }
-.pick-more { width: auto !important; max-width: 150px; height: 26px !important; border-style: dashed !important; color: var(--fog); }
 .items-none { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 28px 24px; color: var(--pearl); font-size: 14px; }
 
 .grid-side { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .grid-first { flex: none; display: flex; gap: 14px; align-items: center; padding: 10px 16px 0; color: var(--pearl); }
 .grid-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 8px 16px; }
-.item-grid { min-height: 100%; display: grid; gap: 6px; grid-template-columns: 84px repeat(var(--columns), minmax(150px, 1fr)) 24px; grid-template-rows: min-content repeat(var(--rows), minmax(112px, auto)) 24px; }
+.item-grid { min-height: 100%; display: grid; gap: 6px; grid-template-columns: 84px var(--across) 24px; grid-template-rows: min-content repeat(var(--rows), minmax(112px, auto)) 24px; }
 .grid-row { display: contents; }
 .grid-row > .down { grid-column: 1; }
 .option-name { display: flex; align-items: center; gap: 2px; font-weight: 600; min-width: 0; background: #000; }
@@ -77,8 +75,11 @@
 .plain-cards .item-card { cursor: pointer; }
 .plain-add { min-height: 44px; border: 1px dashed var(--slate); border-radius: 5px; color: var(--fog); }
 .plain-add:hover { color: #fff; border-color: #fff; }
-.side-name { display: flex; gap: 10px; align-items: center; }
-.side-name > button { flex: none; min-width: 38px; height: 38px; padding: 0 5px; display: grid; place-items: center; border: 1px solid var(--iron); border-radius: 6px; }
-.side-name > button:hover, .side-name > button[aria-expanded='true'] { border-color: #fff; }
-.side-name .ed { flex: 1; min-width: 0; }
-.side-place { border-top: 1px solid var(--line); padding-top: 9px; }
+.side-place { margin-bottom: 14px; }
+.item-card.open { display: block; background: #101317 !important; }
+.item-more .face-row b { font-size: 14px; overflow-wrap: anywhere; }
+.item-more .unit-boss { margin: 0; justify-self: start; }
+.item-more .unit-refs { grid-template-columns: 84px 1fr; }
+.unplaced .item-card.open { width: 300px; }
+.unplaced:has(.item-card.open) { max-height: 60%; align-items: flex-start; }
+.grid-cell:has(.item-card.open) { padding-bottom: 28px; }

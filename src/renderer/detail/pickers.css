@@ -1,0 +1,21 @@
+.face-row { display: flex; align-items: center; gap: 9px; }
+.face-row > b { flex: 1; min-width: 0; }
+.face { flex: none; min-width: 36px; height: 36px; padding: 0 4px; display: grid; place-items: center; border: 1px dashed var(--slate); border-radius: 6px; }
+.face:hover, .face[aria-expanded='true'] { border: 1px solid #fff; }
+.face-more { display: grid; gap: 7px; margin-top: 7px; }
+.kind-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.kind-pick button { display: grid; justify-items: center; gap: 2px; padding: 5px 2px; border: 1px solid var(--iron); border-radius: 5px; color: var(--fog); font-size: 11px; line-height: 1.3; }
+.kind-pick button:hover { border-color: #fff; color: #fff; }
+.kind-pick .on { border-color: var(--g1); background: color-mix(in srgb, var(--g1) 20%, #000); color: #fff; }
+.hud-shapes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.hud-shapes span { display: grid; place-items: center; height: 30px; }
+.hud-shapes .hud-bar { width: 34px; }
+.hud-shapes .hud-map { width: 34px; height: 24px; }
+.hud-shapes b { color: var(--g2); }
+.named p { display: flex; gap: 6px; align-items: baseline; }
+.named p small { flex: none; width: 74px; }
+.named p .ed { min-width: 0; flex: 1; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.unit-option.on { background: color-mix(in srgb, var(--g1) 20%, #000); border-color: var(--g1); }
+.pick-open { max-width: 100%; min-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 12px; color: var(--fog); text-decoration: underline dotted; text-underline-offset: 3px; }
+.pick-open:hover, .pick-open[aria-expanded='true'] { color: #fff; }

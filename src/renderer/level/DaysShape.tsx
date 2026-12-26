@@ -1,16 +1,19 @@
-import { useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { newId } from '../../shared/id'
 import { activeUnits, moneyLeft, seasonIndex } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Unit } from '../../shared/plan'
 import { usePlan } from '../plan/context'
 import { ConfDot, PieceBox, PieceText } from '../plan/parts'
+import { Num } from '../amount/Num'
 import { beginDrag, dropIdAt } from '../ui/drag'
 import { EditableText } from '../ui/EditableText'
+import { Grip } from '../ui/Grip'
+import { UnitMore } from './UnitCard'
 
 /** 하루와 계절: 위는 하루, 아래는 철. 막대는 번 돈과 쓴 돈. */
 export function DaysShape() {
-  const { plan, edit, set, add } = usePlan()
+  const { plan, edit, set, add, selected } = usePlan()
   const [drag, setDrag] = useState<{ id: string; over: string | null } | null>(null)
   const { seasons } = plan.level
   const units = activeUnits(plan)
@@ -26,10 +29,22 @@ export function DaysShape() {
     end: ({ x, y }) => {
       setDrag(null)
       const season = dropIdAt('season', x, y)
-      if (!season || season === unit.byShape.days?.season) return
-      set('unit', unit.id, { byShape: { ...unit.byShape, days: { income: 0, spend: 0, sky: '', ...unit.byShape.days, season } } })
+      if (season) putSeason(unit, season)
     }
   })
+  const putSeason = (unit: Unit, season: string): void => {
+    if (season === unit.byShape.days?.season) return
+    set('unit', unit.id, { byShape: { ...unit.byShape, days: { income: 0, spend: 0, sky: '', ...unit.byShape.days, season } } })
+  }
+  const step = (unit: Unit) => (event: KeyboardEvent): void => {
+    const by = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+    const next = by ? seasons[seasonIndex(plan, unit) + by] : undefined
+    if (!next) return
+    event.preventDefault()
+    putSeason(unit, next.id)
+    // 다른 계절의 칸에 새로 그려지므로 커서를 따라 옮긴다.
+    setTimeout(() => document.querySelector<HTMLElement>(`.days [data-piece="${CSS.escape(unit.id)}"]`)?.focus())
+  }
 
   return (
     <div className="days">
@@ -57,16 +72,18 @@ export function DaysShape() {
                   const gains = unit.gains.flatMap((id) => pieces.get(id) ?? [])
                   const rest = left.get(unit.id) ?? 0
                   return (
-                    <PieceBox key={unit.id} id={unit.id} className={`day-unit ${drag?.id === unit.id ? 'dragged' : ''}`} onPointerDown={move(unit)}>
+                    <PieceBox key={unit.id} id={unit.id} className={`day-unit ${drag?.id === unit.id ? 'dragged' : ''}`} title="다른 계절로 끌거나 ← → 키로 옮기기" data-drop="unit" data-drop-id={unit.id} onPointerDown={move(unit)} onKeyDown={step(unit)}>
                       <b><ConfDot conf={unit.conf} /><PieceText kind="unit" piece={unit} field="name" placeholder={plan.words.unit} /></b>
-                      {money?.sky && <small>{money.sky}</small>}
-                      {money && (money.income > 0 || money.spend > 0) && (
+                      {money?.sky && unit.id !== selected && <small>{money.sky}</small>}
+                      {money && unit.id === selected && <Money unit={unit} money={money} most={most} rest={rest} />}
+                      {money && unit.id !== selected && (money.income > 0 || money.spend > 0) && (
                         <>
                           <div className="money"><i className="in" style={{ width: `${(money.income / most) * 100}%` }} /><i className="out" style={{ width: `${(money.spend / most) * 100}%` }} /></div>
                           <p><span>+{money.income}</span><span className="bad-text">−{money.spend}</span><span className={rest < 0 ? 'bad-text' : 'dim-text'}>남은 돈 {rest}</span></p>
                         </>
                       )}
                       {gains.length > 0 && <p className="gold">{gains.map(pieceName).join(', ')} 해금</p>}
+                      {unit.id === selected && <UnitMore unit={unit} line />}
                     </PieceBox>
                   )
                 })}
@@ -76,6 +93,41 @@ export function DaysShape() {
         })}
         <button className="plus" aria-label="계절 추가" title="계절 추가" onClick={(event) => { event.stopPropagation(); putSeasons([...seasons, { id: newId('season'), name: '' }], '계절 추가') }}>+</button>
       </section>
+    </div>
+  )
+}
+
+type Days = NonNullable<Unit['byShape']['days']>
+
+/** 고른 단위의 번 돈과 쓴 돈. 막대 끝을 끌고, 수를 누르면 그대로 적는다. */
+function Money({ unit, money, most, rest }: { unit: Unit; money: Days; most: number; rest: number }) {
+  const { set } = usePlan()
+  const box = useRef<HTMLDivElement>(null)
+  const [held, setHeld] = useState<Partial<Days>>({})
+  const shown = { ...money, ...held }
+  // 큰돈은 큰 단위로 끌린다: 가장 큰 막대가 40이면 1씩, 4000이면 100씩.
+  const unitOfMoney = 10 ** Math.max(0, Math.floor(Math.log10(most)) - 1)
+  const put = (values: Partial<Days>, group?: string): void => set('unit', unit.id, { byShape: { ...unit.byShape, days: { ...money, ...values } } }, group)
+  const bar = (field: 'income' | 'spend', label: string, look: string) => {
+    const width = `${Math.min(100, (shown[field] / most) * 100)}%`
+    return (
+      <div>
+        <i className={look} style={{ width }} />
+        <Grip label={label} value={shown[field]} text={String(shown[field])} step={unitOfMoney} style={{ left: width }}
+          valueAt={({ dx }) => Math.round((money[field] + (dx * most) / (box.current?.clientWidth || 1)) / unitOfMoney) * unitOfMoney}
+          onHold={(value) => setHeld(value === null ? {} : { [field]: value })}
+          onPut={(value, isKey) => put({ [field]: value }, isKey ? `${field}:${unit.id}` : undefined)} />
+      </div>
+    )
+  }
+  return (
+    <div onClick={(event) => event.stopPropagation()}>
+      <div className="money" ref={box}>{bar('income', '번 돈', 'in')}{bar('spend', '쓴 돈', 'out')}</div>
+      <p>
+        <span>번 돈 <Num value={shown.income} label="번 돈 적기" onChange={(income) => put({ income }, `income:${unit.id}`)} /></span>
+        <span className="bad-text">쓴 돈 <Num value={shown.spend} label="쓴 돈 적기" onChange={(spend) => put({ spend }, `spend:${unit.id}`)} /></span>
+        <span className={rest < 0 ? 'bad-text' : 'dim-text'}>남은 돈 {rest}</span>
+      </p>
     </div>
   )
 }

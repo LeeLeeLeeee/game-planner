@@ -15,7 +15,7 @@ export function BesideDetail() {
   useLayoutEffect(() => {
     const place = (): void => {
       const box = panel.current
-      const targets = selected ? Array.from(document.querySelectorAll(`.board [data-piece="${CSS.escape(selected)}"]`)) : []
+      const targets = selected ? Array.from(document.querySelectorAll(`.board [data-piece="${CSS.escape(selected)}"], .level [data-flag="${CSS.escape(selected)}"]`)) : []
       if (!box) return
       box.hidden = !targets.length
       if (!targets.length) return
@@ -27,7 +27,7 @@ export function BesideDetail() {
         top: Math.min(...spots.map((one) => one.top)), bottom: Math.max(...spots.map((one) => one.bottom))
       }
       // 위쪽 줄은 스크롤해도 붙어 있으므로 언제나 그 아래에서 자리를 찾는다.
-      const top = document.querySelector('.board .lead')?.getBoundingClientRect().bottom ?? 0
+      const top = document.querySelector('.lead')?.getBoundingClientRect().bottom ?? 0
       // 후보 띠가 있으면 띠의 위나 아래 가운데 넓은 쪽에 뜬다.
       const dock = document.querySelector('.ai-dock')?.getBoundingClientRect()
       const isBelow = dock && innerHeight - dock.bottom > dock.top - top
@@ -40,7 +40,7 @@ export function BesideDetail() {
       box.style.top = `${y}px`
     }
     place()
-    const board = document.querySelector('.board-scroll')
+    const board = document.querySelector('.board-scroll, .timeline')
     // 후보 띠가 길어지거나 짧아지면 판의 높이가 바뀐다.
     const observer = new ResizeObserver(place)
     const inner = document.querySelector('.board')

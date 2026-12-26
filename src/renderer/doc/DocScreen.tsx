@@ -6,7 +6,7 @@ import { Minutes } from '../board/Center'
 import { IntroLine } from '../intro/IntroLine'
 import { usePlan } from '../plan/context'
 import { screenLabel } from '../plan/kinds'
-import { EditableText } from '../ui/EditableText'
+import { caretIn, EditableText, putCaret } from '../ui/EditableText'
 import { CHAPTERS, chapterPieces, type Chapter } from './chapters'
 import { ChapterBody } from './ChapterBody'
 import { DocSide } from './DocSide'
@@ -202,18 +202,4 @@ function useWide(onChange: () => void): boolean {
     return () => query.removeEventListener('change', listen)
   }, [])
   return isWide
-}
-
-function caretIn(field: HTMLElement, selection: Selection): number {
-  if (!selection.focusNode) return 0
-  const range = document.createRange()
-  range.selectNodeContents(field)
-  range.setEnd(selection.focusNode, selection.focusOffset)
-  return range.toString().length
-}
-
-function putCaret(field: HTMLElement, at: number): void {
-  field.focus({ preventScroll: true })
-  const text = field.firstChild
-  if (text) document.getSelection()?.collapse(text, Math.min(at, text.textContent?.length ?? 0))
 }

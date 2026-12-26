@@ -61,11 +61,11 @@ function Card({ item, days, carry }: { item: PieceRef; days: number; carry: Carr
 }
 
 function WorkText({ work }: { work: Work }) {
-  const { set } = usePlan()
+  const { set, selected } = usePlan()
   return (
     <>
       <b><PieceText kind="work" piece={work} field="name" placeholder="무엇을 만드나요?" /></b>
-      <small><Num value={work.days} step={0.5} label={`${work.name || '작업'} 작업일`} onChange={(days) => set('work', work.id, { days }, `days:${work.id}`)} />일{work.clash && <em className="bad-text">기획 원칙과 충돌</em>}</small>
+      <small><Num value={work.days} step={0.5} label={`${work.name || '작업'} 작업일`} onChange={(days) => set('work', work.id, { days }, `days:${work.id}`)} />일{(work.clash || selected === work.id) && <button className={`clash-mark ${work.clash ? 'on' : ''}`} aria-pressed={work.clash} onClick={(event) => { event.stopPropagation(); set('work', work.id, { clash: !work.clash }) }}>기획 원칙과 충돌</button>}</small>
     </>
   )
 }

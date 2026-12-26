@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { activeUnits } from '../../shared/level'
 import { aboutWhen, countOf, daysLeft, endDate } from '../../shared/make'
 import { active } from '../../shared/pieces'
 import type { Amount, Plan } from '../../shared/plan'
 import { usePlan } from '../plan/context'
 import { PieceText, ZoneLink } from '../plan/parts'
-import { NumberField } from '../detail/fields'
+import { Num } from '../amount/Num'
+import { WeekDays } from '../amount/EndLine'
+import { ChoiceChips } from '../detail/pickers'
 import { Popover } from '../ui/Popover'
 
 /** 만들 양: 개수와 짐작 날수로 센 간단한 것. */
@@ -30,16 +33,17 @@ export function MakeSummary() {
   )
 }
 
+const WHENS = [{ value: 'now', label: '이번 게임' }, { value: 'next', label: '다음 게임' }, { value: 'never', label: '만들지 않음' }] as const
+
 function MakeEditor() {
   const { plan, edit, add, set } = usePlan()
   const { make } = plan
+  /** 주당 작업일을 끄는 동안의 기획. */
+  const [held, setHeld] = useState<Plan | null>(null)
   const put = (values: Partial<Plan['make']>, group?: string): void => edit((before) => ({ ...before, make: { ...before.make, ...values } }), '제작 분량', group)
   const putAmount = (id: string, values: Partial<Amount>): void => put({ amounts: make.amounts.map((amount) => (amount.id === id ? { ...amount, ...values } : amount)) }, `amount:${id}`)
   const number = (value: number, label: string, onChange: (value: number) => void, step = 1) => (
-    <input type="number" min={0} step={step} value={value} aria-label={label} onChange={(event) => {
-      const next = event.target.valueAsNumber
-      if (next >= 0) onChange(next)
-    }} />
+    <Num value={value} label={label} step={step} onChange={onChange} />
   )
   return (
     <>
@@ -63,17 +67,12 @@ function MakeEditor() {
         <div className="work-row" key={work.id}>
           <PieceText kind="work" piece={work} field="name" placeholder="무엇을 만드나요?" />
           {number(work.days, `${work.name} 작업일`, (days) => set('work', work.id, { days }, `days:${work.id}`), 0.5)}일
-          <select value={work.when} aria-label={`${work.name} 제작 시기`} onChange={(event) => {
-            const { value } = event.target
-            if (value === 'now' || value === 'next' || value === 'never') set('work', work.id, { when: value })
-          }}>
-            <option value="now">이번 게임</option><option value="next">다음 게임</option><option value="never">만들지 않음</option>
-          </select>
           <button className="cross" aria-label={`${work.name} 빼기`} onClick={() => set('work', work.id, { out: true })}>✕</button>
+          <ChoiceChips label={`${work.name} 제작 시기`} options={WHENS} value={work.when} onPick={(when) => set('work', work.id, { when })} />
         </div>
       ))}
       <button className="btn sm" onClick={() => add('work')}>작업 추가</button>
-      <NumberField label="주당 작업일" unit="일" value={make.daysPerWeek} min={0.5} max={7} step={0.5} onChange={(daysPerWeek) => put({ daysPerWeek }, 'daysPerWeek')} />
+      <WeekDays shown={held ?? plan} onHold={setHeld} withMake={(values) => ({ ...plan, make: { ...make, ...values } })} />
       <label className="field"><span className="field-name">목표일</span><input type="date" value={make.due ?? ''} onChange={(event) => put({ due: event.target.value || null }, 'due')} /></label>
     </>
   )

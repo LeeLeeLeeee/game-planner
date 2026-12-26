@@ -60,7 +60,7 @@ test('AI 후보는 부른 화면의 부른 영역에 나오고, 다른 화면에
 
   await rail.getByRole('button', { name: '이야기와 인물' }).click()
   await page.locator('.people .canvas-unit').first().click({ position: { x: 25, y: 8 } })
-  await expect(page.locator('.people-body .detail')).toBeVisible()
+  await expect(page.locator('.people-body .grown')).toBeVisible()
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/story-person.png`, scale: 'css' })
   await page.locator('.lead').getByRole('button', { name: /AI 후보$/ }).click()
   await expect(page.locator('.people .ai-dock .ghost').first()).toBeVisible()

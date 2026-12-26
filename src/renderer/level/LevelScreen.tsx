@@ -3,12 +3,13 @@ import { addShape, changeShape, keepShape } from '../../shared/shapes'
 import { mainGenre, SHAPE_INFO } from '../../shared/genres'
 import { josa, minutesText } from '../../shared/korean'
 import { activeUnits, levelMinutes, reachableWith, saidMinutes } from '../../shared/level'
-import { active, findPiece, pieceName } from '../../shared/pieces'
+import { active, findPiece } from '../../shared/pieces'
 import { SHAPES, type Shape } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
-import { Detail } from '../detail/Detail'
+import { BesideDetail } from '../detail/BesideDetail'
 import { usePlan } from '../plan/context'
+import { Lead } from '../plan/Lead'
 import { ScoreCurve } from '../score/ScoreCurve'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -20,10 +21,11 @@ import { RegionsShape } from './RegionsShape'
 import { RoomsShape } from './RoomsShape'
 import { StagesShape } from './StagesShape'
 import { TimeShape } from './TimeShape'
+import { UnitTray } from './UnitTray'
 
 /** 레벨과 난이도: 위는 고른 모양, 아래는 긴장 곡선. 모든 모양이 같은 단위를 함께 쓴다. */
 export function LevelScreen() {
-  const { plan, selected, addUnit, shape, shapeAt, setShapeAt, select } = usePlan()
+  const { plan, selected, linking, addUnit, shape, shapeAt, setShapeAt, select } = usePlan()
   // 얻는 순서에서 몇 개까지 얻었다고 볼지. null이면 모두 밝힌다.
   const [reached, setReached] = useState<number | null>(null)
   const units = activeUnits(plan)
@@ -35,7 +37,8 @@ export function LevelScreen() {
   const selectedRef = selected ? findPiece(plan, selected) : null
 
   return (
-    <main className="level">
+    <main className={`level ${linking ? 'linking' : ''}`}>
+      <Lead />
       <header className="level-head">
         <div className="segments" role="group" aria-label="레벨 구조">
           {plan.level.shapes.map((one, at) => <button key={one} className={at === shapeAt ? 'on' : ''} aria-pressed={at === shapeAt} onClick={() => setShapeAt(at)}><Icon name={one} size={16} />{SHAPE_INFO[one].label}</button>)}
@@ -51,9 +54,11 @@ export function LevelScreen() {
           {units.length ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
           {shape === 'rooms' && units.length > 0 && <GainStrip reached={reached} onReach={setReached} />}
         </div>
-        {selectedRef && <aside className="side" onClick={(event) => event.stopPropagation()}><AiButton target={{ do: 'fill', piece: selectedRef.piece.id }} name={pieceName(selectedRef)} label="AI 후보" className="btn sm ai" /><Detail /></aside>}
+        {units.length > 0 && <UnitTray />}
       </div>
       {units.length > 0 && <ScoreCurve shape={shape} lit={lit} />}
+      {/* 단위는 카드에서, 하루의 시간대는 그 칸에서 고친다. 장면과 적은 누른 것 옆에서 고친다. */}
+      {selectedRef && selectedRef.kind !== 'unit' && selectedRef.kind !== 'day' && <BesideDetail />}
     </main>
   )
 }

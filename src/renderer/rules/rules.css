@@ -64,7 +64,6 @@
 .gain-card.dragged { opacity: 0.4; }
 
 .rules-side { width: 252px; }
-.rules-side .detail { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .rule-kinds { display: grid; gap: 4px; }
 .rule-kinds button { display: flex; align-items: center; gap: 10px; padding: 6px 9px; border: 1px dashed var(--slate); border-radius: 6px; text-align: left; cursor: grab; touch-action: none; }
 .rule-kinds button:hover { border-color: #fff; }
@@ -73,3 +72,7 @@
 .rule-kinds span { color: var(--fog); font-size: 11.5px; line-height: 1.35; }
 .rule-kinds b { display: block; color: #fff; font-size: 13px; }
 @media (max-width: 1320px) { .rules-main { padding-inline: 18px; } .rules-side { width: 226px; } }
+.rule-open .face { color: var(--g1); }
+.rule-open .rule-flows p { margin: 0; }
+.gain-card .step-more { flex-basis: 100%; display: grid; gap: 3px; font-size: 12px; }
+.gain-card .step-more p { display: flex; gap: 6px; }

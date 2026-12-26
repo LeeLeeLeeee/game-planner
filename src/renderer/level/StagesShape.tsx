@@ -6,12 +6,13 @@ import { MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
 import { Mark, PieceBox, PieceText } from '../plan/parts'
 import { useReorder } from '../ui/useReorder'
+import { UnitMore } from './UnitCard'
 
 const RefMark = ({ piece, size }: { piece: PieceRef; size: number }) => (piece.kind === 'item' || piece.kind === 'foe' ? <Mark piece={piece.piece} size={size} /> : <Glyph name="up" size={size - 3} />)
 
 /** 스테이지 줄: 처음 나온 것과 앞에서 배운 것을 가른다. */
 export function StagesShape() {
-  const { plan, edit, say } = usePlan()
+  const { plan, edit, say, selected } = usePlan()
   const first = plan.level.shapes[0]
   const { order, stuck } = playOrder(plan)
   const units = [...order, ...stuck]
@@ -47,6 +48,7 @@ export function StagesShape() {
               {mixed.map((ref) => <span key={ref.piece.id} title={pieceName(ref)}><RefMark piece={ref} size={17} /></span>)}
               {!mixed.length && <i>없음</i>}
             </div>
+            {unit.id === selected && <UnitMore unit={unit} />}
           </PieceBox>
         )
       })}

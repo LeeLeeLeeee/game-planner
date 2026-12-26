@@ -14,7 +14,7 @@ export function RegionsShape() {
   const units = activeUnits(plan)
   const pieces = activePieces(plan)
   return (
-    <Canvas shape="regions" card={{ width: 158, height: 140 }} className="regions" path={units}>
+    <Canvas shape="regions" card={{ width: 158, height: 140 }} className="regions" path={units} badge={(unit) => <em>{units.indexOf(unit) + 1}</em>}>
       {(unit) => {
         const place = unit.place ? pieces.get(unit.place) : undefined
         const art = unit.byShape.regions?.art || (place?.kind === 'place' ? place.piece.art : '')

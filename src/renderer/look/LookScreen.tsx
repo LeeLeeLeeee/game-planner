@@ -4,7 +4,6 @@ import { keyClashes, offScreen, putOnScreen, spotOf, type Device } from '../../s
 import { findPiece, pieceName, updatePiece } from '../../shared/pieces'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
-import { Detail } from '../detail/Detail'
 import { useGame } from '../game/context'
 import { Gap } from '../make/Gaps'
 import { usePlan } from '../plan/context'
@@ -60,12 +59,11 @@ export function LookScreen() {
   )
 }
 
-/** 고른 것의 자세한 칸. 고른 것이 없으면 화면에 놓을 것과, 게임과 다른 값. */
+/** 화면에 놓을 것과, 게임과 다른 값. */
 function LookSide({ carry }: { carry: Carry }) {
   const { plan, selected, add, edit, select } = usePlan()
   const { view } = useGame()
   const ref = selected ? findPiece(plan, selected) : null
-  const isMine = ref?.kind === 'hud' || ref?.kind === 'action' || ref?.kind === 'music'
   const gaps = view?.differences.filter(({ change }) => change.kind === 'screen' || change.kind === 'view' || change.kind === 'hero') ?? []
   const rules = offScreen(plan)
   const lost = ref?.kind === 'action' && ref.piece.key && !spotOf('key', ref.piece.key) ? ref.piece.key : null
@@ -76,7 +74,6 @@ function LookSide({ carry }: { carry: Carry }) {
   }
   return (
     <aside className="world-tray look-side" aria-label="HUD에 추가할 항목" onClick={(event) => event.stopPropagation()}>
-      {isMine && <Detail />}
       {lost && <p className="dim-text">「{lost}」 키는 그림에 없어서 목록에만 표시됩니다.</p>}
       {gaps.length > 0 && <><h2>게임과 다른 설정</h2>{gaps.map((gap) => <Gap key={gap.id} gap={gap} />)}</>}
       <h2>HUD</h2>

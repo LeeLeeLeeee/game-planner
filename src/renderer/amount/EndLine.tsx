@@ -96,7 +96,7 @@ function Verdict({ plan, today }: { plan: Plan; today: Date }) {
 }
 
 /** 한 주에 만드는 날. 칸을 누르거나 끈다. */
-function WeekDays({ shown, onHold, withMake }: { shown: Plan; onHold: (plan: Plan | null) => void; withMake: (values: Partial<Plan['make']>) => Plan }) {
+export function WeekDays({ shown, onHold, withMake }: { shown: Plan; onHold: (plan: Plan | null) => void; withMake: (values: Partial<Plan['make']>) => Plan }) {
   const { plan, edit } = usePlan()
   const box = useRef<HTMLDivElement>(null)
   const { daysPerWeek } = shown.make

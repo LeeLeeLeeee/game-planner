@@ -5,6 +5,7 @@ import { activePieces, pieceName, updatePiece, type PieceRef } from '../../share
 import type { Link, System } from '../../shared/plan'
 import { addFlow, changeLink, flowsOf, oneSided, turnFlow } from '../../shared/rules'
 import { Glyph } from '../art/Glyph'
+import { SystemKindPick } from '../detail/pickers'
 import { usePlan } from '../plan/context'
 import { SYSTEM_GLYPHS } from '../plan/kinds'
 import { ConfDot, PieceText } from '../plan/parts'
@@ -19,11 +20,12 @@ const HEIGHT = 440
 
 /** 규칙의 카드와, 그 사이로 들고 나는 화살표. */
 export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry }) {
-  const { plan, edit, selected } = usePlan()
+  const { plan, edit, selected, linking } = usePlan()
   const [box, room] = useSize()
   const [made, setMade] = useState({ id: '', token: 0 })
   const pieces = activePieces(plan)
   const byId = new Map(systems.map((system) => [system.id, system]))
+  const picked = selected && !linking ? byId.get(selected) : undefined
   const links = plan.links.filter((link) => byId.has(link.a) && byId.has(link.b))
   const field = { width: room.width, height: HEIGHT }
   const place = (percent: number, size: number, all: number): number => Math.max(0, Math.min(all - size, (percent / 100) * all - size / 2))
@@ -41,7 +43,7 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
   const wireClass = ({ a, b, flow }: Link): string => `${flow ? `flows ${flow}` : 'plain'} ${selected && byId.has(selected) ? (a === selected || b === selected ? 'near' : 'dim') : ''}`
 
   return (
-    <div className={`rule-field ${carry.isOver('board', 'board') ? 'drop-here' : ''}`} ref={box} style={{ height: HEIGHT }} data-drop="board" data-drop-id="board">
+    <div className={`rule-field ${carry.isOver('board', 'board') ? 'drop-here' : ''}`} ref={box} style={{ minHeight: HEIGHT }} data-drop="board" data-drop-id="board">
       <svg className="flow-heads" aria-hidden="true">
         <defs>
           {['', '-near'].map((tone) => <marker key={tone} id={`flow-head${tone}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" /></marker>)}
@@ -55,6 +57,7 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
           field={field}
           drop="rule"
           markSize={NOTE}
+          grown={picked ? { id: picked.id, content: <PickedRule key={picked.id} system={picked} flows={flowsOf(plan, picked.id, pieces)} side={oneSided(plan, picked)} carry={carry} /> } : null}
           nodeClass={(id) => (carry.isOver('rule', id) ? 'over' : '')}
           onMove={(id, x, y) => edit((before) => updatePiece(before, 'system', id, { x: percent(x, CARD.width, field.width), y: percent(y, CARD.height, field.height) }), '위치 옮기기')}
           onLink={join}
@@ -91,8 +94,8 @@ function FlowNote({ link, from, to, focusToken }: { link: Link; from: string; to
 
 interface CardProps { system: System; flows: { in: PieceRef[]; out: PieceRef[] }; side: 'in' | 'out' | null; carry: Carry }
 
-function RuleCard({ system, flows, side, carry }: CardProps) {
-  const { id, kind } = system
+/** 자원 카드의 들고 나는 줄. 여기에 끌어 놓으면 이어진다. */
+function Flows({ system: { id }, flows, side, carry }: CardProps) {
   const row = (way: 'in' | 'out', label: string, warn: boolean) => {
     const names = flows[way].map(pieceName).join(', ')
     return (
@@ -101,12 +104,40 @@ function RuleCard({ system, flows, side, carry }: CardProps) {
       </p>
     )
   }
+  return <div className="rule-flows">{row('in', '획득', side === 'out')}{row('out', '소모', side === 'in')}</div>
+}
+
+function RuleCard(props: CardProps) {
+  const { system } = props
+  const { kind } = system
   return (
     <div className={`rule-card ${kind}`}>
       <header><Glyph name={SYSTEM_GLYPHS[kind]} size={17} /><b><PieceText kind="system" piece={system} field="name" placeholder={SYSTEM_KIND_LABELS[kind]} /></b><ConfDot conf={system.conf} /></header>
       {kind === 'resource'
-        ? <div className="rule-flows">{row('in', '획득', side === 'out')}{row('out', '소모', side === 'in')}</div>
+        ? <Flows {...props} />
         : <p className="rule-line" title={system.line}><small>{SYSTEM_KIND_LABELS[kind]}</small> {system.line}</p>}
+    </div>
+  )
+}
+
+/** 고른 규칙을 크게 펼친 카드. 그림을 누르면 종류를 고른다. */
+function PickedRule(props: CardProps) {
+  const { system } = props
+  const { kind } = system
+  const { select } = usePlan()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="unit-card rule-open">
+      <header>
+        <button className="face" aria-label={`종류: ${SYSTEM_KIND_LABELS[kind]}`} aria-expanded={open} title="누르면 종류를 고릅니다" onClick={(event) => { event.stopPropagation(); setOpen(!open) }}><Glyph name={SYSTEM_GLYPHS[kind]} size={20} /></button>
+        <b><PieceText kind="system" piece={system} field="name" placeholder={SYSTEM_KIND_LABELS[kind]} /></b>
+        <button className="cross" aria-label="카드 접기" title="카드 접기" onClick={(event) => { event.stopPropagation(); select(null) }}>✕</button>
+      </header>
+      <div className="unit-more" onClick={(event) => event.stopPropagation()}>
+        {open && <SystemKindPick system={system} />}
+        <p><PieceText kind="system" piece={system} field="line" placeholder="어떻게 작동하나요?" /></p>
+        {kind === 'resource' && <Flows {...props} />}
+      </div>
     </div>
   )
 }

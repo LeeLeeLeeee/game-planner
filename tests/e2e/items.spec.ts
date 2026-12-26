@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs'
 import { SCREENS } from '../../src/shared/screens'
 import { fakeCalls } from '../fakeClaude'
 import { fakeDir, launch, makeRoot, toBoard } from './launch'
+import { dragTo } from './mouse'
 
 const cell = (page: Page, name: string): Locator => page.getByRole('group', { name, exact: true })
 const card = (within: Page | Locator, name: string): Locator => within.locator('.item-card', { hasText: name })
@@ -69,18 +70,25 @@ test('빈 칸을 눌러 그 칸에 더하고, 이름 없이 그만두면 남지 
   await expect(card(empty, '제설기')).toBeVisible()
   await expect(page.locator('.lead-name')).toHaveText('제설기')
 
-  const side = page.locator('.items-side')
+  const side = page.locator('.item-card.open')
   await side.getByRole('textbox', { name: '얻는 대신 무엇을 잃나요?' }).click()
   await page.keyboard.type('소리에 떼가 몰린다')
   await page.keyboard.press('Enter')
-  await side.getByLabel('조합 추가').selectOption({ label: '물호스' })
-  await expect(card(page, '물호스')).toHaveClass(/lit/)
-  await side.getByLabel('구간 정하기').selectOption({ index: 2 })
-  await expect(side.getByLabel('다른 곳으로 변경')).toBeVisible()
+  await side.getByRole('button', { name: '어울리는 조합 추가' }).click()
+  await side.getByRole('button', { name: '물호스', exact: true }).click()
+  await expect(page.locator('.item-card:not(.open)', { hasText: '물호스' })).toHaveClass(/lit/)
+  // 얻는 곳은 끌어 놓는다. 하나뿐이라 다른 곳을 놓으면 바뀐다.
+  const home = side.getByRole('group', { name: '처음 얻는 구간' })
+  const spots = page.locator('.unit-tray .tray-chip')
+  await dragTo(page, spots.nth(1), side)
+  await expect(home.getByRole('button', { name: / 빼기$/ })).toHaveCount(1)
+  await spots.nth(2).press('Enter')
+  await expect(home.getByRole('button', { name: `${await spots.nth(2).innerText()} 빼기` })).toBeVisible()
+  await expect(home.getByRole('button', { name: / 빼기$/ })).toHaveCount(1)
   await expect(page.locator('.lead-links')).toContainText('연결 2개')
-  await side.getByRole('button', { name: '물호스 끊기' }).click()
+  await side.getByRole('button', { name: '물호스 빼기' }).click()
   await expect(page.locator('.lead-links')).toContainText('연결 1개')
-  await expect(card(empty, '제설기')).toContainText('대신 소리에 떼가 몰린다')
+  await expect(card(empty, '제설기')).toContainText('소리에 떼가 몰린다')
 
   await page.locator('.lead').getByRole('button', { name: '빼기' }).click()
   await expect(empty.locator('.item-card')).toHaveCount(0)
@@ -149,8 +157,8 @@ test('행동으로 나눈 격자에서 적을 옮기면 요구하는 행동도 �
   await expect(page.locator('.toast')).toContainText('요구하는 행동도 「벽 오르기」로')
   await card(to, '물때 거머리').click()
   const tested = page.getByRole('group', { name: '요구하는 행동' })
-  await expect(tested.getByRole('button', { name: '벽 오르기' })).toHaveAttribute('aria-pressed', 'true')
-  await tested.getByRole('button', { name: '베기', exact: true }).click()
+  await expect(tested.getByRole('button', { name: '벽 오르기 빼기' })).toBeVisible()
+  await dragTo(page, page.locator('.unit-tray').getByRole('button', { name: '베기', exact: true }), page.locator('.item-card.open'))
   await expect(card(cell(page, '베기, 가볍게'), '물때 거머리')).toBeVisible()
   await finish(app, root)
 })
@@ -212,7 +220,7 @@ test('장르 없는 빈 기획은 그냥 목록으로 시작하고, 셋을 적�
     await page.keyboard.press('Enter')
   }
   await page.locator('.axis-hint').getByRole('button', { name: '언제 쓰나' }).click()
-  await expect(unplaced(page).locator('.item-card')).toHaveText(['우산', '장화', '양동이'])
+  await expect(unplaced(page).locator('.item-card')).toHaveText([/^우산/, /^장화/, /^양동이/])
   await drag(page, card(unplaced(page), '장화'), cell(page, '중간'))
   await expect(card(cell(page, '중간'), '장화')).toBeVisible()
   await finish(app, root)

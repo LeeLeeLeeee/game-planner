@@ -29,13 +29,14 @@ const ruin = (root: string) => readPlan(root).level.units.find((unit) => unit.id
 test('방의 목표를 골라 적는다', async () => {
   const opened = await openRoom()
   const { page, root } = opened
-  const side = page.locator('.level-body .side')
+  const side = page.locator('.grown')
   await side.getByRole('button', { name: '모아서 도착하기' }).click()
+  await side.getByRole('button', { name: '모을 것: 미정' }).click()
   const name = side.getByLabel('목록에 없는 아이템 추가')
   await name.fill('태엽')
   await name.press('Enter')
-  await expect(side.getByRole('button', { name: '태엽', pressed: true })).toBeVisible()
-  await side.getByLabel('몇 개 이상 모으나요?').fill('3')
+  await expect(side.getByRole('button', { name: '모을 것: 태엽' })).toBeVisible()
+  await side.getByLabel('모을 개수').fill('3')
   await side.getByRole('textbox', { name: '예: 괘종시계 앞' }).fill('괘종시계 앞')
   await side.getByRole('textbox', { name: '예: 시계추가 흔들리고 똑딱 소리가 남' }).fill('시계추 흔들기')
   await page.keyboard.press('Enter')
@@ -49,7 +50,7 @@ test('방의 목표를 골라 적는다', async () => {
   await side.getByRole('button', { name: '직접 적기' }).click()
   await side.getByRole('textbox', { name: '무엇을 해내면 끝나나요?' }).fill('새벽까지 버티기')
   await side.getByRole('button', { name: '모아서 도착하기' }).click()
-  await expect(side.getByLabel('몇 개 이상 모으나요?')).toHaveValue('3')
+  await expect(side.getByLabel('모을 개수')).toHaveValue('3')
   await finish(opened)
 })
 
@@ -133,8 +134,9 @@ test('빈 기획의 내 방식에서도 목표, 스케치, 문 조건을 정한�
   }
   await page.keyboard.press('Enter')
   await page.locator('.canvas-unit', { hasText: '시계방' }).click({ position: { x: 90, y: 75 } })
-  const side = page.locator('.level-body .side')
+  const side = page.locator('.grown')
   await side.getByRole('button', { name: '모아서 도착하기' }).click()
+  await side.getByRole('button', { name: '모을 것: 미정' }).click()
   await side.getByLabel('목록에 없는 아이템 추가').fill('태엽')
   await side.getByLabel('목록에 없는 아이템 추가').press('Enter')
   await side.getByRole('button', { name: '스케치 그리기' }).click()

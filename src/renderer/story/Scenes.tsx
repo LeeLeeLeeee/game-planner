@@ -1,3 +1,4 @@
+import { useState, type MouseEvent } from 'react'
 import { movePiece } from '../../shared/edit'
 import { SCENE_KIND_LABELS } from '../../shared/genres'
 import { josa, quoted } from '../../shared/korean'
@@ -8,6 +9,7 @@ import { addPlanter, addSeed, dropSeed, plantIn, seedNeeds, type SeedField, type
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
 import { toggled } from '../detail/fields'
+import { ChoiceChips } from '../detail/pickers'
 import { usePlan } from '../plan/context'
 import { ConfButton, Mark, PieceBox, PieceText } from '../plan/parts'
 import { UnitPicture } from '../plan/UnitPicture'
@@ -97,7 +99,17 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
   const people = active(plan.story.people)
   const seeds = active(plan.story.seeds)
   const isOpen = selected === scene.id
-  const isHomeless = !units.some((unit) => unit.id === scene.unit)
+  const home = units.find((unit) => unit.id === scene.unit)
+  /** 카드 안에 펼친 고르기. */
+  const [picking, setPicking] = useState<'kind' | 'unit' | null>(null)
+  const toggle = (what: 'kind' | 'unit') => (event: MouseEvent): void => {
+    event.stopPropagation()
+    setPicking(picking === what ? null : what)
+  }
+  const putUnit = (unit: string | null): void => {
+    setPicking(null)
+    set('scene', scene.id, { unit })
+  }
   const shownPeople = isOpen ? people : people.filter((person) => scene.people.includes(person.id))
   const late = needs.filter((need) => need.state === 'late')
   const bringForward = (planter: Scene): void => edit((before) => movePiece(before, planter.id, scene.id), '복선 장면 앞으로 옮기기')
@@ -105,12 +117,10 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
   return (
     <PieceBox id={scene.id} className={`scene-card ${isBig(scene) ? 'big' : ''} ${late.length ? 'late' : ''} ${mark}`} data-drop="scene" data-drop-id={scene.id} onPointerDown={(event) => carry.begin(event, scene.id, scene.title || '이름 없음', ['seed-slot', 'scene-unit', 'scene'])}>
       <div className="scene-top">
-        <select aria-label="장면 종류" value={scene.kind} onClick={(event) => event.stopPropagation()} onChange={(event) => {
-          const kind = SCENE_KINDS.find((one) => one === event.target.value)
-          if (kind) set('scene', scene.id, { kind })
-        }}>{SCENE_KINDS.map((kind) => <option key={kind} value={kind}>{SCENE_KIND_LABELS[kind]}</option>)}</select>
+        <button className="pick-open" aria-label={`장면 종류: ${SCENE_KIND_LABELS[scene.kind]}`} aria-expanded={picking === 'kind'} title="눌러서 종류 고르기" onClick={toggle('kind')}>{SCENE_KIND_LABELS[scene.kind]}</button>
         <span onClick={(event) => event.stopPropagation()}><ConfButton kind="scene" piece={scene} /></span>
       </div>
+      {picking === 'kind' && <div onClick={(event) => event.stopPropagation()}><ChoiceChips label="장면 종류" options={SCENE_KINDS.map((value) => ({ value, label: SCENE_KIND_LABELS[value] }))} value={scene.kind} onPick={(kind) => { setPicking(null); set('scene', scene.id, { kind }) }} /></div>}
       <PieceText className="scene-title" kind="scene" piece={scene} field="title" placeholder={scene.kind === 'ending' ? '어떻게 끝나나요?' : '무슨 일이 일어나나요?'} />
       <p><PieceText kind="scene" piece={scene} field="line" placeholder="한 줄 설명" /></p>
       {seeds.filter((seed) => scene.plants.includes(seed.id)).map((seed) => <SeedLine key={seed.id} scene={scene} field="plants" seed={seed} state="ok" />)}
@@ -132,12 +142,15 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
           })}
         </div>
       )}
+      {picking === 'unit' && (
+        <div className="unit-places" role="group" aria-label="장면 위치" onClick={(event) => event.stopPropagation()}>
+          {units.map((unit) => <button key={unit.id} className={unit.id === scene.unit ? 'on' : ''} aria-pressed={unit.id === scene.unit} onClick={() => putUnit(unit.id)}><UnitPicture unit={unit} /><span>{unit.name || '이름 없음'}</span></button>)}
+          <button className={home ? '' : 'on'} aria-pressed={!home} onClick={() => putUnit(null)}>미정</button>
+        </div>
+      )}
       <div className="scene-foot" onClick={(event) => event.stopPropagation()}>
         {units.length > 0 && (
-          <select className={isHomeless && isBig(scene) ? 'bad-text' : ''} aria-label="장면 위치" value={isHomeless ? '' : scene.unit ?? ''} onChange={(event) => set('scene', scene.id, { unit: event.target.value || null })}>
-            <option value="">{plan.words.unit} 미정</option>
-            {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name || '이름 없음'}</option>)}
-          </select>
+          <button className={`pick-open ${!home && isBig(scene) ? 'bad-text' : ''}`} aria-label={`장면 위치: ${home ? home.name || '이름 없음' : '미정'}`} aria-expanded={picking === 'unit'} title={`눌러서 고르거나, 카드를 아래 ${josa(plan.words.unit, '으로', '로')} 끌어다 놓기`} onClick={toggle('unit')}>{home ? home.name || '이름 없음' : `${plan.words.unit} 미정`}</button>
         )}
         <label className="scene-words"><input type="number" min={0} step={10} aria-label="대사 분량" value={scene.words} onChange={(event) => {
           const words = event.target.valueAsNumber
@@ -162,20 +175,25 @@ function SeedLine({ scene, field, seed, state }: { scene: Scene; field: SeedFiel
 /** 심는 것이나 필요한 것을 새로 적거나, 이미 적은 것에서 고른다. */
 function SeedPick({ scene, field }: { scene: Scene; field: SeedField }) {
   const { plan, edit, create } = usePlan()
+  const [open, setOpen] = useState(false)
   const left = active(plan.story.seeds).filter((seed) => seed.text && !scene.plants.includes(seed.id) && !scene.needs.includes(seed.id))
   const label = field === 'plants' ? '복선 추가' : '필요한 정보 추가'
   const write = (): void => create('seed', (before) => addSeed(before, scene.id, field), label, true)
-  if (!left.length) return <button className="text-button" onClick={(event) => { event.stopPropagation(); write() }}>+ {label}</button>
+  const press = (event: MouseEvent): void => {
+    event.stopPropagation()
+    if (left.length) setOpen(!open)
+    else write()
+  }
   return (
-    <select aria-label={label} value="" onClick={(event) => event.stopPropagation()} onChange={(event) => {
-      const { value } = event.target
-      if (value === 'new') write()
-      else if (value) edit((before) => addSeed(before, scene.id, field, value).plan, label)
-    }}>
-      <option value="">+ {label}</option>
-      <option value="new">새로 적기</option>
-      {left.map((seed) => <option key={seed.id} value={seed.id}>{seed.text}</option>)}
-    </select>
+    <>
+      <button className="text-button" aria-expanded={left.length ? open : undefined} onClick={press}>+ {label}</button>
+      {open && (
+        <div className="choice-chips" role="group" aria-label={label} onClick={(event) => event.stopPropagation()}>
+          <button className="unit-option on" onClick={() => { setOpen(false); write() }}>새로 적기</button>
+          {left.map((seed) => <button key={seed.id} className="unit-option" onClick={() => { setOpen(false); edit((before) => addSeed(before, scene.id, field, seed.id).plan, label) }}>{seed.text}</button>)}
+        </div>
+      )}
+    </>
   )
 }
 

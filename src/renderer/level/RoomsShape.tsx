@@ -30,6 +30,7 @@ export function RoomsShape({ lit }: { lit: ReadonlySet<string> | null }) {
         shape="rooms"
         card={{ width: 168, height: 94 }}
         linkable
+        warning={reason}
         unitClass={stateOf}
         doorClass={(one) => (lit && !(lit.has(one.a) && lit.has(one.b)) ? 'dim' : '')}
         onDoorMade={setOpenDoor}
@@ -53,7 +54,6 @@ export function RoomsShape({ lit }: { lit: ReadonlySet<string> | null }) {
           </>
         )}
       </Canvas>
-      {reason && <p className="stuck-reason">{reason}</p>}
       {openDoor && <DoorCard key={openDoor} id={openDoor} close={() => setOpenDoor(null)} />}
     </div>
   )
