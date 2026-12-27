@@ -3,7 +3,7 @@ import { gainPairs } from './gains'
 import { GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel, VIEW_LABELS } from './genres'
 import { doorText, goalText } from './goal'
 import { minutesText } from './korean'
-import { firstGains, activeDoors, playOrder, startUnit } from './level'
+import { firstGains, forkText, activeDoors, playOrder, startUnit } from './level'
 import type { GameView } from './match'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
@@ -20,10 +20,12 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
   const names = (ids: (string | null)[]): string => ids.flatMap((id) => (id && pieces.has(id) ? [pieceName(pieces.get(id) as PieceRef)] : [])).join(', ')
   const { order, stuck } = playOrder(plan)
 
-  const unitText = (unit: Unit, at: string): string => [
-    `### ${at} ${unit.name || '이름 없음'}`, unit.line,
+  const fork = level.shapes[0] === 'fork'
+  const unitText = (unit: Unit, title: string): string => [
+    title, unit.line,
     list([
       noted('긴장도', `${unit.tension}/5 (${tensionLabel(plan, unit.tension)})${unit.boss ? ', 큰 고비' : ''}`), noted('플레이 시간', minutesText(unit.minutes)),
+      fork && plan.level.shapes.includes('time') && unit.byShape.time ? `도구 고르기 ${unit.byShape.time.picks}회` : '',
       noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(gainsOf(unit))), noted('필요한 것', names([...new Set(unit.needs.map(pairs.idOf))])), noted('목표', goalText(plan, unit))
     ])
   ].filter(Boolean).join('\n\n')
@@ -57,9 +59,10 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     ...plan.sets.map((set) => section(set.name || words[set.role], list(active(set.items).map((item) =>
       sentence(`**${item.name || '이름 없음'}**${item.boss ? ' (보스)' : ''}`, item.line, noted(set.role === 'item' ? '대신 잃는 것' : '대처법', item.lose), noted('요구하는 행동', names([item.tests]))))))),
     section(`레벨과 난이도: ${level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [
-      noted('시작', start ? names([start.id]) : ''),
-      ...order.map((unit, i) => unitText(unit, `${i + 1}.`)),
-      ...stuck.map((unit) => unitText(unit, '(지금은 갈 수 없음)')),
+      noted('시작', !fork && start ? names([start.id]) : ''),
+      ...fork ? forkText(plan, (unit, title, branch) => unitText(unit, `${branch ? '####' : '###'} ${title}`), '### ')
+        : order.map((unit, i) => unitText(unit, `### ${i + 1}. ${unit.name || '이름 없음'}`)),
+      ...stuck.map((unit) => unitText(unit, `### (지금은 갈 수 없음) ${unit.name || '이름 없음'}`)),
       doors.length ? `### 연결된 문\n\n${list(doors)}` : ''
     ].filter(Boolean).join('\n\n')),
     section('연결', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${names([link.a])} ${link.flow === 'both' ? '↔' : '→'} ${names([link.b])}${link.note ? `: ${link.note}` : ''}`))),

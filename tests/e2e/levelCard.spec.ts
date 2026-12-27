@@ -213,3 +213,22 @@ test('고른 단위의 AI 후보, 확정, 연결하기, 빼기는 위쪽 줄에 
   await expect(page.locator('.beside')).toBeVisible()
   await finish(opened)
 })
+
+test('갈림길에서 앞층의 낱말을 뒤층 카드에도 넣고 뺄 수 있다', async () => {
+  const opened = await openLevel('마지막 사전')
+  const { page, root } = opened
+  try {
+    await change(page, /^갈림길/)
+    await page.locator('.fork-unit', { hasText: '등대 고개' }).click({ position: { x: 12, y: 12 } })
+    const gains = page.getByRole('group', { name: '처음 얻는 것' })
+    await gains.getByRole('button', { name: '처음 얻는 것 추가' }).click()
+    await gains.getByRole('button', { name: '샛바람', exact: true }).click()
+    const remove = gains.getByRole('button', { name: '샛바람 빼기' })
+    await expect(remove).toBeVisible()
+    await expect.poll(() => unitIn(root, '등대 고개')?.gains).toContain('w1')
+    await remove.click()
+    await expect(remove).toHaveCount(0)
+    await expect.poll(() => unitIn(root, '등대 고개')?.gains).not.toContain('w1')
+    expect(unitIn(root, '선창 마을')?.gains).toContain('w1')
+  } finally { await finish(opened) }
+})

@@ -1,7 +1,7 @@
 import { gainPairs, namesakes } from './gains'
 import { newId } from './id'
 import { minutesText } from './korean'
-import { activeUnits, moveGain, playOrder } from './level'
+import { activeUnits, floorOf, floors, moveGain, playOrder, visitGains } from './level'
 import { addLink, joins } from './links'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { Link, Plan, System, Unit } from './plan'
@@ -79,11 +79,13 @@ export interface Gain { ref: PieceRef; same: PieceRef | null }
 
 export interface GrowthColumn {
   unit: Unit
-  /** 언제쯤 오나. 갈림길은 지나는 길마다 달라 빈 글이다. */
+  /** 언제쯤 오나. 갈림길은 시각 대신 층을 보인다. */
   when: string
   gains: Gain[]
   /** 있어야 하는데 이때까지 얻지 못한 것. */
   missing: PieceRef[]
+  /** 일부 길에서만 갖출 수 있는 것과 그 획득처. */
+  only?: Map<string, string>
 }
 
 /** 성장과 같은 것으로 이은 아이템이나 행동, 또는 그 반대. 없으면 null. */
@@ -104,29 +106,64 @@ export function joinSame(plan: Plan, step: string, id: string): Plan {
   return moveOpening(addLink(plan, step, id), step, homeOf(id) ?? homeOf(step))
 }
 
+/** 성장표와 필수 능력 검사가 같은 기준으로 부족한 것을 찾는다. */
+export function gainProgress(plan: Plan, pieces: Map<string, PieceRef>, rows: Unit[][], idOf: (id: string) => string, includeFoes: boolean) {
+  const basic = new Set(active(plan.look.actions).filter((action) => !action.ability).map((action) => action.id))
+  const sources = new Map<string, Unit[]>()
+  const progress = new Map<Unit, { first: string[]; missing: PieceRef[]; only?: Map<string, string> }>()
+  visitGains(rows, idOf, (unit, here, have) => {
+    const tested = includeFoes ? unit.foes.flatMap((id) => {
+      const foe = pieces.get(id)
+      return foe?.kind === 'foe' && foe.piece.tests ? [foe.piece.tests] : []
+    }) : []
+    const needs = new Set([...unit.needs, ...tested].map(idOf))
+    const missing: PieceRef[] = []
+    const only = new Map<string, string>()
+    for (const id of needs) {
+      const need = pieces.get(id)
+      if (!need || basic.has(id) || have.has(id) || here.has(id)) continue
+      missing.push(need)
+      const from = sources.get(id)?.filter((one) => floorOf(one) !== floorOf(unit))
+      if (from?.length) only.set(id, from.map((one) => one.name || plan.words.unit).join(' 또는 '))
+    }
+    const first = [...here].filter((id) => !have.has(id))
+    progress.set(unit, { first, missing, only: only.size ? only : undefined })
+    for (const id of here) {
+      const from = sources.get(id) ?? []
+      from.push(unit)
+      sources.set(id, from)
+    }
+  })
+  return progress
+}
+
 /** 겪는 차례대로 놓은 레벨과, 거기서 처음 얻는 것. `loose`는 언제 얻는지 안 정한 성장과 능력. */
 export function growthLine(plan: Plan): { columns: GrowthColumn[]; loose: Gain[] } {
   const pieces = activePieces(plan)
   const { twins, idOf } = gainPairs(plan, pieces)
   const shown = new Set<string>()
-  // 같은 것이 두 곳에 적혀 있으면 먼저 오는 곳에 한 번만 보인다.
-  const cards = (refs: PieceRef[]): Gain[] => refs.flatMap((ref) => {
+  // 갈림길에서는 같은 것을 처음 얻을 수 있는 곳이 여럿이다.
+  const cards = (refs: PieceRef[], branch = false): Gain[] => refs.flatMap((ref) => {
     const twin = twins.get(ref.piece.id) ?? null
-    if (shown.has(ref.piece.id)) return []
+    if (!branch && shown.has(ref.piece.id)) return []
     shown.add(ref.piece.id)
     if (twin) shown.add(twin.piece.id)
     return twin && ref.kind !== 'step' ? [{ ref: twin, same: ref }] : [{ ref, same: twin }]
   })
   const find = (ids: string[]): PieceRef[] => ids.flatMap((id) => pieces.get(id) ?? [])
   const { order, stuck } = playOrder(plan)
-  const have = new Set(active(plan.look.actions).filter((action) => !action.ability).map((action) => action.id))
+  const fork = plan.level.shapes[0] === 'fork'
+  const rows = fork ? floors(plan).map(({ units }) => units) : [...order, ...stuck].map((unit) => [unit])
+  const progress = gainProgress(plan, pieces, rows, idOf, fork)
   let at = 0
-  const columns = [...order, ...stuck].map((unit): GrowthColumn => {
-    const when = stuck.includes(unit) ? '아직 갈 수 없음' : plan.level.shapes[0] === 'fork' ? '' : at ? `${minutesText(at)}쯤` : '시작'
+  const columns = rows.flatMap((row, i) => row.map((unit): GrowthColumn => {
+    const floor = `${i + 1}층${row.length > 1 ? ` · ${row.length}곳 중 하나` : ''}`
+    const when = stuck.includes(unit) ? '아직 갈 수 없음' : fork ? floor : at ? `${minutesText(at)}쯤` : '시작'
     at += unit.minutes
-    unit.gains.forEach((id) => have.add(idOf(id)))
-    return { unit, when, gains: cards(find(unit.gains)), missing: find([...new Set(unit.needs.map(idOf))].filter((id) => !have.has(id))) }
-  })
+    const { first, missing, only } = progress.get(unit)!
+    const gains = cards(find(fork ? first : unit.gains), fork)
+    return only ? { unit, when, gains, missing, only } : { unit, when, gains, missing }
+  }))
   return { columns, loose: cards([...pieces.values()].filter((ref) => ref.kind === 'step' || (ref.kind === 'action' && ref.piece.ability))) }
 }
 

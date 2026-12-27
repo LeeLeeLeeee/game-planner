@@ -41,10 +41,15 @@ export function Growth({ carry }: { carry: Carry }) {
       )}
       {columns.length > 0 && (
         <div className="growth-line">
-          {columns.map(({ unit, when, gains, missing }) => (
+          {columns.map(({ unit, when, gains, missing, only }) => (
             <div key={unit.id} className={`growth-column ${carry.isOver('column', unit.id) ? 'drop-here' : ''}`} data-drop="column" data-drop-id={unit.id}>
               <button className="growth-unit" onClick={(event) => { event.stopPropagation(); go('level', unit.id) }}><small>{when}</small><b>{unit.name || '이름 없음'}</b></button>
-              {missing.map((ref) => <p key={ref.piece.id} className="bad-text">아직 얻지 못한 「{pieceName(ref)}」 필요</p>)}
+              {missing.map((ref) => {
+                const source = only?.get(ref.piece.id)
+                return <p key={ref.piece.id} className="bad-text">{source
+                  ? `「${pieceName(ref)}」 필요 · ${josa(source, '을', '를')} 지난 경우만 있음`
+                  : `아직 얻지 못한 「${pieceName(ref)}」 필요`}</p>
+              })}
               {gains.map(card)}
             </div>
           ))}

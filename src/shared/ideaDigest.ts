@@ -2,7 +2,7 @@ import { gainPairs } from './gains'
 import { GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
 import { goalText } from './goal'
 import { minutesText } from './korean'
-import { firstGains, playOrder } from './level'
+import { firstGains, forkText, playOrder } from './level'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
 import type { Item, ItemSet, Plan, Unit } from './plan'
 
@@ -26,8 +26,10 @@ export function digest(plan: Plan): Digest {
 
   const { intro, world, story, rules, look, make, words } = plan
   const { order, stuck } = playOrder(plan)
-  const unitRow = (unit: Unit, i: number): string =>
-    row(unit, `${i + 1}째 ${unit.name}`, unit.line, `긴장도 ${tensionLabel(plan, unit.tension)}`, minutesText(unit.minutes), unit.boss ? '큰 고비' : '',
+  const fork = plan.level.shapes[0] === 'fork'
+  const unitRow = (unit: Unit, title: string): string =>
+    row(unit, title, unit.line, `긴장도 ${tensionLabel(plan, unit.tension)}`, minutesText(unit.minutes), unit.boss ? '큰 고비' : '',
+      fork && plan.level.shapes.includes('time') && unit.byShape.time ? `도구 고르기 ${unit.byShape.time.picks}회` : '',
       noted('장소', refs([unit.place])), noted(`나오는 ${words.foe}`, refs(unit.foes)), noted('얻는 것', refs(gainsOf(unit))), noted('있어야 하는 것', refs([...new Set(unit.needs.map(pairs.idOf))])), noted('목표', goalText(plan, unit)))
   const dropped = active(make.work).filter((work) => work.when === 'never')
 
@@ -53,7 +55,9 @@ export function digest(plan: Plan): Digest {
     block('성장', active(rules.steps).map((one) => row(one, one.name, one.line, noted('언제', one.at)))),
     ...plan.sets.map((set) => block(`${set.name}(${set.role === 'foe' ? '상대하는 것' : '얻는 것'})`,
       active(set.items).map((item) => row(item, item.name, item.line, noted('대신 잃는 것', item.lose), cellOf(set, item), item.boss ? '큰 고비' : '')))),
-    block(`레벨: ${plan.level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [...order, ...stuck].map(unitRow)),
+    block(`레벨: ${plan.level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, fork
+      ? forkText(plan, unitRow, '')
+      : [...order, ...stuck].map((unit, i) => unitRow(unit, `${i + 1}째 ${unit.name}`))),
     block('하루', active(plan.level.day).filter((one) => one.line).map((one) => row(one, one.name, one.line))),
     block('버튼으로 하는 일', active(look.actions).filter((one) => one.name).map((one) => row(one, one.name))),
     block('HUD', active(look.hud).filter((one) => one.name).map((one) => row(one, one.name, one.line))),

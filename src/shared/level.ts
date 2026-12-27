@@ -77,6 +77,19 @@ export function levelMinutes(plan: Plan): number {
 
 export const oddsOf = (unit: Unit): number => unit.byShape.fork?.odds ?? 30
 
+/** 레벨 화면과 같은 층 번호와 확률로 기획서와 AI 요약의 갈래를 묶는다. */
+export function forkText(plan: Plan, describe: (unit: Unit, title: string, branch: boolean) => string, heading: string): string[] {
+  return floors(plan).flatMap(({ units }, i) => {
+    const name = (unit: Unit) => unit.name || '이름 없음'
+    const floor = `${i + 1}층: `
+    if (units.length === 1) return [describe(units[0], floor + name(units[0]), false)]
+    const sum = units.reduce((total, unit) => total + oddsOf(unit), 0)
+    const odds = units.map((unit) => `${Math.round(100 * (oddsOf(unit) / sum))}%`)
+    const title = `${floor}${units.map(name).join(' 또는 ')} 중 하나(${odds.join(', ')})`
+    return [heading + title, ...units.map((unit) => describe(unit, name(unit), true))]
+  })
+}
+
 /** 소개에 적은 시간 가운데 레벨과 견줄 것. 한 판에 끝나는 모양은 한 번 하는 시간, 나머지는 끝까지 하는 시간. */
 export const saidMinutes = (plan: Plan): number =>
   ['time', 'fork'].includes(plan.level.shapes[0]) ? plan.intro.sessionMinutes : plan.intro.totalMinutes
@@ -203,8 +216,28 @@ export function whyStuck(plan: Plan, id: string): string | null {
   return `${opens}, 그것을 얻는 「${homes[0].name || '방'}」에도 갈 수 없습니다`
 }
 
+/** 층을 마칠 때 모든 갈래에서 얻은 것만 다음 층으로 넘긴다. */
+export function visitGains(rows: Unit[][], idOf: (id: string) => string,
+  visit: (unit: Unit, here: ReadonlySet<string>, have: ReadonlySet<string>) => void) {
+  const have = new Set<string>()
+  for (const row of rows) {
+    const gains = row.map((unit) => new Set(unit.gains.map(idOf)))
+    row.forEach((unit, i) => visit(unit, gains[i], have))
+    for (const id of gains[0]) {
+      if (gains.every((set) => set.has(id))) have.add(id)
+    }
+  }
+}
+
 /** 옛 기획에 짝이 여러 번 적혔어도 겪는 차례에서 맨 먼저 얻은 곳에만 보인다. */
 export function firstGains(plan: Plan, { twins, idOf } = gainPairs(plan)): (unit: Unit) => string[] {
+  if (plan.level.shapes[0] === 'fork') {
+    const first = new Map<string, string[]>()
+    visitGains(floors(plan).map(({ units }) => units), idOf, (unit, here, have) => {
+      first.set(unit.id, [...here].filter((id) => !twins.has(id) || !have.has(id)))
+    })
+    return (unit) => first.get(unit.id) ?? []
+  }
   if (!twins.size) return (unit) => unit.gains
   const paired = activeUnits(plan).flatMap((unit) => unit.gains).filter((id) => twins.has(id)).map(idOf)
   if (new Set(paired).size === paired.length) return (unit) => unit.gains.map(idOf)

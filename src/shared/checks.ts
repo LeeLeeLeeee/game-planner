@@ -6,7 +6,7 @@ import { connections, type Connections } from './links'
 import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
-import { oneSided } from './rules'
+import { gainProgress, oneSided } from './rules'
 import { homeOf, type Screen } from './screens'
 import { seedNeeds } from './story'
 
@@ -36,13 +36,16 @@ interface Facts {
   plan: Plan
   pieces: Map<string, PieceRef>
   links: Connections
+  rows: Unit[][]
   order: Unit[]
   stuck: Unit[]
   noReturn: Unit[]
 }
 
 export function findings(plan: Plan, today: Date): Finding[] {
-  const facts: Facts = { plan, pieces: activePieces(plan), links: connections(plan), ...playOrder(plan) }
+  const route = playOrder(plan)
+  const rows = plan.level.shapes[0] === 'fork' ? floors(plan).map(({ units }) => units) : route.order.map((unit) => [unit])
+  const facts: Facts = { plan, pieces: activePieces(plan), links: connections(plan), rows, ...route }
   const found = [
     ...stuckRooms(facts),
     ...facts.noReturn.map((unit) => onLevel({
@@ -89,10 +92,9 @@ function timeGap({ plan, order }: Facts): Finding[] {
 }
 
 /** 아직 얻지 못한 것을 요구하는 곳. */
-function untaught({ plan, pieces, order }: Facts): Finding[] {
+function untaught({ plan, pieces, order, rows }: Facts): Finding[] {
   const { idOf } = gainPairs(plan, pieces)
-  const have = new Set(active(plan.look.actions).filter((action) => !action.ability).map((action) => action.id))
-  const rows = plan.level.shapes[0] === 'fork' ? floors(plan).map(({ units }) => units) : order.map((unit) => [unit])
+  const progress = gainProgress(plan, pieces, rows, idOf, true)
   const hasFork = rows.some((row) => row.length > 1)
   const forks: Unit[][] = []
   const gives = (unit: Unit, id: string) => unit.gains.some((gain) => idOf(gain) === id)
@@ -101,7 +103,7 @@ function untaught({ plan, pieces, order }: Facts): Finding[] {
     const source = order.find((other) => gives(other, id))
     const place = unit.name || plan.words.unit
     const lack = `${place}에서 ${josa(name, '이', '가')} 없습니다`
-    if (source && forks.some((fork) => fork.includes(source))) {
+    if (source && progress.get(unit)!.only?.has(id)) {
       // 앞선 층마다 얻지 못한 갈래만 남기면 모든 길을 펼치지 않고도 한 예와 가짓수를 구할 수 있다.
       const missed = forks.map((fork) => fork.filter((other) => !gives(other, id)))
       const path = missed.map(([one]) => one.name || plan.words.unit).join(' → ')
@@ -118,51 +120,65 @@ function untaught({ plan, pieces, order }: Facts): Finding[] {
   }
 
   function check(unit: Unit, row: Unit[]): Finding[] {
-    const tested = unit.foes.flatMap((id) => {
-      const foe = pieces.get(id)
-      return foe?.kind === 'foe' && foe.piece.tests ? [foe.piece.tests] : []
-    })
-    const missing = [...new Set([...unit.needs, ...tested].map(idOf))].filter((id) => !have.has(id) && !gives(unit, id))
-    return missing.flatMap((id) => {
-      const need = pieces.get(id)
-      if (!need) return []
+    return progress.get(unit)!.missing.map((need) => {
+      const id = need.piece.id
       const name = pieceName(need)
-      return [onLevel({
+      return onLevel({
         id: `untaught:${unit.id}:${id}`, severe: true, piece: unit.id, fix: `「${name}」 획득 시점 앞당기기`,
         ...explain(unit, row, id, name)
-      })]
+      })
     })
   }
 
   return rows.flatMap((row) => {
     const found = row.flatMap((unit) => check(unit, row))
-    // 다음 층에는 어느 갈래에서나 얻는 것만 넘긴다.
-    for (const id of row[0].gains.map(idOf)) {
-      if (row.every((unit) => gives(unit, id))) have.add(id)
-    }
     if (row.length > 1) forks.push(row)
     return found
   })
 }
 
-/** 센 곳이 셋 넘게 이어지는 줄마다 하나. */
-function noRest({ plan, order }: Facts): Finding[] {
-  const isHard = (unit: Unit | undefined): boolean => (unit?.tension ?? 0) >= 4
-  return order.flatMap((unit, i) => {
-    const run = order.slice(i, i + 3)
-    if (run.length < 3 || !run.every(isHard) || isHard(order[i - 1])) return []
-    return [onLevel({
-      id: `hard:${unit.id}`, piece: run[1].id, fix: '쉬어 갈 곳 넣기', what: `「${tensionLabel(plan, 4)}」 이상이 3번 연속됨`,
-      why: `${run.map((one) => `「${one.name || plan.words.unit}」`).join(', ')} 사이에 쉬어 갈 곳이 없습니다`
-    })]
-  })
+/** 센 곳을 고를 수 있는 층이 이어지는 동안 한 구간으로 센다. */
+function noRest({ plan, rows }: Facts): Finding[] {
+  const hard = rows.map((row) => row.filter((unit) => unit.tension >= 4))
+  const fork = rows.some((row) => row.length > 1)
+  const found: Finding[] = []
+  for (let end = 0; end < rows.length;) {
+    if (!hard[end].length) { end++; continue }
+    const start = end
+    // 아직 세 번 이어지지 않은 길을 끝의 연속 횟수에 따라 나눈다.
+    let total = 1n, zero = 1n, one = 0n, two = 0n
+    while (hard[end]?.length) {
+      const high = BigInt(hard[end].length)
+      const low = BigInt(rows[end].length) - high
+      total *= high + low
+      const rest = (zero + one + two) * low
+      two = one * high
+      one = zero * high
+      zero = rest
+      end++
+    }
+    if (end - start < 3) continue
+    const count = total - zero - one - two
+    const run = hard.slice(start, start + 3).map(([first]) => first)
+    const where = count === total ? '어느 길로 가도' : '일부 길에서'
+    const title = `「${tensionLabel(plan, 4)}」 이상이 3번 연속됨`
+    const names = run.map((unit) => `「${unit.name || plan.words.unit}」`)
+    found.push(onLevel({
+      id: `hard:${run[0].id}`, piece: run[1].id, fix: '쉬어 갈 곳 넣기',
+      what: fork ? `${start + 1}~${end}층 · ${where} ${title}` : title,
+      why: fork
+        ? `${names.join(' → ')} 순서로 지나면 쉴 곳이 없습니다${count > 1n ? ` (외 ${count - 1n}개 길)` : ''}`
+        : `${names.join(', ')} 사이에 쉬어 갈 곳이 없습니다`
+    }))
+  }
+  return found
 }
 
-function storyGaps({ plan, pieces, order }: Facts): Finding[] {
+function storyGaps({ plan, pieces, order, rows }: Facts): Finding[] {
   if (plan.folded.includes('story')) return []
   const { unit: word } = plan.words
   const scenes = active(plan.story.scenes)
-  const at = new Map(order.map((unit, i) => [unit.id, i]))
+  const at = new Map(rows.flatMap((row, index) => row.map((unit) => [unit.id, { unit, index }] as const)))
   const found: Finding[] = []
   for (const scene of scenes) {
     if (!scene.title || !order.length) continue
@@ -176,18 +192,52 @@ function storyGaps({ plan, pieces, order }: Facts): Finding[] {
     }))
   }
   const placed = scenes.flatMap((scene) => {
-    const index = at.get(scene.unit ?? '')
-    return index === undefined ? [] : [{ scene, index }]
+    const place = at.get(scene.unit ?? '')
+    return place ? [{ scene, ...place }] : []
   })
-  placed.slice(1).forEach(({ scene, index }, i) => {
-    const before = placed[i]
-    if (before.index <= index) return
+  const fork = rows.some((row) => row.length > 1)
+  const conflicts: { start: number; end: number; i: number; j: number; count: number }[] = []
+  placed.forEach(({ index, unit }, i) => {
+    // 뒤에서부터 보며 중간 장면이 나오는 갈래를 제외한다. 한 층이 다 빠지면 더 앞의 장면과는 이웃할 수 없다.
+    const skipped = new Set<Unit>()
+    const counts = new Map<number, number>()
+    for (let j = i - 1; j >= 0; j--) {
+      const before = placed[j]
+      if (before.unit === unit) break
+      if (before.index === index || skipped.has(before.unit)) continue
+      if (before.index > index) conflicts.push({ start: index, end: before.index, i, j, count: 1 })
+      skipped.add(before.unit)
+      const count = (counts.get(before.index) ?? 0) + 1
+      if (count === rows[before.index].length) break
+      counts.set(before.index, count)
+    }
+  })
+  // 겹치는 층 구간에서는 첫 장면 쌍의 길만 그린다. 갈림길이 없으면 이야기 차례대로 모두 보인다.
+  if (fork) conflicts.sort((a, b) => a.start - b.start)
+  const groups: typeof conflicts = []
+  for (const pair of conflicts) {
+    const last = groups.at(-1)
+    if (!fork || !last || pair.start > last.end) {
+      groups.push(pair)
+      continue
+    }
+    last.end = Math.max(last.end, pair.end)
+    last.count++
+  }
+  for (const { i, j, count } of groups) {
+    const { scene, index, unit } = placed[i]
+    const before = placed[j]
+    const skip = new Set(placed.slice(j + 1, i).map((one) => one.unit))
+    const middle = rows.slice(index + 1, before.index).map((row) => row.find((one) => !skip.has(one))!)
+    const route = [unit, ...middle, before.unit].map((one, offset) => `${index + offset + 1}층 「${one.name || word}」`).join(' → ')
     found.push(onHome('scene', {
-      id: `order:${before.scene.id}`, piece: scene.id, fix: '이야기 순서 맞추기',
+      id: fork ? `order:${before.scene.id}:${scene.id}` : `order:${before.scene.id}`, piece: scene.id, fix: '이야기 순서 맞추기',
       what: `${quoted(scene.title, '이', '가')} 「${before.scene.title}」보다 먼저 나옴`,
-      why: `이야기에서는 뒤에 나오지만, 레벨에서는 ${josa(order[index].name || word, '을', '를')} 먼저 지나갑니다`
+      why: fork
+        ? `이야기와 달리 ${route} 순서로 지나갑니다${count > 1 ? ` (외 ${count - 1}쌍)` : ''}`
+        : `이야기에서는 뒤에 나오지만, 레벨에서는 ${josa(unit.name || word, '을', '를')} 먼저 지나갑니다`
     }))
-  })
+  }
   const needs = seedNeeds(plan)
   scenes.forEach((scene) => {
     for (const { seed, state, planter } of needs.get(scene.id) ?? []) {
