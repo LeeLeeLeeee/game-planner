@@ -5,6 +5,7 @@ import { goalText } from '../../shared/goal'
 import { activeUnits } from '../../shared/level'
 import { aboutWhen, endDate } from '../../shared/make'
 import { active, type PieceKind, type PieceTypes } from '../../shared/pieces'
+import { unitDetails } from '../../shared/planText'
 import type { Plan } from '../../shared/plan'
 import { IntroLine, LOOP_ASKS, type IntroText } from '../intro/IntroLine'
 import { usePlan } from '../plan/context'
@@ -37,13 +38,14 @@ interface GroupProps<K extends PieceKind> {
   name: Line<K>
   lines?: Line<K>[]
   /** 도구에서 정한 값을 읽기만 하는 줄. */
+  details?: (piece: PieceTypes[K]) => string[]
   note?: (piece: PieceTypes[K]) => string
 }
 
 /** 같은 종류의 조각들. 쓰지 않은 조각은 자리를 차지하지 않는다. */
-function Group<K extends PieceKind>({ title, kind, pieces, name, lines = [], note }: GroupProps<K>) {
+function Group<K extends PieceKind>({ title, kind, pieces, name, lines = [], note, details }: GroupProps<K>) {
   const { selected, focus } = usePlan()
-  const shown = active(pieces as (PieceTypes[K] & { out: boolean })[]).filter((piece) => isOn(piece.id) || !isUnwritten(piece, [name, ...lines]))
+  const shown = active(pieces as (PieceTypes[K] & { out: boolean })[]).filter((piece) => isOn(piece.id) || !isUnwritten(piece, [name, ...lines]) || details?.(piece).length)
   function isOn(id: string): boolean {
     return selected === id || focus.key.startsWith(`${id}:`)
   }
@@ -64,6 +66,7 @@ function Group<K extends PieceKind>({ title, kind, pieces, name, lines = [], not
                 <p><PieceText kind={kind} piece={piece} field={line.field} placeholder={line.ask} /></p>
               </div>
             ))}
+            {details?.(piece).map((text, index) => <p key={index} className="doc-note">{text}</p>)}
           </article>
         )
       })}
@@ -188,7 +191,7 @@ const Level: View = () => {
   const { units, day } = plan.level
   return (
     <>
-      <Group kind="unit" pieces={units} note={(unit) => [minutesText(unit.minutes), tensionLabel(plan, unit.tension), unit.boss && '큰 고비', goalText(plan, unit)].filter(Boolean).join(' · ')} name={{ field: 'name', ask: `${plan.words.unit} 이름` }} lines={[{ field: 'line', ask: '여기서 무슨 일이 일어나나요?' }]} />
+      <Group kind="unit" pieces={units} details={(unit) => unitDetails(plan, unit)} note={(unit) => [minutesText(unit.minutes), tensionLabel(plan, unit.tension), unit.boss && '큰 고비', goalText(plan, unit)].filter(Boolean).join(' · ')} name={{ field: 'name', ask: `${plan.words.unit} 이름` }} lines={[{ field: 'line', ask: '여기서 무슨 일이 일어나나요?' }]} />
       <Group title="하루" kind="day" pieces={day} name={{ field: 'name', ask: '시간대' }} lines={[{ field: 'line', ask: '이때 무엇을 하나요?' }]} />
       <LooseArt chapter="level" />
       <Adds><Add kind="unit" pieces={units} field="name" /></Adds>

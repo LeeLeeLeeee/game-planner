@@ -18,12 +18,13 @@ const ICONS = ['dot', 'star', 'tag', 'stone', 'jar']
 
 const pick = <T>(list: T[], i: number): T => list[i % list.length]
 
+export const startingColor = (plan: Plan, index: number): string => pick([...plan.look.colors, ...COLORS], index)
+
 /** 새 조각의 처음 값. 겹쳐 놓이지 않게 자리와 색을 조금씩 바꾼다. */
 function starting(plan: Plan, kind: PieceKind): Record<string, unknown> {
-  const colors = [...plan.look.colors, ...COLORS]
   const { people, scenes } = plan.story
   const { systems } = plan.rules
-  if (kind === 'person') return { icon: 'person', color: pick(colors, people.length), ...newPersonSpot(plan) }
+  if (kind === 'person') return { icon: 'person', color: startingColor(plan, people.length), ...newPersonSpot(plan) }
   if (kind === 'system') return freeRuleSpot(active(systems))
   if (kind === 'side') return { color: plan.look.colors[1] }
   if (kind === 'scene') return { kind: active(scenes).length ? 'scene' : 'ending' }
@@ -67,7 +68,7 @@ function addItem(plan: Plan, role: ItemSet['role'], id: string, values: object, 
   }
   const { length } = target.items
   const item = itemSchema.parse({
-    icon: pick(ICONS, length), color: pick([...plan.look.colors, ...COLORS], length), ...values, id
+    icon: pick(ICONS, length), color: startingColor(plan, length), ...values, id
   })
   return { plan: { ...plan, sets: plan.sets.map((set) => (set === target ? { ...set, items: [...set.items, item] } : set)) }, id }
 }

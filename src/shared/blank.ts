@@ -1,15 +1,19 @@
 import type { NewPlan } from './api'
 import { genreInfo } from './genres'
-import { genreAxes } from './grid'
+import { DAYS_EACH, genreAxes } from './grid'
 import { newId } from './id'
 import { PLAN_FORMAT, planSchema, type Genre, type ItemSet, type Plan } from './plan'
 import { fillShapes, SEASONS_OF_YEAR } from './shapes'
+
+export const LOOP_TAGS = ['몇 초', '한 판', '며칠']
+export const FIRST_KEY = '방향키'
+export const START_DAYS = { people: 5, units: 2, manual: 0.5 }
 
 /** 떠올린 것 하나와 장르만 든 새 기획. */
 export function blankPlan({ first, text, genres }: NewPlan, now: Date): Plan {
   const info = genreInfo(genres[0])
   const idea = text.trim()
-  const loops = ['몇 초', '한 판', '며칠'].map((tag) => ({ id: newId('loop'), tag, act: '' }))
+  const loops = LOOP_TAGS.map((tag) => ({ id: newId('loop'), tag, act: '' }))
   const items = startingSet('item', genres[0], info.words.item)
   const foes = startingSet('foe', genres[0], info.words.foe)
   const amount = (name: string, daysEach: number, counts: string | null = null): object => ({ id: newId('amount'), name, daysEach, counts, count: counts ? null : 0 })
@@ -37,11 +41,11 @@ export function blankPlan({ first, text, genres }: NewPlan, now: Date): Plan {
     },
     sets: [items, foes],
     level: { shapes: [info.shape] },
-    look: { line: first === 'picture' ? idea : '', actions: [{ id: newId('action'), name: '', key: '방향키' }] },
+    look: { line: first === 'picture' ? idea : '', actions: [{ id: newId('action'), name: '', key: FIRST_KEY }] },
     make: {
       amounts: [
-        amount('주인공', 5, 'people'), amount(info.words.foe, 3, foes.id), amount(info.words.item, 1, items.id),
-        amount(info.words.unit, 2, 'units'), amount('배경과 소품', 0.5), amount('소리', 0.5)
+        amount('주인공', START_DAYS.people, 'people'), amount(info.words.foe, DAYS_EACH.foe, foes.id), amount(info.words.item, DAYS_EACH.item, items.id),
+        amount(info.words.unit, START_DAYS.units, 'units'), amount('배경과 소품', START_DAYS.manual), amount('소리', START_DAYS.manual)
       ]
     }
   })

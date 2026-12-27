@@ -138,10 +138,14 @@ export function genreAxes(genre: Genre | null | undefined, role: ItemSet['role']
   return { axes, x: axes[0]?.id ?? null, y: axes[1]?.id ?? null }
 }
 
+export function hasInitialAxes(set: ItemSet, genre: Genre | null | undefined): boolean {
+  const names = set.axes.map((axis): AxisIdea => [axis.name, axis.options.map((option) => option.name)])
+  return JSON.stringify(names) === JSON.stringify(genre ? GENRE_AXES[genre][set.role] : [])
+}
+
 /** 장르를 바꿀 때: 아직 아무것도 안 적고 기준도 안 고친 목록이면 새 장르의 기준으로 바꾼다. */
 export function regenreAxes(set: ItemSet, from: Genre | null, to: Genre | null): ItemSet {
-  const namesOf = (axes: Axis[]): string => JSON.stringify(axes.map((axis): AxisIdea => [axis.name, axis.options.map((option) => option.name)]))
-  const isTouched = set.items.length > 0 || namesOf(set.axes) !== namesOf(genreAxes(from, set.role).axes)
+  const isTouched = set.items.length > 0 || !hasInitialAxes(set, from)
   return isTouched ? set : { ...set, ...genreAxes(to, set.role) }
 }
 
@@ -192,8 +196,8 @@ export function removeOption(plan: Plan, setId: string, axisId: string, optionId
 
 // ── 목록 ──
 
-/** 하나 만드는 날수의 처음 짐작. 새 기획과 같다. */
-const DAYS_EACH: Record<ItemSet['role'], number> = { item: 1, foe: 3 }
+/** 하나 만드는 날수의 처음 짐작. 새 기획에서도 쓴다. */
+export const DAYS_EACH: Record<ItemSet['role'], number> = { item: 1, foe: 3 }
 
 /** 기준 없이 이름만 있는 목록을 더한다. 만들 양에서도 센다. */
 export function addSet(plan: Plan, role: ItemSet['role'], name: string): { plan: Plan; id: string } {
