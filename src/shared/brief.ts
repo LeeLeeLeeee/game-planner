@@ -5,6 +5,7 @@ import { minutesText } from './korean'
 import { forkText, activeDoors, stageElements, startUnit } from './level'
 import type { GameView } from './match'
 import { linkLines } from './links'
+import { musicText } from './look'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { LoopPart, Plan, Unit } from './plan'
 
@@ -75,6 +76,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     ].filter(Boolean).join('\n\n')),
     section('연결', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).flatMap(linkLines).map((link) => `${endpoint(link.a, link.part)} ${link.flow === 'both' ? '↔' : '→'} ${endpoint(link.b, link.part)}${link.note ? `: ${link.note}` : ''}`))),
     section('HUD', list(active(look.hud).filter((one) => one.name).map(named))),
+    section('음악', list(active(look.music).map((one) => musicText(one, pieces)))),
     section('첫 장면', look.line),
     section('만들지 않기로 한 것', list(active(plan.make.work).filter((work) => work.when === 'never').map((work) => work.name))),
     linked ? section('현재 게임에 있는 것', gameText(linked.game, linked.view, pieces)) : ''

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { enlarged, heroPercentOf, heroPixels, hudRows, keyClashes, offScreen, placedActions, putOnScreen, shapeOf, snapSpot, spotOf, stepSize, tempoAt, tempoPlace, tempoRows } from '../../src/shared/look'
 import { active, updatePiece } from '../../src/shared/pieces'
+import { blankPlan } from '../../src/shared/blank'
 import { planBrief } from '../../src/shared/brief'
+import { addPiece, addUnit, takeOut } from '../../src/shared/edit'
+import { digest } from '../../src/shared/ideaDigest'
 import { example, EXAMPLES } from './examples'
 
 describe('화면 크기', () => {
@@ -80,5 +83,41 @@ describe('음악의 빠르기', () => {
     for (const tempo of [30, 32, 40, 97, 180, 200, 240]) expect(tempoAt(tempoPlace(tempo))).toBe(tempo)
     const rows = tempoRows([{ id: 'a', tempo: 60 }, { id: 'b', tempo: 66 }, { id: 'c', tempo: 170 }], 0.2)
     expect([rows.get('a'), rows.get('b'), rows.get('c')]).toEqual([0, 1, 0])
+  })
+})
+
+describe('기획서와 AI 요약의 음악', () => {
+  const musicOf = (text: string) => text.split('## 음악\n')[1]?.split('\n## ')[0] ?? ''
+  const fresh = () => blankPlan({ first: 'play', text: '종을 울려 길을 연다', genres: ['sidescroller'] }, new Date())
+
+  it('곡의 구간만 맞바꿔도 두 글에서 각각 구간과 곡, 빠르기, 설명이 함께 나온다', () => {
+    const hill = addUnit(fresh(), 'stages', null, { name: '종탑 언덕' })
+    const gate = addUnit(hill.plan, 'stages', hill.id, { name: '성문 앞' })
+    const slow = addPiece(gate.plan, 'music', { unit: hill.id, name: '새벽 종', tempo: 48, line: '멀리서 한 번 울린다', conf: 'tried' })
+    const fast = addPiece(slow.plan, 'music', { unit: gate.id, name: '기마대', tempo: 176, line: '말발굽이 빨라진다' })
+    const swapped = updatePiece(updatePiece(fast.plan, 'music', slow.id, { unit: gate.id }), 'music', fast.id, { unit: hill.id })
+    for (const [plan, a, b] of [[fast.plan, '종탑 언덕', '성문 앞'], [swapped, '성문 앞', '종탑 언덕']] as const) {
+      for (const text of [planBrief(plan), digest(plan).text]) {
+        const music = musicOf(text)
+        expect(music).toContain(a + ' · 새벽 종 · 48 BPM · 멀리서 한 번 울린다')
+        expect(music).toContain(b + ' · 기마대 · 176 BPM · 말발굽이 빨라진다')
+        expect(music).not.toContain(hill.id)
+      }
+    }
+  })
+
+  it('서랍에 넣은 구간은 빼고 아직 구간을 정하지 않은 곡도 남긴다', () => {
+    const unit = addUnit(fresh(), 'stages', null, { name: '빈 터' })
+    const song = addPiece(unit.plan, 'music', { unit: unit.id, name: '뒷걸음', tempo: 72 })
+    const other = addPiece(takeOut(song.plan, unit.id), 'music', { name: '불씨', tempo: 90 })
+    for (const text of [planBrief(other.plan), digest(other.plan).text]) {
+      const music = musicOf(text)
+      expect(music).toContain('뒷걸음 · 72 BPM')
+      expect(music).toContain('불씨 · 90 BPM')
+      expect(music).not.toContain('빈 터')
+    }
+    const empty = takeOut(takeOut(other.plan, song.id), other.id)
+    expect(planBrief(empty)).not.toContain('## 음악')
+    expect(digest(empty).text).not.toContain('## 음악')
   })
 })

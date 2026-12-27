@@ -3,6 +3,7 @@ import { goalText } from './goal'
 import { minutesText } from './korean'
 import { forkText, stageElements } from './level'
 import { linkLines } from './links'
+import { musicText } from './look'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
 import type { Item, ItemSet, Plan, Unit } from './plan'
 
@@ -61,7 +62,7 @@ export function digest(plan: Plan): Digest {
     block('하루', active(plan.level.day).filter((one) => one.line).map((one) => row(one, one.name, one.line))),
     block('버튼으로 하는 일', active(look.actions).filter((one) => one.name).map((one) => row(one, one.name))),
     block('HUD', active(look.hud).filter((one) => one.name).map((one) => row(one, one.name, one.line))),
-    block('음악', active(look.music).filter((one) => one.name).map((one) => row(one, one.name, one.line, `템포 ${one.tempo}`))),
+    block('음악', active(look.music).map((one) => row(one, musicText(one, pieces), noted('나오는 곳', refs([one.unit]))))),
     look.line ? `## 첫 장면\n${look.line}` : '',
     block('연결', plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).flatMap(linkLines).map((link) => `${refs([link.a])}${link.flow === 'both' ? '↔' : '→'}${refs([link.b])}${link.note ? ` ${link.note}` : ''}`)),
     block('만들지 않기로 한 것', dropped.map((work) => row(work, work.name))),

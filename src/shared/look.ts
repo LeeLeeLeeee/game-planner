@@ -151,6 +151,11 @@ export function hudRows(list: Hud[], heights: number[]): Map<string, number> {
 
 // ── 음악 ──
 
+export function musicText({ unit, name, tempo, line }: Music, pieces: Map<string, PieceRef>): string {
+  const place = unit ? pieces.get(unit) : null
+  return [place?.kind === 'unit' && pieceName(place), name || '이름 없음', `${tempo} BPM`, line].filter(Boolean).join(' · ')
+}
+
 export const TEMPO = { min: 30, max: 240 }
 export const tempoPlace = (tempo: number): number => Math.max(0, Math.min(1, (tempo - TEMPO.min) / (TEMPO.max - TEMPO.min)))
 export const tempoAt = (place: number): number => Math.round(TEMPO.min + Math.max(0, Math.min(1, place)) * (TEMPO.max - TEMPO.min))
