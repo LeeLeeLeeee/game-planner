@@ -6,7 +6,7 @@ import { connections, type Connections } from './links'
 import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
-import { gainProgress, oneSided } from './rules'
+import { gainProgress, growthLine, oneSided } from './rules'
 import { homeOf, type Screen } from './screens'
 import { seedNeeds } from './story'
 
@@ -53,7 +53,7 @@ export function findings(plan: Plan, today: Date): Finding[] {
       why: '시작 방으로 돌아가는 길이 없습니다. 마지막 방으로 정했다면 그대로 두어도 됩니다.',
       fix: '돌아오는 길 확인하기'
     })),
-    ...timeGap(facts), ...untaught(facts), ...noRest(facts), ...storyGaps(facts),
+    ...timeGap(facts), ...timeRules(plan), ...untaught(facts), ...noRest(facts), ...storyGaps(facts),
     ...unusedPieces(facts), ...oneWay(plan), ...clashes(facts), ...tooLate(plan, today)
   ]
   const reviews = plan.reviews.map(({ id, what, why, screen, piece }): Finding => {
@@ -89,6 +89,35 @@ function timeGap({ plan, order }: Facts): Finding[] {
     ? `레벨을 ${minutesText(made - said)} 줄이거나, 소개에 적은 시간을 고쳐 주세요`
     : `${josa(minutesText(said - made), '이', '가')} 부족합니다. ${josa(plan.words.unit, '을', '를')} 추가하거나, 소개에 적은 시간을 고쳐 주세요`
   return [onLevel({ id: 'time', severe: true, what: `소개에 적은 시간은 ${minutesText(said)}, 레벨 합계는 ${minutesText(made)}`, why, fix: '플레이 시간과 레벨 분량 맞추기' })]
+}
+
+function timeRules(plan: Plan): Finding[] {
+  if (plan.level.shapes[0] !== 'time') return []
+  const total = +levelMinutes(plan).toFixed(6)
+  if (!total) return []
+  const found: Finding[] = []
+  for (const rule of active(plan.rules.systems)) {
+    if (rule.kind !== 'win') continue
+    // 중간 목표도 있으므로 합계보다 짧은 시간은 생존 조건이 분명할 때만 알린다.
+    const times = `${rule.name} ${rule.line}`.matchAll(/(\d+(?:\.\d+)?)\s*분(?!\s*마다)((?:을|간|\s*동안)?\s*(?:버티|생존|살아남))?/g)
+    const mismatch = Array.from(times).find(([, value, survival]) => Number(value) > total || (survival && Number(value) !== total))
+    if (!mismatch) continue
+    found.push(onHome('system', {
+      id: `win-time:${rule.id}`, piece: rule.id, what: `승리 조건 「${rule.name || '이름 없음'}」의 시간 확인`,
+      why: `한 판은 ${minutesText(total)}인데 승리 조건에 ${mismatch[1]}분이 적혀 있습니다`, fix: '승리 조건의 시간 확인하기'
+    }))
+  }
+  for (const { unit, gains } of growthLine(plan).columns) {
+    for (const { ref, outside } of gains) {
+      if (!outside || ref.kind !== 'step') continue
+      const step = ref.piece
+      found.push(onHome('step', {
+        id: `step-time:${step.id}`, piece: step.id, what: `「${step.name || '이름 없음'}」의 시점이 구간 밖에 있음`,
+        why: `적어 둔 시점은 ${step.at}, 「${unit.name || plan.words.unit}」 구간은 ${outside}입니다`, fix: '처음 얻는 시점 확인하기'
+      }))
+    }
+  }
+  return found
 }
 
 /** 아직 얻지 못한 것을 요구하는 곳. */

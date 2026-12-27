@@ -6,7 +6,7 @@ import { minutesText } from './korean'
 import { firstGains, forkText, activeDoors, playOrder, startUnit } from './level'
 import type { GameView } from './match'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
-import type { Plan, Unit } from './plan'
+import type { LoopPart, Plan, Unit } from './plan'
 
 /**
  * 기획 전체를 AI 에이전트나 사람이 읽을 글(Markdown)로 적는다. 조각은 id가 아니라 이름으로 부른다.
@@ -18,6 +18,14 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
   const pairs = gainPairs(plan, pieces)
   const gainsOf = firstGains(plan, pairs)
   const names = (ids: (string | null)[]): string => ids.flatMap((id) => (id && pieces.has(id) ? [pieceName(pieces.get(id) as PieceRef)] : [])).join(', ')
+  const endpoint = (id: string, part?: LoopPart): string => {
+    const ref = pieces.get(id)
+    if (ref?.kind !== 'loop') return names([id])
+    const label = ref.piece.tag || '재미 루프'
+    if (!part) return `${label} 전체`
+    const cell = ref.piece[part] || { act: '행동', gain: '얻는 것', change: '달라지는 것' }[part]
+    return `${label} · ${cell}`
+  }
   const { order, stuck } = playOrder(plan)
 
   const fork = level.shapes[0] === 'fork'
@@ -25,7 +33,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     title, unit.line,
     list([
       noted('긴장도', `${unit.tension}/5 (${tensionLabel(plan, unit.tension)})${unit.boss ? ', 큰 고비' : ''}`), noted('플레이 시간', minutesText(unit.minutes)),
-      fork && plan.level.shapes.includes('time') && unit.byShape.time ? `도구 고르기 ${unit.byShape.time.picks}회` : '',
+      level.shapes[0] === 'time' || (fork && level.shapes.includes('time') && unit.byShape.time) ? `도구 고르기 ${unit.byShape.time?.picks ?? 0}회` : '',
       noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(gainsOf(unit))), noted('필요한 것', names([...new Set(unit.needs.map(pairs.idOf))])), noted('목표', goalText(plan, unit))
     ])
   ].filter(Boolean).join('\n\n')
@@ -65,7 +73,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
       ...stuck.map((unit) => unitText(unit, `### (지금은 갈 수 없음) ${unit.name || '이름 없음'}`)),
       doors.length ? `### 연결된 문\n\n${list(doors)}` : ''
     ].filter(Boolean).join('\n\n')),
-    section('연결', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${names([link.a])} ${link.flow === 'both' ? '↔' : '→'} ${names([link.b])}${link.note ? `: ${link.note}` : ''}`))),
+    section('연결', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${endpoint(link.a, link.part)} ${link.flow === 'both' ? '↔' : '→'} ${endpoint(link.b, link.part)}${link.note ? `: ${link.note}` : ''}`))),
     section('HUD', list(active(look.hud).filter((one) => one.name).map(named))),
     section('첫 장면', look.line),
     section('만들지 않기로 한 것', list(active(plan.make.work).filter((work) => work.when === 'never').map((work) => work.name))),

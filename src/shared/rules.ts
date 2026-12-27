@@ -75,7 +75,7 @@ export function flowTray(plan: Plan): { key: string; name: string; refs: PieceRe
 // ── 성장의 줄 ──
 
 /** 처음 얻는 것 하나. `same`은 같은 것을 가리키는 아이템이나 행동으로, 둘을 카드 하나로 보인다. */
-export interface Gain { ref: PieceRef; same: PieceRef | null }
+export interface Gain { ref: PieceRef; same: PieceRef | null; outside?: string }
 
 export interface GrowthColumn {
   unit: Unit
@@ -159,9 +159,20 @@ export function growthLine(plan: Plan): { columns: GrowthColumn[]; loose: Gain[]
   const columns = rows.flatMap((row, i) => row.map((unit): GrowthColumn => {
     const floor = `${i + 1}층${row.length > 1 ? ` · ${row.length}곳 중 하나` : ''}`
     const when = stuck.includes(unit) ? '아직 갈 수 없음' : fork ? floor : at ? `${minutesText(at)}쯤` : '시작'
+    const start = +at.toFixed(6)
     at += unit.minutes
     const { first, missing, only } = progress.get(unit)!
     const gains = cards(find(fork ? first : unit.gains), fork)
+    if (plan.level.shapes[0] === 'time') {
+      const end = +at.toFixed(6)
+      for (const gain of gains) {
+        if (gain.ref.kind !== 'step') continue
+        const match = /^(\d+(?:\.\d+)?)\s*분$/.exec(gain.ref.piece.at.trim())
+        if (!match) continue
+        const minute = Number(match[1])
+        if (minute < start || minute > end) gain.outside = `${start}~${end}분`
+      }
+    }
     return only ? { unit, when, gains, missing, only } : { unit, when, gains, missing }
   }))
   return { columns, loose: cards([...pieces.values()].filter((ref) => ref.kind === 'step' || (ref.kind === 'action' && ref.piece.ability))) }
