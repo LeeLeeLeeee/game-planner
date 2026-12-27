@@ -1,5 +1,5 @@
 import { newId } from './id'
-import { activeUnits, floorOf } from './level'
+import { activeUnits, floorOf, saidMinutes } from './level'
 import { newPersonSpot } from './peoplePlace'
 import { active, changeLists, updatePiece, type PieceKind, type PieceTypes } from './pieces'
 import {
@@ -82,9 +82,10 @@ export function addUnit(plan: Plan, shape: Shape, after: string | null, values: 
   const current = activeUnits(plan)
   const from = units.find((unit) => unit.id === after) ?? current.at(-1)
   let minutes = shape === 'time' ? 2 : 10
-  if (shape === 'stages' && plan.intro.sessionMinutes > 0) {
-    // 처음 권하는 세 스테이지에 남은 시간을 30초 단위로 나눈다.
-    const remaining = plan.intro.sessionMinutes - current.reduce((sum, unit) => sum + unit.minutes, 0)
+  const budget = shape === 'regions' ? saidMinutes(plan, shape) : shape === 'stages' ? plan.intro.sessionMinutes : 0
+  if (budget > 0) {
+    // 처음 권하는 세 곳에 남은 시간을 30초 단위로 나눈다.
+    const remaining = budget - current.reduce((sum, unit) => sum + unit.minutes, 0)
     const slots = Math.max(1, 3 - current.length)
     minutes = Math.max(0.5, Math.min(10, Math.floor(remaining * 2 / slots) / 2))
   }

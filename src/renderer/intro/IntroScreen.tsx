@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { joinCell, SESSION_STOPS, swapCells, TOTAL_STOPS, type LoopCell } from '../../shared/intro'
 import { minutesText, quoted } from '../../shared/korean'
-import { levelMinutes, saidMinutes } from '../../shared/level'
+import { compareSession, levelMinutes, saidMinutes } from '../../shared/level'
 import { active, findPiece, pieceName, updatePiece } from '../../shared/pieces'
 import type { Similar, Work } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
@@ -75,8 +75,7 @@ function Times() {
   const put = useIntro()
   const { sessionMinutes, totalMinutes } = plan.intro
   const made = levelMinutes(plan)
-  // 한 판에 끝나는 게임은 한 번 하는 시간을, 나머지는 끝까지 하는 시간을 레벨과 견준다.
-  const isRun = ['time', 'fork'].includes(plan.level.shapes[0])
+  const isRun = compareSession(plan)
   const mark = made ? { value: made, label: `레벨 합계 ${minutesText(made)}` } : null
   const times = sessionMinutes && totalMinutes ? Math.max(1, Math.round(totalMinutes / sessionMinutes)) : 0
   const said = saidMinutes(plan)

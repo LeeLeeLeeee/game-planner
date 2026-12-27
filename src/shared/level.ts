@@ -90,9 +90,12 @@ export function forkText(plan: Plan, describe: (unit: Unit, title: string, branc
   })
 }
 
-/** 소개에 적은 시간 가운데 레벨과 견줄 것. 한 판에 끝나는 모양은 한 번 하는 시간, 나머지는 끝까지 하는 시간. */
-export const saidMinutes = (plan: Plan): number =>
-  ['time', 'fork'].includes(plan.level.shapes[0]) ? plan.intro.sessionMinutes : plan.intro.totalMinutes
+// 지역은 전체 분량을 정하기 전까지 한 판을 기준으로 삼는다.
+export const compareSession = (plan: Plan, shape = plan.level.shapes[0]): boolean =>
+  shape === 'time' || shape === 'fork' || (shape === 'regions' && !plan.intro.totalMinutes)
+
+export const saidMinutes = (plan: Plan, shape = plan.level.shapes[0]): number =>
+  compareSession(plan, shape) ? plan.intro.sessionMinutes : plan.intro.totalMinutes
 
 /** 하루와 계절: 단위를 지난 뒤에 남은 돈. */
 export function moneyLeft(plan: Plan): Map<string, number> {

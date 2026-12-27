@@ -34,6 +34,30 @@ describe('새 스테이지 시간', () => {
   })
 })
 
+describe('새 지역 시간', () => {
+  const fresh = (totalMinutes: number) => {
+    const plan = blankPlan({ first: 'play', text: '', genres: ['adventure'] }, new Date())
+    return { ...plan, intro: { ...plan.intro, sessionMinutes: 2, totalMinutes } }
+  }
+
+  it('총시간이 미정이면 한 판에 맞추고, 여러 판이면 총시간으로 제안과 검사를 함께 한다', () => {
+    for (const total of [0, 6]) {
+      let plan = fresh(total)
+      for (let i = 0; i < 3; i++) plan = addUnit(plan, 'regions', null).plan
+      expect(plan.level.units.map((unit) => unit.minutes)).toEqual(total ? [2, 2, 2] : [0.5, 0.5, 1])
+      expect(saidMinutes(plan)).toBe(total || 2)
+      expect(levelMinutes(plan)).toBe(saidMinutes(plan))
+    }
+  })
+
+  it('이미 정한 지역 시간은 그대로 두고 남은 시간만 나눈다', () => {
+    const first = addUnit(fresh(0), 'regions', null, { minutes: 1 })
+    const longer = { ...first.plan, intro: { ...first.plan.intro, totalMinutes: 6 } }
+    const next = addUnit(longer, 'regions', null).plan
+    expect(next.level.units.map((unit) => unit.minutes)).toEqual([1, 2.5])
+  })
+})
+
 describe('이어진 방', () => {
   it('벽 오르기가 그것으로 열리는 종탑 안에 있으면 뒤의 방까지 못 간다', () => {
     const plan = example('lantern')
