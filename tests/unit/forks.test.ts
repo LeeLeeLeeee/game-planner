@@ -1,11 +1,78 @@
 import { expect, it } from 'vitest'
+import { blankPlan } from '../../src/shared/blank'
 import { planBrief } from '../../src/shared/brief'
 import { findings } from '../../src/shared/checks'
+import { addPiece } from '../../src/shared/edit'
 import { digest } from '../../src/shared/ideaDigest'
+import { stageElements } from '../../src/shared/level'
+import { addLink } from '../../src/shared/links'
 import { itemsOf } from '../../src/shared/pieces'
 import type { Plan } from '../../src/shared/plan'
 import { growthLine } from '../../src/shared/rules'
 import { example } from './examples'
+
+function puzzle() {
+  const blank = blankPlan({ first: 'play', text: '거울을 돌린다', genres: ['puzzle'] }, new Date())
+  const tool = addPiece(blank, 'item', { name: '회전 손잡이' })
+  const a = addPiece(tool.plan, 'unit', { name: '빛 한 줄' })
+  const b = addPiece(a.plan, 'unit', { name: '오른쪽 굽이', gains: [tool.id] })
+  const { plan } = addPiece(b.plan, 'unit', { name: '막힌 수로', needs: [tool.id] })
+  return { plan, id: tool.id }
+}
+
+it('앞에서 얻은 필수 도구만 배운 요소로 적고 순서를 바꾸면 다시 계산한다', () => {
+  const { plan, id } = puzzle()
+  const before = structuredClone(plan)
+  const { text, ids } = digest(plan)
+  const number = [...ids].find(([, piece]) => piece === id)?.[0]
+  expect(planBrief(plan)).toContain('앞에서 배운 요소: 회전 손잡이')
+  expect(text).toContain(`앞에서 배운 요소: [${number}]`)
+  expect(plan).toEqual(before)
+  plan.level.units.reverse()
+  for (const value of [planBrief(plan), digest(plan).text]) expect(value).not.toContain('배운 요소')
+})
+
+it('같은 층의 다른 길은 앞에서 배운 것으로 세지 않고 다음 층부터 일부 길과 모든 길을 가른다', () => {
+  const { plan, id } = puzzle()
+  plan.level.shapes = ['fork', 'stages']
+  const [a, b] = plan.level.units
+  plan.level.units.forEach((unit, i) => { unit.byShape.fork = { floor: i < 2 ? 0 : 1, odds: 30 } })
+  a.gains = [id]
+  b.gains = []
+  b.needs = [id]
+  for (const value of [planBrief(plan), digest(plan).text]) {
+    expect(value.match(/일부 길에서만 배운 요소/g)).toHaveLength(1)
+    expect(value.indexOf('일부 길에서만 배운 요소')).toBeGreaterThan(value.indexOf('막힌 수로'))
+    expect(value).not.toContain('모든 길에서 배운 요소')
+  }
+  b.gains = [id]
+  for (const value of [planBrief(plan), digest(plan).text]) {
+    expect(value.match(/모든 길에서 배운 요소/g)).toHaveLength(1)
+    expect(value).not.toContain('일부 길에서만 배운 요소')
+  }
+})
+
+it('성장과 도구를 하나로 세고, 반복 장치와 일부 길의 필수 도구를 함께 보여 준다', () => {
+  const { plan, id } = puzzle()
+  const step = addPiece(plan, 'step', { name: '회전 손잡이' })
+  const mirror = addPiece(step.plan, 'foe', { name: '거울' })
+  const linked = addLink(mirror.plan, step.id, id)
+  linked.level.shapes = ['fork', 'stages']
+  linked.level.units.forEach((unit, i) => {
+    unit.byShape.fork = { floor: i < 2 ? 0 : 1, odds: 30 }
+    unit.foes = [mirror.id]
+  })
+  const [, b, c] = linked.level.units
+  c.needs.push(step.id)
+  const { elementsOf } = stageElements(linked)
+  expect(elementsOf(b).fresh).toEqual([id, mirror.id])
+  expect(elementsOf(c).learned).toEqual([
+    { label: '모든 길에서 배운 요소', ids: [mirror.id] },
+    { label: '일부 길에서만 배운 요소', ids: [id] }
+  ])
+  b.out = true
+  expect(stageElements(linked).elementsOf(c).learned).toEqual([{ label: '모든 길에서 배운 요소', ids: [mirror.id] }])
+})
 
 function dictionary() {
   const plan = example('rpg')

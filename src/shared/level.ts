@@ -219,10 +219,18 @@ export function whyStuck(plan: Plan, id: string): string | null {
 /** 층을 마칠 때 모든 갈래에서 얻은 것만 다음 층으로 넘긴다. */
 export function visitGains(rows: Unit[][], idOf: (id: string) => string,
   visit: (unit: Unit, here: ReadonlySet<string>, have: ReadonlySet<string>) => void) {
+  visitElements(rows, (unit) => unit.gains.map(idOf), visit)
+}
+
+/** 한 층을 모두 살핀 뒤에만 모든 길의 공통 요소와 한 번이라도 나온 요소를 갱신한다. */
+function visitElements(rows: Unit[][], elements: (unit: Unit) => string[],
+  visit: (unit: Unit, here: ReadonlySet<string>, have: ReadonlySet<string>, seen: ReadonlySet<string>) => void) {
   const have = new Set<string>()
+  const seen = new Set<string>()
   for (const row of rows) {
-    const gains = row.map((unit) => new Set(unit.gains.map(idOf)))
-    row.forEach((unit, i) => visit(unit, gains[i], have))
+    const gains = row.map((unit) => new Set(elements(unit)))
+    row.forEach((unit, i) => visit(unit, gains[i], have, seen))
+    for (const set of gains) set.forEach((id) => seen.add(id))
     for (const id of gains[0]) {
       if (gains.every((set) => set.has(id))) have.add(id)
     }
@@ -250,6 +258,36 @@ export function firstGains(plan: Plan, { twins, idOf } = gainPairs(plan)): (unit
     }
   }
   return (unit) => [...new Set(unit.gains.map(idOf))].filter((id) => !first.has(id) || first.get(id) === unit.id)
+}
+
+interface StageElements {
+  gains: string[]
+  needs: string[]
+  fresh: string[]
+  learned: { label: string; ids: string[] }[]
+}
+
+/** 필수 도구는 앞에서 얻었을 때만 배운 요소다. 필요하다고 적는 것만으로는 배우지 않는다. */
+export function stageElements(plan: Plan, pieces = activePieces(plan)) {
+  const pairs = gainPairs(plan, pieces)
+  const gainsOf = firstGains(plan, pairs)
+  const { order, stuck } = playOrder(plan)
+  const fork = plan.level.shapes[0] === 'fork'
+  const rows = fork ? floors(plan).map(({ units }) => units) : order.map((unit) => [unit])
+  const stages = new Map<Unit, StageElements>()
+  const elements = (unit: Unit) => [...gainsOf(unit), ...unit.foes].filter((id) => pieces.has(id))
+  const record = (unit: Unit, here: ReadonlySet<string>, have: ReadonlySet<string>, seen: ReadonlySet<string>) => {
+    const needs = [...new Set(unit.needs.map(pairs.idOf))]
+    const used = [...new Set([...here, ...needs])]
+    const learned = [
+      { label: fork ? '모든 길에서 배운 요소' : '앞에서 배운 요소', ids: used.filter((id) => have.has(id)) },
+      { label: '일부 길에서만 배운 요소', ids: used.filter((id) => seen.has(id) && !have.has(id)) }
+    ].filter(({ ids }) => ids.length)
+    stages.set(unit, { gains: gainsOf(unit), needs, fresh: [...here].filter((id) => !seen.has(id)), learned })
+  }
+  visitElements(rows, elements, record)
+  if (stuck.length) visitElements([stuck], elements, record)
+  return { order, stuck, elementsOf: (unit: Unit) => stages.get(unit)! }
 }
 
 /** 얻는 것 하나를 다른 단위로 옮긴다. `to`가 null이면 어디서도 얻지 않는다. */

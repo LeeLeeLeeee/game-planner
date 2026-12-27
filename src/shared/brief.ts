@@ -1,9 +1,8 @@
 import type { GameReading } from './game'
-import { gainPairs } from './gains'
 import { GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel, VIEW_LABELS } from './genres'
 import { doorText, goalText } from './goal'
 import { minutesText } from './korean'
-import { firstGains, forkText, activeDoors, playOrder, startUnit } from './level'
+import { forkText, activeDoors, stageElements, startUnit } from './level'
 import type { GameView } from './match'
 import { linkLines } from './links'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
@@ -16,8 +15,7 @@ import type { LoopPart, Plan, Unit } from './plan'
 export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameView }): string {
   const { intro, world, story, rules, look, words, level } = plan
   const pieces = activePieces(plan)
-  const pairs = gainPairs(plan, pieces)
-  const gainsOf = firstGains(plan, pairs)
+  const { order, stuck, elementsOf } = stageElements(plan, pieces)
   const names = (ids: (string | null)[]): string => ids.flatMap((id) => (id && pieces.has(id) ? [pieceName(pieces.get(id) as PieceRef)] : [])).join(', ')
   const endpoint = (id: string, part?: LoopPart): string => {
     const ref = pieces.get(id)
@@ -27,7 +25,6 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     const cell = ref.piece[part] || { act: '행동', gain: '얻는 것', change: '달라지는 것' }[part]
     return `${label} · ${cell}`
   }
-  const { order, stuck } = playOrder(plan)
 
   const fork = level.shapes[0] === 'fork'
   const unitText = (unit: Unit, title: string): string => [
@@ -35,7 +32,9 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     list([
       noted('긴장도', `${unit.tension}/5 (${tensionLabel(plan, unit.tension)})${unit.boss ? ', 큰 고비' : ''}`), noted('플레이 시간', minutesText(unit.minutes)),
       level.shapes[0] === 'time' || (fork && level.shapes.includes('time') && unit.byShape.time) ? `도구 고르기 ${unit.byShape.time?.picks ?? 0}회` : '',
-      noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(gainsOf(unit))), noted('필요한 것', names([...new Set(unit.needs.map(pairs.idOf))])), noted('목표', goalText(plan, unit))
+      noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(elementsOf(unit).gains)),
+      ...elementsOf(unit).learned.map(({ label, ids }) => noted(label, names(ids))),
+      noted('필요한 것', names(elementsOf(unit).needs)), noted('목표', goalText(plan, unit))
     ])
   ].filter(Boolean).join('\n\n')
   const doors = activeDoors(plan).map((door) => `${names([door.a])} ${door.opens ? '→' : '↔'} ${names([door.b])}${door.need || door.opens ? ` (${doorText(door, pieces)} 필요)` : ''}`)
