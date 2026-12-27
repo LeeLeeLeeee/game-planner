@@ -3,7 +3,7 @@ import type { GameReading } from './game'
 import { CONFIDENCE_LABELS, GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
 import { goalText } from './goal'
 import { minutesText } from './korean'
-import { forkText, stageElements, startUnit } from './level'
+import { forkText, stageElements } from './level'
 import type { GameView } from './match'
 import { linkLines } from './links'
 import { keyClashes, musicText } from './look'
@@ -41,7 +41,6 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     ])
   ].filter(Boolean).join('\n\n')
   const doors = doorLines(plan, pieces, names)
-  const start = startUnit(plan)
   const confidence = (conf: 'tried' | 'decided') => {
     const ids = [...pieces.values()].filter(({ piece }) => piece.conf === conf).map(({ piece }) => piece.id)
     return noted(CONFIDENCE_LABELS[conf], names(ids))
@@ -77,8 +76,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
       sentence(`**${item.name || '이름 없음'}**${item.boss ? ' (보스)' : ''}`, item.line, cellOf(set, item), artText(item, startingColor(plan, set.items.indexOf(item))),
         noted(set.role === 'item' ? '대신 잃는 것' : '대처법', item.lose), noted('요구하는 행동', names([item.tests]))))]))),
     section(`레벨과 난이도: ${level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [
-      noted('시작', !fork && start ? names([start.id]) : ''),
-      ...levelNotes(plan),
+      ...levelNotes(plan, order, names),
       ...fork ? forkText(plan, (unit, title, branch) => unitText(unit, `${branch ? '####' : '###'} ${title}`), '### ')
         : order.map((unit, i) => unitText(unit, `### ${i + 1}. ${unit.name || '이름 없음'}`)),
       ...stuck.map((unit) => unitText(unit, `### (지금은 갈 수 없음) ${unit.name || '이름 없음'}`)),

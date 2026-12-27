@@ -29,6 +29,30 @@ it('지역 설명과 겹쳐도 할 일과 이야기를 순서대로 모두 적�
   for (const text of outputs(plan)) expect(text).not.toContain('뗏목 묶기')
 })
 
+it('하루와 계절이 첫째 모양이면 두 문서의 시작을 계절순 본문에 맞추고 저장한 시작 방은 보존한다', () => {
+  const plan = planSchema.parse({ format: 1, id: 'market', level: {
+    shapes: ['days', 'rooms'], start: 'market-day', seasons: [{ id: 'spring', name: '봄' }, { id: 'autumn', name: '가을' }],
+    units: [
+      { id: 'market-day', name: '모래장', byShape: { days: { season: 'autumn' } } },
+      { id: 'kiln', name: '가마 교체', byShape: { days: { season: 'spring' } } }
+    ]
+  } })
+  const [brief, ai] = outputs(plan)
+  expect(brief).toMatch(/시작: 가마 교체[^]*### 1\. 가마 교체/)
+  expect(ai).toMatch(/시작: (\[\d+\])[^]*\1 1째 가마 교체/)
+  expect(plan.level.start).toBe('market-day')
+
+  plan.level.shapes = ['rooms', 'days']
+  plan.level.units.reverse()
+  expect(planBrief(plan)).toContain('시작: 모래장')
+  expect(digest(plan).text).toMatch(/시작: (\[\d+\])[^]*\1 1째 모래장/)
+  plan.level.shapes = ['fork', 'days']
+  for (const text of outputs(plan)) expect(text).not.toContain('시작:')
+  plan.level.shapes = ['days']
+  for (const unit of plan.level.units) unit.out = true
+  for (const text of outputs(plan)) expect(text).not.toContain('시작:')
+})
+
 it('철과 하루, 시간 구간의 선택 횟수는 두 모양에서 모두 읽는다', () => {
   const plan = planSchema.parse({ format: 1, id: 'rain', level: {
     shapes: ['days', 'time'], seasons: [{ id: 'wet', name: '장마철' }, { id: 'dry', name: '건기' }],

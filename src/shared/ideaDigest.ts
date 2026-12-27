@@ -1,7 +1,7 @@
 import { CONFIDENCE_LABELS, GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
 import { goalText } from './goal'
 import { minutesText } from './korean'
-import { forkText, stageElements, startUnit } from './level'
+import { forkText, stageElements } from './level'
 import { linkLines } from './links'
 import { musicText } from './look'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
@@ -38,7 +38,6 @@ export function digest(plan: Plan): Digest {
       noted('장소', refs([unit.place])), noted(`나오는 ${words.foe}`, refs(unit.foes)), noted('얻는 것', refs(elementsOf(unit).gains)),
       ...elementsOf(unit).learned.map(({ label, ids }) => noted(label, refs(ids))),
       noted('있어야 하는 것', refs(elementsOf(unit).needs)), noted('목표', goalText(plan, unit)))
-  const start = startUnit(plan)
 
   const text = [
     [
@@ -64,8 +63,7 @@ export function digest(plan: Plan): Digest {
       [...criteria(plan, set), ...active(set.items).map((item) => row(item, item.name, item.line, noted(set.role === 'item' ? '대신 잃는 것' : '대처법', item.lose),
         cellOf(set, item), noted('요구하는 행동', refs([item.tests])), item.noArt ? '그림 없이 사용' : '', item.boss ? '큰 고비' : ''))])),
     block(`레벨: ${level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [
-      ...!fork && start ? [noted('시작', refs([start.id]))] : [],
-      ...levelNotes(plan),
+      ...levelNotes(plan, order, refs),
       ...fork ? forkText(plan, unitRow, '') : order.map((unit, i) => unitRow(unit, `${i + 1}째 ${unit.name}`)),
       ...stuck.map((unit) => unitRow(unit, `(지금은 갈 수 없음) ${unit.name}`))
     ]),
