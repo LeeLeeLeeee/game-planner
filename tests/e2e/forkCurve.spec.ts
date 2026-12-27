@@ -6,7 +6,7 @@ import type { Plan } from '../../src/shared/plan'
 import { launch, makeRoot, toBoard } from './launch'
 import { centerOf, dragTo } from './mouse'
 
-async function openFork(wide = false) {
+async function openFork(wide = false, three = false) {
   const root = makeRoot()
   const dir = join(root, '갈림길')
   mkdirSync(dir)
@@ -19,6 +19,12 @@ async function openFork(wide = false) {
   })
   plan.story.scenes[1].unit = 'r3'
   plan.story.scenes[2].unit = 'r4'
+  if (three) {
+    plan.level.units.forEach((unit, i) => {
+      unit.byShape.fork = { floor: [0, 1, 1, 1, 2, 2, 3][i], odds: 30 }
+      unit.tension = [1, 4, 5, 4, 2, 5, 3][i]
+    })
+  }
   if (wide) {
     plan.level.units = Array.from({ length: 19 }, (_, i) => ({
       ...plan.level.units[i % 7], id: `r${i + 1}`, name: `오래된 약속을 찾아 떠나는 모험의 ${i + 1}번째 길`,
@@ -64,7 +70,7 @@ test('갈림길 두 층의 네 길을 잇고 같은 높이의 두 점을 따로 
     await page.mouse.move(10, 780)
     await page.locator('.fork-unit[data-piece=r5]').focus()
     await expect(page.locator('.fork-path.bright')).toHaveCount(3)
-    await expect(page.locator('.fork line.bright')).toHaveCount(3)
+    await expect(page.locator('.fork-inner > svg > path.bright')).toHaveCount(3)
     await page.locator('.fork-unit[data-piece=r1]').hover()
     await expect(page.locator('.fork-path.bright')).toHaveCount(1)
     const values = () => read().level.units.slice(2, 4).map((unit) => unit.tension)
@@ -132,8 +138,10 @@ test('열두 층과 다섯 갈래는 가로로 밀고, 긴 장면 목록에서 �
     const more = page.locator('.beside')
     await expect(more).toContainText(read().level.units[2].name)
     const before = await centerOf(more)
+    const viewport = (await sheet.boundingBox())!
+    expect((await more.boundingBox())!.x).toBeGreaterThanOrEqual(viewport.x + viewport.width - 1)
     await sheet.evaluate((el) => el.scrollLeft = 100)
-    await expect.poll(async () => (await centerOf(more)).x).toBe(before.x - 100)
+    await expect.poll(async () => (await centerOf(more)).x).toBe(before.x)
     await page.keyboard.press('Escape')
     await sheet.evaluate((el) => el.scrollLeft = 0)
     const from = await centerOf(card)
@@ -145,5 +153,62 @@ test('열두 층과 다섯 갈래는 가로로 밀고, 긴 장면 목록에서 �
     await page.keyboard.press('Escape')
     await page.mouse.up()
     expect(read().level.units[2].byShape.fork?.floor).toBe(3)
+  } finally { await close() }
+})
+
+test('적과 장면이 이어진 지역을 밝히고, 서로 다른 세 층에서 이어지는 어려운 곳만 칠한다', async ({}, info) => {
+  const { page, level, close } = await openFork(false, true)
+  try {
+    await page.locator('.tray [data-piece=e1]').press('Enter')
+    await expect(page.locator('.fork-row.lit')).toHaveCount(2)
+    await expect(page.locator('[data-point=r3].lit')).toBeVisible()
+    await page.screenshot({ path: info.outputPath('related.png') })
+    await page.keyboard.press('Escape')
+    await page.locator('.fork-scene[data-piece=s2]').press('Enter')
+    await expect(page.locator('[data-row=r3].lit')).toBeVisible()
+    await expect(page.locator('.fork-scene.sel')).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await level()
+    await page.setViewportSize({ width: 1280, height: 700 })
+    await expect(page.locator('.fork-row.hard')).toHaveCount(0)
+    await page.locator('[data-point=r7]').press('ArrowUp')
+    await expect(page.locator('.fork-row.hard')).toHaveCount(5)
+    await expect(page.locator('[data-row=r5]')).not.toHaveClass(/hard/)
+    const a = page.locator('.fork-unit[data-piece=r2]')
+    await a.hover()
+    await expect.poll(async () => (await centerOf(a)).x - (await centerOf(page.locator('.fork-unit[data-piece=r4]'))).x).toBe(0)
+    await page.screenshot({ path: info.outputPath('three.png') })
+    await a.press('Enter')
+    await expect(page.locator('.detail')).toBeVisible()
+    await page.screenshot({ path: info.outputPath('detail.png') })
+  } finally { await close() }
+})
+
+test('여러 줄에 놓인 갈래의 선은 출발과 도착 카드만 지난다', async ({}, info) => {
+  const { page, level, close } = await openFork(true)
+  try {
+    await level()
+    for (const [width, height] of [[1280, 800], [1280, 700], [900, 640]]) {
+      await page.setViewportSize({ width, height })
+      await page.locator('.fork-unit[data-piece=r3]').hover()
+      await expect.poll(() => page.locator('.fork-inner').evaluate(el => {
+        const cards = Array.from(el.querySelectorAll('.fork-unit'), node => node.getBoundingClientRect())
+        const box = el.getBoundingClientRect()
+        const wires = el.querySelectorAll<SVGGeometryElement>(':scope > svg > path')
+        if (!wires.length) return -1
+        return Array.from(wires).filter(wire => {
+          const crossed = new Set<DOMRect>()
+          const length = wire.getTotalLength()
+          for (let i = 0; i <= 100; i++) {
+            const { x, y } = wire.getPointAtLength(length * i / 100)
+            for (const b of cards) {
+              if (box.x + x > b.left && box.x + x < b.right && box.y + y > b.top && box.y + y < b.bottom) crossed.add(b)
+            }
+          }
+          return crossed.size !== 2
+        }).length
+      })).toBe(0)
+      await page.screenshot({ path: info.outputPath('lines-' + height + '.png') })
+    }
   } finally { await close() }
 })

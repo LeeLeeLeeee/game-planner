@@ -57,11 +57,13 @@ export function LevelScreen() {
           {branches ? <ForkCurve columns={branches} map /> : units.length ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
           {shape === 'rooms' && units.length > 0 && <GainStrip reached={reached} onReach={setReached} />}
         </div>
-        {units.length > 0 && <UnitTray />}
+        {branches ? <div className="fork-side">
+          {(selectedRef?.kind === 'unit' || selectedRef?.kind === 'scene') && <BesideDetail docked />}
+          <UnitTray />
+        </div> : units.length > 0 && <UnitTray />}
       </div>
       {!branches && units.length > 0 && <ScoreCurve shape={shape} lit={lit} />}
-      {/* 갈래가 있는 지도는 층과 곡선의 자리를 맞추기 위해 카드 옆에서 고친다. */}
-      {selectedRef && (branches || selectedRef.kind !== 'unit') && selectedRef.kind !== 'day' && <BesideDetail />}
+      {!branches && selectedRef && selectedRef.kind !== 'unit' && selectedRef.kind !== 'day' && <BesideDetail />}
     </main>
   )
 }
