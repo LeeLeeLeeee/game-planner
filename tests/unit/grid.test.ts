@@ -10,7 +10,7 @@ import { GENRE_AXES } from '../../src/shared/genres'
 import { ideaPrompt } from '../../src/shared/ideaPrompt'
 import { applyIdea, ideaFields, targetKey, type Idea, type IdeaTarget } from '../../src/shared/ideas'
 import { moveGain } from '../../src/shared/level'
-import { connections } from '../../src/shared/links'
+import { addLink, connections } from '../../src/shared/links'
 import { active, findPiece } from '../../src/shared/pieces'
 import { GENRES, parsePlan, type Genre, type Item, type ItemSet, type Plan } from '../../src/shared/plan'
 import { example, EXAMPLES } from './examples'
@@ -26,6 +26,13 @@ const countIn = (set: ItemSet): number => {
 describe('격자', () => {
   it.each(EXAMPLES)('%s: 목록의 모든 것이 칸이나 「아직 자리 없음」에 한 번씩 있다', (name) => {
     for (const set of example(name).sets) expect(countIn(set)).toBe(active(set.items).length)
+  })
+
+  it.each(['x', 'y'] as const)('메뉴를 연 방향(%s)에 새 기준을 놓고 다른 기준과 카드의 값은 보존한다', (side) => {
+    const plan = example('hunt')
+    const { plan: added, id } = addAxis(plan, 'item', '시기', ['처음', '끝'], side)
+    const other = side === 'x' ? 'y' : 'x'
+    expect(setOf(added)).toMatchObject({ [side]: id, [other]: setOf(plan)[other], items: setOf(plan).items })
   })
 
   it('기준이 없으면 격자가 없고, 하나면 한 줄, 둘이면 격자다', () => {
@@ -155,6 +162,24 @@ describe('짝과 나오는 곳', () => {
 describe('시험하는 행동', () => {
   const plan = example('lantern')
 
+  it.each(['hard-0', 'hard-1'])('세로 행동을 옮기면 난이도(%s)와 함께 반영하고 직접 연결한 행동은 남긴다', (hard) => {
+    const swapped = chooseAxis(plan, 'foe', 'y', 'test')
+    const linked = addLink(swapped, 'spear', 'lamp')
+    const at = { test: 'test-3', hard }
+    const moved = placeItem(linked, 'spear', at)
+    expect(itemOf(moved, 'spear')).toMatchObject({ at, tests: 'wall' })
+    expect(moved.links).toEqual(linked.links)
+    expect(connections(moved).get('spear')?.has('lamp')).toBe(true)
+    expect(itemOf(linked, 'spear').tests).toBe('run')
+  })
+
+  it('대각선으로 옮겨 서로 다른 두 행동이 겹치면 기존 요구 행동을 유지한다', () => {
+    const both = example('lantern')
+    setOf(both, 'foe').axes[1].options[1].name = '구르기'
+    const at = { test: 'test-3', hard: 'hard-1' }
+    expect(itemOf(placeItem(both, 'spear', at), 'spear')).toMatchObject({ at, tests: 'run' })
+  })
+
   it('난이도만 바꾸면 요구 행동을 보존하고, 다른 열로 옮길 때만 그 열의 행동을 쓴다', () => {
     const blank = blankPlan({ first: 'play', text: '밟기', genres: ['metroidvania'] }, new Date())
     const { plan, id: throwId } = addPiece(blank, 'action', { name: '던지기' })
@@ -168,6 +193,8 @@ describe('시험하는 행동', () => {
     const foe = addPiece(plan, 'foe', { at: rows[1][0].cell, tests: original })
     const up = placeItem(foe.plan, foe.id, rows[0][0].cell)
     expect(itemOf(up, foe.id)).toMatchObject({ at: rows[0][0].cell, tests: original })
+    const swapped = chooseAxis(foe.plan, set.id, 'y', across.id)
+    expect(itemOf(placeItem(swapped, foe.id, rows[0][0].cell), foe.id).tests).toBe(original)
     const downAgain = placeItem(up, foe.id, rows[1][0].cell)
     expect(itemOf(downAgain, foe.id).tests).toBe(original)
     const right = placeItem(downAgain, foe.id, rows[1][1].cell)

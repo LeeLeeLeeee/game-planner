@@ -12,13 +12,13 @@ const USUAL: Record<ItemSet['role'], AxisIdea[]> = {
 }
 
 /** 새 기준을 고른다. 누르면 바로 격자에 놓인다. */
-export function AxisChoices({ set, onAdded }: { set: ItemSet; onAdded?: () => void }) {
+export function AxisChoices({ set, side, onAdded }: { set: ItemSet; side?: Side; onAdded?: () => void }) {
   const { edit, plan } = usePlan()
   const [genre] = plan.genres
   const used = new Set(set.axes.map((axis) => axis.name))
   const ideas = [...(genre ? GENRE_AXES[genre][set.role] : []), ...USUAL[set.role]].filter(([name]) => !used.has(name))
   const put = (name: string, options: string[]): void => {
-    edit((before) => addAxis(before, set.id, name, options).plan, `기준 ${name ? `「${name}」 ` : ''}추가`)
+    edit((before) => addAxis(before, set.id, name, options, side).plan, `기준 ${name ? `「${name}」 ` : ''}추가`)
     onAdded?.()
   }
   return (
@@ -54,7 +54,7 @@ export function AxisMenu({ set, side }: { set: ItemSet; side: Side }) {
               </div>
             ))}
             <h3>새 기준</h3>
-            <AxisChoices set={set} onAdded={close} />
+            <AxisChoices set={set} side={side} onAdded={close} />
           </>
         )}
       </Popover>

@@ -90,14 +90,20 @@ export function setPlace(plan: Plan, id: string, axisId: string, option: string 
   return updatePiece(plan, ref.kind, id, { at })
 }
 
-/** 다른 열에 놓을 때만 그 열과 이름이 같은 행동을 요구한다. */
+/** 옮긴 행과 열에서 행동이 하나로 정해질 때만 요구 행동을 바꾼다. */
 function testedBy(plan: Plan, set: ItemSet, from: Cell, cell: Cell): Pick<Item, 'tests'> | null {
   if (set.role !== 'foe') return null
-  const { x } = gridAxes(set)
-  if (!x || !cell[x.id] || cell[x.id] === from[x.id]) return null
-  const name = x.options.find((option) => option.id === cell[x.id])?.name
-  const action = active(plan.look.actions).find((one) => one.name && one.name === name)
-  return action ? { tests: action.id } : null
+  const { x, y } = gridAxes(set)
+  const axes = set.axes.filter((axis) => axis === x || axis === y)
+  const actions = active(plan.look.actions)
+  const matches = axes.flatMap((axis) => {
+    if (!cell[axis.id] || cell[axis.id] === from[axis.id]) return []
+    const name = axis.options.find((option) => option.id === cell[axis.id])?.name
+    // 같은 이름이 양쪽에 있으면 가로·세로를 맞바꿔도 먼저 만든 기준만 행동에 연결한다.
+    if (!name || axes.find((one) => one.options.some((option) => option.name === name)) !== axis) return []
+    return actions.filter((action) => action.name === name)
+  })
+  return matches.length === 1 ? { tests: matches[0].id } : null
 }
 
 /** 적이 시험하는 행동을 정한다. 이름이 같은 칸이 있으면 그 칸으로 함께 옮긴다. */
@@ -149,14 +155,15 @@ export function regenreAxes(set: ItemSet, from: Genre | null, to: Genre | null):
   return isTouched ? set : { ...set, ...genreAxes(to, set.role) }
 }
 
-/** 기준을 더해 격자에 놓는다. 빈 쪽이 없으면 가로에 놓는다. */
-export function addAxis(plan: Plan, setId: string, name: string, options: string[]): { plan: Plan; id: string } {
+/** 메뉴를 연 쪽에 기준을 더한다. 방향을 지정하지 않으면 빈 쪽부터 채운다. */
+export function addAxis(plan: Plan, setId: string, name: string, options: string[], side?: Side): { plan: Plan; id: string } {
   const axis = newAxis([name, options])
   const { id } = axis
   const added = changeSet(plan, setId, (set) => {
     const { x, y } = gridAxes(set)
-    if (x && !y) return { ...set, axes: [...set.axes, axis], x: x.id, y: id }
-    return { ...set, axes: [...set.axes, axis], x: id, y: y?.id ?? null }
+    const axes = [...set.axes, axis]
+    if (x && (side === 'y' || (!side && !y))) return { ...set, axes, x: x.id, y: id }
+    return { ...set, axes, x: id, y: y?.id ?? x?.id ?? null }
   })
   return { plan: added, id }
 }
