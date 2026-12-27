@@ -5,7 +5,7 @@ import { besideSpot, EDGE } from './besideSpot'
 import { Detail } from './Detail'
 
 /** 고른 조각 옆에 뜨는 창. 오른쪽, 왼쪽, 아래, 위 차례로 조각을 가리지 않는 자리를 찾는다. */
-export function BesideDetail() {
+export function BesideDetail({ docked = false }: { docked?: boolean } = {}) {
   const { selected, linking, plan } = usePlan()
   const { view } = useAi()
   // 고른 것을 채우는 후보가 열려 있으면 그쪽을 본다.
@@ -13,6 +13,7 @@ export function BesideDetail() {
   const panel = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
+    if (docked) return
     const place = (): void => {
       const box = panel.current
       const targets = selected ? Array.from(document.querySelectorAll(`.board [data-piece="${CSS.escape(selected)}"], .level [data-flag="${CSS.escape(selected)}"]`)) : []
@@ -55,7 +56,7 @@ export function BesideDetail() {
       board?.removeEventListener('scroll', place)
       fork?.removeEventListener('scroll', place)
     }
-  }, [selected, linking, plan, view])
+  }, [selected, linking, plan, view, docked])
 
   if (!selected || linking || isFilling) return null
   return <aside ref={panel} className="beside" onClick={(event) => event.stopPropagation()}><Detail /></aside>

@@ -9,6 +9,20 @@ import { useCarry } from '../ui/useCarry'
 import { useSize } from '../ui/useSize'
 import { UnitMore } from './UnitCard'
 
+interface Spot { x: number; y: number; top: number; bottom: number; left: number; right: number }
+
+type Floor = ReturnType<typeof forkLayout>[number]
+
+/** 서로 마주 보지 않는 카드는 나갈 때 아래, 들어갈 때 위의 빈틈을 쓴다. */
+function wire(from: Spot, to: Spot, a: Floor, b: Floor) {
+  const boundary = b.x
+  const out = boundary - from.x > a.mapSlot ? from.bottom + 5 : from.y
+  const into = to.x - boundary > b.mapSlot ? to.top - 5 : to.y
+  const start = out === from.y ? from.right : boundary - 6
+  const end = into === to.y ? to.left : boundary + 6
+  return `M${from.x} ${from.y} V${out} H${start} L${end} ${into} H${to.x} V${to.y}`
+}
+
 /** 갈림길: 층마다 고르는 칸과 나올 확률. 칸을 다른 층으로 끌어 옮긴다. */
 export function ForkShape({ layout, current }: { layout?: ReturnType<typeof forkLayout>; current?: string | null }) {
   const { plan, set, selected } = usePlan()
@@ -17,14 +31,16 @@ export function ForkShape({ layout, current }: { layout?: ReturnType<typeof fork
   const count = columns.length
   const [box, size] = useSize()
   // 고른 칸이 커지면 층의 너비와 높이가 달라지므로, 선은 그려진 칸의 자리를 재서 잇는다.
-  const [spots, setSpots] = useState<ReadonlyMap<string, { x: number; y: number }>>(new Map())
+  const [spots, setSpots] = useState<ReadonlyMap<string, Spot>>(new Map())
   const measured = useRef('')
   useLayoutEffect(() => {
     const at = box.current?.getBoundingClientRect()
     if (!box.current || !at) return
-    const next = Array.from(box.current.querySelectorAll<HTMLElement>('.fork-unit'), (one): [string, { x: number; y: number }] => {
+    const next = Array.from(box.current.querySelectorAll<HTMLElement>('.fork-unit'), (one): [string, Spot] => {
       const { left, top, width, height } = one.getBoundingClientRect()
-      return [one.dataset.piece ?? '', { x: Math.round(left - at.left + width / 2), y: Math.round(top - at.top + height / 2) }]
+      const x = left - at.left
+      const y = top - at.top
+      return [one.dataset.piece ?? '', { x: x + width / 2, y: y + height / 2, top: y, bottom: y + height, left: x, right: x + width }]
     })
     const key = JSON.stringify(next)
     if (key === measured.current) return
@@ -51,7 +67,8 @@ export function ForkShape({ layout, current }: { layout?: ReturnType<typeof fork
             const to = spots.get(next.id)
             if (!from || !to) return null
             const isOff = highlight && unit.id !== highlight && next.id !== highlight
-            return <line key={`${unit.id} ${next.id}`} className={isOff ? 'dim' : highlight && layout ? 'bright' : ''} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
+            if (layout) return <path key={`${unit.id} ${next.id}`} className={isOff ? 'dim' : highlight ? 'bright' : ''} d={wire(from, to, layout[at], layout[at + 1])} />
+            return <line key={`${unit.id} ${next.id}`} className={isOff ? 'dim' : ''} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
           })))}
         </svg>
         {columns.map(({ floor, units }, at) => {
@@ -59,7 +76,7 @@ export function ForkShape({ layout, current }: { layout?: ReturnType<typeof fork
           return (
             <div key={floor} style={layout && { flex: `0 0 ${layout[at].width}px` }} className={`floor ${carry.over?.id === String(floor) ? 'over' : ''}`} data-drop="floor" data-drop-id={floor}>
               <small>{at + 1}층{units.length > 1 && `, ${units.length}칸 중 하나`}</small>
-              <div style={layout?.[at].grid}>
+              <div style={layout?.[at].mapGrid}>
                 {units.map((unit, index) => {
                   const { tag, color } = branch(index, units.length)
                   return (

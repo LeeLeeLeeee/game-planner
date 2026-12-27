@@ -17,8 +17,8 @@ export function branch(index: number, count: number) {
   return { tag, color: colors[index % colors.length] }
 }
 
-/** 지도와 이야기 줄은 같은 폭과 행 수를 쓴다. 한 층에 갈래가 많으면 그 층만 옆으로 늘린다. */
-export function forkLayout(columns: ReturnType<typeof floors>, available: number, maxRows: number) {
+/** 지도와 이야기 줄은 층마다 같은 폭을 쓴다. 한 층에 갈래가 많으면 그 층만 옆으로 늘린다. */
+export function forkLayout(columns: ReturnType<typeof floors>, available: number, maxRows: number, mapRows: number) {
   const spans = columns.map(({ units }) => Math.ceil(units.length / maxRows))
   const slot = Math.max(maxRows === 1 ? 122 : 142, available / spans.reduce((sum, n) => sum + n, 0))
   let x = 0
@@ -26,7 +26,9 @@ export function forkLayout(columns: ReturnType<typeof floors>, available: number
     const width = spans[i] * slot
     const rows = Math.ceil(column.units.length / spans[i])
     const grid = { gridTemplateRows: `repeat(${rows}, 1fr)`, gridTemplateColumns: `repeat(${spans[i]}, minmax(0, 1fr))` }
-    const result = { ...column, x, width, grid, rows, slot }
+    const across = Math.ceil(column.units.length / mapRows)
+    const mapGrid = { gridTemplateRows: `repeat(${Math.ceil(column.units.length / across)}, 1fr)`, gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }
+    const result = { ...column, x, width, grid, mapGrid, mapSlot: width / across, rows, slot }
     x += width
     return result
   })
