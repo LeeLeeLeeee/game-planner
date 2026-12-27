@@ -155,6 +155,25 @@ describe('짝과 나오는 곳', () => {
 describe('시험하는 행동', () => {
   const plan = example('lantern')
 
+  it('난이도만 바꾸면 요구 행동을 보존하고, 다른 열로 옮길 때만 그 열의 행동을 쓴다', () => {
+    const blank = blankPlan({ first: 'play', text: '밟기', genres: ['metroidvania'] }, new Date())
+    const { plan, id: throwId } = addPiece(blank, 'action', { name: '던지기' })
+    const set = plan.sets.find((one) => one.role === 'foe')!
+    const [across, down] = set.axes
+    across.options[0].name = '던지기'
+    across.options[1].name = '밟기'
+    down.options[0].name = '던지기'
+    const rows = gridOf(set)!.rows
+    const original = plan.look.actions[0].id
+    const foe = addPiece(plan, 'foe', { at: rows[1][0].cell, tests: original })
+    const up = placeItem(foe.plan, foe.id, rows[0][0].cell)
+    expect(itemOf(up, foe.id)).toMatchObject({ at: rows[0][0].cell, tests: original })
+    const downAgain = placeItem(up, foe.id, rows[1][0].cell)
+    expect(itemOf(downAgain, foe.id).tests).toBe(original)
+    const right = placeItem(downAgain, foe.id, rows[1][1].cell)
+    expect(itemOf(placeItem(right, foe.id, rows[1][0].cell), foe.id).tests).toBe(throwId)
+  })
+
   it('칸의 이름이 행동과 같으면 옮길 때 함께 바뀌고, 행동을 바꾸면 칸도 따라간다', () => {
     const moved = placeItem(plan, 'spear', { test: 'test-3', hard: 'hard-0' })
     expect(itemOf(moved, 'spear').tests).toBe('wall')

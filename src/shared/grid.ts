@@ -75,7 +75,7 @@ export function placeItem(plan: Plan, id: string, cell: Cell | null): Plan {
   const { piece, set } = ref
   if (!set) return plan
   if (cell && isIn(piece, cell)) return plan
-  if (cell) return updatePiece(plan, ref.kind, id, { at: { ...piece.at, ...cell }, ...testedBy(plan, set, cell) })
+  if (cell) return updatePiece(plan, ref.kind, id, { at: { ...piece.at, ...cell }, ...testedBy(plan, set, piece.at, cell) })
   const { x, y } = gridAxes(set)
   const at = Object.fromEntries(Object.entries(piece.at).filter(([axis]) => axis !== x?.id && axis !== y?.id))
   return updatePiece(plan, ref.kind, id, { at })
@@ -90,11 +90,13 @@ export function setPlace(plan: Plan, id: string, axisId: string, option: string 
   return updatePiece(plan, ref.kind, id, { at })
 }
 
-/** 칸의 이름이 행동의 이름과 같으면(적의 「시험하는 행동」 기준) 시험하는 행동도 그것이다. */
-function testedBy(plan: Plan, set: ItemSet, cell: Cell): Pick<Item, 'tests'> | null {
+/** 다른 열에 놓을 때만 그 열과 이름이 같은 행동을 요구한다. */
+function testedBy(plan: Plan, set: ItemSet, from: Cell, cell: Cell): Pick<Item, 'tests'> | null {
   if (set.role !== 'foe') return null
-  const names = new Set(cellParts(set, cell).map(({ option }) => option))
-  const action = active(plan.look.actions).find((one) => one.name && names.has(one.name))
+  const { x } = gridAxes(set)
+  if (!x || !cell[x.id] || cell[x.id] === from[x.id]) return null
+  const name = x.options.find((option) => option.id === cell[x.id])?.name
+  const action = active(plan.look.actions).find((one) => one.name && one.name === name)
   return action ? { tests: action.id } : null
 }
 
