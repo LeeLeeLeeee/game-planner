@@ -38,6 +38,8 @@
 .mk-cards.wide { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
 .mk-card { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 8px 9px; border: 1px solid var(--iron); }
 .mk-card > b { font-size: 12.5px; line-height: 1.35; margin-top: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-source { font-size: 12px; overflow-wrap: anywhere; }
+.mk-card > .mk-source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-card > small { font-size: 11px; color: var(--ash); }
 .mk-card.inGame { border-color: color-mix(in srgb, var(--made) 60%, #000); background-color: #111613; }
 .mk-card.inGame > small { color: var(--made); }

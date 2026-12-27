@@ -48,8 +48,7 @@ export function readGame(link: GameLink): GameResult {
   const id = link.id ?? json.read(join(folder, '.workbench/game-id.json'), identityFile)?.id ?? null
   const { assets, rooms } = readRegistered(folder, assetDirOf(settings?.characterDir), json)
   const library = readLibrary(link.library, id)
-  // 게임에 있는 에셋은 게임의 것으로 보이고, 어느 조각을 만든 것인지만 라이브러리에서 가져온다.
-  const planned = new Map(library.assets.map((asset): [string | null, GameAsset['plannedAs']] => [asset.assetId, asset.plannedAs]))
+  const originals = new Map(library.assets.map((asset) => [asset.assetId, asset]))
   const inGame = new Set(assets.map((asset) => asset.assetId))
   const game: GameReading = {
     folder,
@@ -61,7 +60,10 @@ export function readGame(link: GameLink): GameResult {
     view: viewOf(json.read(join(folder, 'art/make/_game.json'), makeFile)?.view ?? settings?.view),
     isCoded: !/^(res:\/\/generated\/rooms\/.*)?$/.test(unquoted(projectValue(project, 'application', 'run/main_scene'))),
     assets: [
-      ...assets.map((asset) => ({ ...asset, plannedAs: planned.get(asset.assetId) ?? null, ...assetDates(folder, asset.assetId, library.createdAt, json) })),
+      ...assets.map((asset) => {
+        const original = asset.assetId ? originals.get(asset.assetId) : undefined
+        return { ...asset, aixelName: original?.name, plannedAs: original?.plannedAs ?? null, ...assetDates(folder, asset.assetId, library.createdAt, json) }
+      }),
       ...library.assets.filter((asset) => !inGame.has(asset.assetId))
     ],
     rooms: [...rooms.map((room) => ({ ...room, ...roomDates(folder, room.folder, json) })), ...readDraftRooms(folder, new Set(rooms.map((room) => room.folder)), json)],

@@ -26,6 +26,8 @@ export interface GameAsset {
   /** null이면 aixel에서 만든 것이 아니라 조각에 이을 수 없다. */
   assetId: string | null
   name: string
+  /** 게임에 등록한 뒤에도 보관함에서 읽은 원본 이름을 따로 보인다. */
+  aixelName?: string
   kind: AssetKind
   /** 게임에서 맡은 역할. 게임에 없거나 안 정했으면 null. */
   role: AssetRole | null

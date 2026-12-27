@@ -110,7 +110,7 @@ describe('게임 폴더 읽기', () => {
 })
 
 describe('라이브러리 읽기', () => {
-  it('만드는 중인 에셋을 더하고, 게임에 있는 에셋에는 어느 조각인지만 가져온다', () => {
+  it('만드는 중인 에셋을 더하고, 게임에 있는 에셋에는 aixel 이름과 기획 조각도 붙인다', () => {
     const [folder, library] = [makeGame(), makeLibrary()]
     writeAsset(library, HERO, { name: '사냥꾼 원본', plannedAs: { id: 'plan-1', piece: 'hunter' } })
     writeAsset(library, 'new-1', { name: '방패병', profile: { gameId: GAME_ID, version: 1 }, plannedAs: { id: 'plan-1', piece: 'shield' } })
@@ -119,10 +119,22 @@ describe('라이브러리 읽기', () => {
     expect(game).toMatchObject({ library, isInLibrary: true })
     expect(game.assets).toHaveLength(4)
     expect(game.assets).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: '사냥꾼', where: 'game', plannedAs: { id: 'plan-1', piece: 'hunter' } }),
+      expect.objectContaining({ name: '사냥꾼', aixelName: '사냥꾼 원본', where: 'game', plannedAs: { id: 'plan-1', piece: 'hunter' } }),
       expect.objectContaining({ name: '방패병', where: 'library', folder: null, isForGame: true, plannedAs: { id: 'plan-1', piece: 'shield' } }),
       expect.objectContaining({ name: '남의 것', where: 'library', isForGame: false, plannedAs: null })
     ]))
+  })
+
+  it('다시 읽으면 바뀐 원본 이름이 보이고, 원본을 못 읽어도 등록 이름은 남는다', () => {
+    const [folder, library] = [makeGame(), makeLibrary()]
+    writeAsset(library, HERO, { name: '첫 그림' })
+    expect(read(folder, library).assets[0].aixelName).toBe('첫 그림')
+    writeAsset(library, HERO, { name: '둘째 그림' })
+    expect(read(folder, library).assets[0]).toMatchObject({ aixelName: '둘째 그림', name: '사냥꾼' })
+    write(library, `assets/${HERO}/meta.json`, '{')
+    const hero = read(folder, library).assets[0]
+    expect(hero.aixelName).toBeUndefined()
+    expect(hero.name).toBe('사냥꾼')
   })
 
   it('라이브러리를 안 골랐으면 게임만 읽고, 아닌 폴더면 까닭도 적는다', () => {

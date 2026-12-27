@@ -27,7 +27,7 @@ export function TopBar({ view, onHome, onUndo, onRedo }: Props) {
   return (
     <header className="top">
       <button className="brand" onClick={onHome} title="모든 기획"><i className="logo" /><span>게임 기획판</span></button>
-      <span className="top-title">{plan.title || '이름 없는 게임'}</span>
+      <span className="top-title">{screen === 'make' && '기획 · '}{plan.title || '이름 없는 게임'}</span>
       <span className="saved" role="status">{saveText(view)}</span>
       <div className="top-right">
         <Popover className="review-menu" label={<>검토할 항목 <b className={found.length ? 'gold' : ''}>{found.length}</b></>}>

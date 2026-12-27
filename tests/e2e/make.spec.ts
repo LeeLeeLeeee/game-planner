@@ -58,6 +58,27 @@ test('안 이은 기획에는 새 게임 만들기 하나만 있고, 만들어�
   await finish(opened)
 })
 
+test('기획과 연결한 게임, 그림 원본의 이름을 구분하고 변경을 따라간다', async () => {
+  const opened = await openMake(true)
+  const { app, page, planId } = opened
+  try {
+    const spear = card(page, '교대 못 받은 창병')
+    await spear.click()
+    await tell(app, IPC.gamesChanged, [{ link: LINK, name: '등불지기', plan: planId }])
+    const game = lanternGame(planId)
+    const assets = game.assets.map((one) => one.assetId === 'spear' ? { ...one, aixelName: '붉은 창병' } : one)
+    await tell(app, IPC.gameChanged, { link: LINK, result: { ok: true, game: { ...game, assets } } })
+    await expect(page.locator('.top-title')).toContainText('기획 · 마지막 등불')
+    await expect(page.locator('.mk-head h2')).toHaveText('등불지기')
+    await expect(spear).toContainText('aixel · 붉은 창병')
+    await expect(page.locator('.mk-picked')).toContainText('게임 · 창병')
+    await tell(app, IPC.gameChanged, { link: LINK, result: { ok: true, game } })
+    await expect(spear).toContainText('게임 · 창병')
+  } finally {
+    await finish(opened)
+  }
+})
+
 test('상태 셋이 갈리고, 고른 적을 aixel로 넘긴다', async () => {
   const opened = await openMake(true)
   const { app, page, planId } = opened

@@ -10,7 +10,7 @@ import { GameArt, madeLabel } from '../game/GameArt'
 import { usePlan } from '../plan/context'
 import { kindLabel } from '../plan/kinds'
 import { canLink } from './Loose'
-import { Sketch } from './MakeCard'
+import { AssetName, Sketch } from './MakeCard'
 
 /** 고른 조각을 만들거나, 열거나, 이미 있는 것과 잇는다. */
 export function MakeSide({ view, onMakeRoom }: { view: GameView; onMakeRoom: (id: string) => void }) {
@@ -34,6 +34,7 @@ function Picked({ item, made, view, game, onMakeRoom }: { item: PieceRef; made: 
   const name = pieceName(item)
   const isRoom = item.kind === 'unit'
   const { asset, room } = made
+  const linked = 'asset' in item.piece ? item.piece.asset : item.kind === 'unit' ? item.piece.room : null
   const sketch = <Sketch item={item} size={56} />
   const busy = opening !== null
   const used = made.suggest ? null : twinAsset(plan, view, id)
@@ -49,9 +50,11 @@ function Picked({ item, made, view, game, onMakeRoom }: { item: PieceRef; made: 
     <section className="mk-picked" aria-label={`고른 항목: ${name}`}>
       <div className={`mk-art ${made.state} ${isRoom ? 'room' : ''}`}>{made.picture ? <GameArt picture={made.picture} fallback={sketch} /> : sketch}</div>
       <h3>{name}</h3>
+      {asset && <AssetName asset={asset} />}
+      {asset?.aixelName && asset.aixelName !== asset.name && <span className="mk-source">게임 · {asset.name}</span>}
       <p className="mk-state"><i className={`made-dot ${made.state}`} />{madeLabel(made)}</p>
 
-      {made.lost && <p className="bad-text">직접 연결한 항목이 없어졌습니다. <button className="text-button" onClick={() => link(null)}>연결 끊기</button></p>}
+      {made.lost && <p className="bad-text">직접 연결한 항목이 없어졌습니다. <span className="mk-source">{linked}</span> <button className="text-button" onClick={() => link(null)}>연결 끊기</button></p>}
       {made.suggest && <div className="mk-suggest"><p>이름이 같은 「{made.suggest.name}」 항목이 이미 있습니다. 같은 대상이면 연결하세요.</p><button className="btn sm" onClick={() => link(made.suggest?.id ?? null)}>연결하기</button></div>}
 
       {used && <div className="mk-suggest"><p>이름이 같은 {kindLabel(plan, used.twin.kind)}의 그림이 이미 있습니다. 같은 대상이면 함께 쓰세요.</p><button className="btn sm" onClick={() => link(used.assetId)}>함께 쓰기</button></div>}

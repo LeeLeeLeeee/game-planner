@@ -25,6 +25,7 @@ import './make.css'
 /** 만들기: 기획한 것이 게임에 어디까지 있나. aixel과 Workbench에 넘기고, 기획과 게임이 다른 곳을 고른다. */
 export function MakeScreen() {
   const { games, link, game, failed, view, reload, problem, setProblem } = useGame()
+  const registered = games?.find((one) => one.link.folder === link?.folder)?.name
   return (
     <Workspace className="mk">
       {problem && <div className="notice bad" role="alert" onClick={(event) => event.stopPropagation()}><span>{problem}</span><button className="cross" aria-label="닫기" onClick={() => setProblem(null)}>✕</button></div>}
@@ -33,13 +34,14 @@ export function MakeScreen() {
       {link && failed && (
         <div className="mk-start" onClick={(event) => event.stopPropagation()}>
           <h2>연결한 게임을 읽지 못했습니다</h2>
+          <p>{registered || link.id}</p>
           <p className="bad-text">{failed}</p>
           <p className="dim-text">{link.folder}</p>
           <div className="mk-row"><button className="btn" onClick={reload}>다시 읽기</button><Popover className="mk-games" label="다른 게임 연결하기">{(close) => <GamePick close={close} />}</Popover></div>
         </div>
       )}
       {link && !failed && !view && <p className="mk-wait">게임을 읽는 중</p>}
-      {game && view && <Linked view={view} />}
+      {game && view && <Linked view={view} name={registered || game.name} />}
     </Workspace>
   )
 }
@@ -62,7 +64,7 @@ function groupsOf(plan: Plan): Group[] {
 
 const ORDER: Record<Made['state'], number> = { inGame: 0, making: 1, none: 2, noArt: 3 }
 
-function Linked({ view }: { view: GameView }) {
+function Linked({ view, name }: { view: GameView; name: string }) {
   const { plan, edit, say, select } = usePlan()
   const { game, link, opening, openWorkbench, setProblem } = useGame()
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
@@ -107,7 +109,8 @@ function Linked({ view }: { view: GameView }) {
   return (
     <>
       <header className="mk-head" onClick={(event) => event.stopPropagation()}>
-        <h2 title={game.folder}>{game.name}</h2>
+        <span className="dim-text">연결한 게임</span>
+        <h2 title={name === game.name ? game.folder : `Godot · ${game.name}\n${game.folder}`}>{name}</h2>
         <span className="spec">{game.screen.width}×{game.screen.height}, {VIEW_LABELS[game.view.value]}</span>
         <span className="mk-counts">
           <span><i className="made-dot inGame" />게임에 있음 <b>{count(all, 'inGame')}</b></span>
