@@ -1,7 +1,8 @@
+import { gainPairs } from './gains'
 import { GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
 import { goalText } from './goal'
 import { minutesText } from './korean'
-import { playOrder } from './level'
+import { firstGains, playOrder } from './level'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
 import type { Item, ItemSet, Plan, Unit } from './plan'
 
@@ -14,6 +15,8 @@ export interface Digest {
 /** 기획을 AI가 읽을 글로 적는다. 조각마다 짧은 번호를 붙인다. 색, 자리, 그림 파일 이름처럼 후보와 상관없는 것은 뺀다. */
 export function digest(plan: Plan): Digest {
   const pieces = activePieces(plan)
+  const pairs = gainPairs(plan, pieces)
+  const gainsOf = firstGains(plan, pairs)
   const ids = new Map([...pieces.values()].filter(({ kind }) => kind !== 'similar' && kind !== 'work').map(({ piece }, i) => [i + 1, piece.id]))
   const numbers = new Map([...ids].map(([number, id]) => [id, number]))
   const refs = (list: (string | null)[]): string => list.flatMap((id) => (id && numbers.has(id) ? [`[${numbers.get(id)}]`] : [])).join(' ')
@@ -25,7 +28,7 @@ export function digest(plan: Plan): Digest {
   const { order, stuck } = playOrder(plan)
   const unitRow = (unit: Unit, i: number): string =>
     row(unit, `${i + 1}째 ${unit.name}`, unit.line, `긴장도 ${tensionLabel(plan, unit.tension)}`, minutesText(unit.minutes), unit.boss ? '큰 고비' : '',
-      noted('장소', refs([unit.place])), noted(`나오는 ${words.foe}`, refs(unit.foes)), noted('얻는 것', refs(unit.gains)), noted('있어야 하는 것', refs(unit.needs)), noted('목표', goalText(plan, unit)))
+      noted('장소', refs([unit.place])), noted(`나오는 ${words.foe}`, refs(unit.foes)), noted('얻는 것', refs(gainsOf(unit))), noted('있어야 하는 것', refs([...new Set(unit.needs.map(pairs.idOf))])), noted('목표', goalText(plan, unit)))
   const dropped = active(make.work).filter((work) => work.when === 'never')
 
   const text = [

@@ -1,3 +1,5 @@
+import { gainPairs } from './gains'
+import { firstGains } from './level'
 import { active, activePieces } from './pieces'
 import type { Plan } from './plan'
 import { newId } from './id'
@@ -22,8 +24,10 @@ export function connections(plan: Plan): Connections {
     put(b, a, link)
   }
   for (const link of plan.links) join(link.a, link.b, link.id)
+  const pairs = gainPairs(plan, known)
+  const gainsOf = firstGains(plan, pairs)
   for (const unit of plan.level.units) {
-    for (const id of [...unit.foes, ...unit.gains, ...unit.needs]) join(unit.id, id)
+    for (const id of [...unit.foes, ...gainsOf(unit), ...unit.needs.map(pairs.idOf)]) join(unit.id, id)
     join(unit.id, unit.place)
     if (unit.goal?.kind === 'collect') join(unit.id, unit.goal.item)
   }
@@ -45,8 +49,9 @@ export function litBy(plan: Plan, id: string, from: Connections = connections(pl
   const units = active(plan.level.units)
   if (units.some((unit) => unit.id === id)) return lit
   const direct = new Set(lit)
+  const gainsOf = firstGains(plan)
   for (const unit of units) {
-    if ([...unit.foes, ...unit.gains].some((piece) => direct.has(piece))) lit.add(unit.id)
+    if ([...unit.foes, ...gainsOf(unit)].some((piece) => direct.has(piece))) lit.add(unit.id)
   }
   lit.delete(id)
   return lit

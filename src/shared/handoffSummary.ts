@@ -3,6 +3,7 @@ import { VIEW_LABELS } from './genres'
 import { goalItem, OPENS_LABELS } from './goal'
 import { GOAL_TEXT_MAX } from './handoff'
 import { josa } from './korean'
+import { firstGains } from './level'
 import type { GameView } from './match'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
@@ -36,6 +37,7 @@ export function gameSummary(plan: Plan, { name, size, view, genre, heroHeight }:
 
 export function roomsSummary(plan: Plan, view: GameView, request: NewRoomsRequest): HandoffSummary {
   const pieces = activePieces(plan)
+  const gainsOf = firstGains(plan)
   const sent = new Map(request.rooms.map((room) => [room.piece, room]))
   const units = plan.level.units.filter((unit) => sent.has(unit.id))
   const isMade = (unit: Unit): boolean => !!view.made.get(unit.id)?.room
@@ -45,7 +47,7 @@ export function roomsSummary(plan: Plan, view: GameView, request: NewRoomsReques
 
   if (fresh.length) all.apply.push({ what: `새로 만들 빈 방 ${fresh.length}개`, detail: named(fresh.map((unit) => nameOf(unit.id))) })
   if (made.length) all.apply.push({ what: `이미 만든 방 ${made.length}개`, detail: `${named(made.map((unit) => nameOf(unit.id)))}. 바뀐 기획만 비교하고, 그려 둔 방과 직접 고친 값은 그대로 둡니다` })
-  for (const unit of units) addRoom(all, unit, nameOf(unit.id), sent.get(unit.id), isMade(unit), pieces)
+  for (const unit of units) addRoom(all, { ...unit, gains: gainsOf(unit) }, nameOf(unit.id), sent.get(unit.id), isMade(unit), pieces)
 
   const plain = request.doors.filter((door) => !door.need && !door.opens).length
   if (plain) all.apply.push({ what: `문 ${plain}개`, detail: '조건 없이 지나갑니다' })

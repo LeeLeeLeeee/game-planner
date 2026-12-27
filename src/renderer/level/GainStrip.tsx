@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { addPiece } from '../../shared/edit'
-import { activeUnits, reachable, reachableWith } from '../../shared/level'
+import { firstGains, activeUnits, reachable, reachableWith } from '../../shared/level'
 import { active } from '../../shared/pieces'
 import { usePlan } from '../plan/context'
 import { ConfDot } from '../plan/parts'
@@ -12,6 +12,7 @@ export function GainStrip({ reached, onReach }: { reached: number | null; onReac
   const { begin } = useGainDrag()
   const [naming, setNaming] = useState(false)
   const units = activeUnits(plan)
+  const gainsOf = firstGains(plan)
   const abilities = active(plan.look.actions).filter((action) => action.ability)
   const have = (count: number): Set<string> => new Set(abilities.slice(0, count).map((action) => action.id))
   const count = (reached === null ? reachable(plan) : reachableWith(plan, have(reached))).size
@@ -27,7 +28,7 @@ export function GainStrip({ reached, onReach }: { reached: number | null; onReac
       <span className="dim-text">획득 순서</span>
       <button className={`ability ${reached !== null ? 'on' : ''}`} onClick={() => toggle(0)}>처음</button>
       {abilities.map((ability, index) => {
-        const home = units.find((unit) => unit.gains.includes(ability.id))
+        const home = units.find((unit) => gainsOf(unit).includes(ability.id))
         const canGet = home && reachableWith(plan, have(index)).has(home.id)
         return (
           <span key={ability.id} className="ability-step">

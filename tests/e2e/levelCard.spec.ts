@@ -150,6 +150,26 @@ test('할 일, 장소, 큰 고비를 카드에서 바로 고친다', async () =>
   await finish(opened)
 })
 
+test('오른쪽 칸에서 짝 없는 설비를 더하면 두 주 모두에 남고 같은 주에 중복되지 않는다', async () => {
+  const opened = await openLevel('장마 세탁소')
+  const { page, root } = opened
+  try {
+    const week = (name: string) => page.locator('.day-unit', { hasText: name })
+    const washer = page.locator('.unit-tray').getByRole('button', { name: '낡은 세탁기 셋', exact: true })
+    await week('장마 첫 주').click({ position: { x: 5, y: 5 } })
+    await washer.click()
+    await expect.poll(() => unitIn(root, '장마 첫 주')?.gains).toEqual(['i1'])
+    await expect(week('황사 오는 주').locator('.gold')).toContainText('낡은 세탁기 셋')
+    await expect(week('장마 첫 주').locator('.gold')).toContainText('낡은 세탁기 셋')
+    await washer.click()
+    await expect(page.getByText(/낡은 세탁기 셋은 이미 들어 있습니다/)).toBeVisible()
+    expect(unitIn(root, '황사 오는 주')?.gains).toEqual(['i1', 'i2'])
+    expect(unitIn(root, '장마 첫 주')?.gains).toEqual(['i1'])
+  } finally {
+    await finish(opened)
+  }
+})
+
 test('번 돈은 막대 끝을 끌거나 적고, 계절은 방향키로 옮긴다', async () => {
   const opened = await openLevel('마지막 사전')
   const { page, root } = opened

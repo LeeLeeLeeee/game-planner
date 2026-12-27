@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { floors, goodHomes, levelMinutes, moneyLeft, moveGain, playOrder, reachable, reachableWith, saidMinutes, startsOf, whyStuck } from '../../src/shared/level'
-import { addPiece, setDoorNeed, takeOut } from '../../src/shared/edit'
+import { findings } from '../../src/shared/checks'
+import { activeDoors, floors, goodHomes, levelMinutes, moneyLeft, moveGain, playOrder, reachable, reachableWith, saidMinutes, startsOf, whyStuck } from '../../src/shared/level'
+import { addPiece, setDoorNeed, setDoorOpens, takeOut, turnDoor } from '../../src/shared/edit'
 import { changeShape } from '../../src/shared/shapes'
 import { example } from './examples'
 
@@ -34,6 +35,86 @@ describe('이어진 방', () => {
     const shut = setDoorNeed(plan, 'd6', 'lamp')
     expect(reachableWith(shut, new Set()).has('barracks')).toBe(false)
     expect(reachableWith(shut, new Set(['lamp'])).has('barracks')).toBe(true)
+  })
+
+  it('망루 안에 긴 심지가 있으면 들어갈 때만 막히고, 돌아오는 쪽을 잠그면 모두 갈 수 있다', () => {
+    const plan = moveGain(setDoorNeed(example('lantern'), 'd8', null), 't1', 'tower')
+    const locked = setDoorNeed(setDoorOpens(plan, 'd1', 'key'), 'd1', 't1')
+    expect(playOrder(locked).stuck).toHaveLength(9)
+    expect(reachableWith(locked, new Set(['t1'])).has('tower')).toBe(true)
+    expect(whyStuck(locked, 'tower')).toContain('긴 심지가 필요한데, 바로 이 방 안에 있습니다')
+    const back = turnDoor(locked, 'd1')
+    expect(reachableWith(back, new Set()).has('tower')).toBe(true)
+    expect(reachable(back).size).toBe(10)
+    expect(playOrder(back).order).toHaveLength(10)
+    expect(whyStuck(back, 'tower')).toBeNull()
+  })
+
+  it('다른 갈래에 돌아올 열쇠가 있으면 그 방을 망루보다 먼저 들른다', () => {
+    const plan = moveGain(example('lantern'), 't1', 'gate')
+    plan.level.units = plan.level.units.slice(0, 3)
+    plan.level.units[1].needs = ['t1']
+    plan.level.doors = [
+      { id: 'a', a: 'tower', b: 'ruin', opens: 'key', need: 't1' },
+      { id: 'b', a: 'ruin', b: 'gate', need: null }
+    ]
+    expect(ids(playOrder(plan).order)).toEqual(['ruin', 'gate', 'tower'])
+    expect(findings(plan, new Date()).some((one) => one.id === 'untaught:tower:t1' || one.id.startsWith('no-return:'))).toBe(false)
+    const inside = moveGain(plan, 't1', 'tower')
+    expect(ids(playOrder(inside).order)).toEqual(['ruin', 'tower', 'gate'])
+    expect(findings(inside, new Date()).some((one) => one.id.startsWith('no-return:'))).toBe(false)
+
+    const trapped = moveGain(plan, 't1', null)
+    expect(playOrder(trapped).stuck).toEqual([])
+    expect(findings(trapped, new Date()).find((one) => one.id === 'no-return:tower')).toMatchObject({
+      piece: 'tower', severe: false, what: '무너진 망루에 들어가면 돌아올 수 없음'
+    })
+    trapped.level.doors.push({ id: 'c', a: 'tower', b: 'gate', need: null })
+    expect(findings(trapped, new Date()).some((one) => one.id.startsWith('no-return:'))).toBe(false)
+  })
+
+  it('돌아오는 문 하나가 잠기면 그 문 너머 첫 방에만 알린다', () => {
+    const plan = moveGain(example('lantern'), 't1', null)
+    const units = plan.level.units
+    plan.level.doors = units.slice(1).map((unit, i) => ({
+      id: `d${i}`, a: unit.id, b: units[i].id, opens: 'key', need: i === 0 ? 't1' : null
+    }))
+    expect(playOrder(plan).order).toHaveLength(10)
+    expect(findings(plan, new Date()).filter((one) => one.id.startsWith('no-return:')).map((one) => one.piece)).toEqual(['tower'])
+  })
+
+  it('잠금을 바꾸면 옛 열쇠를 세지 않고 저장된 값은 건드리지 않는다', () => {
+    const keyed = setDoorNeed(setDoorOpens(example('lantern'), 'd1', 'key'), 'd1', 't1')
+    for (const opens of ['switch', 'enemy-clear'] as const) {
+      const changed = setDoorOpens(keyed, 'd1', opens)
+      expect(activeDoors(changed)[0].need).toBeNull()
+      expect(reachableWith(changed, new Set()).has('tower')).toBe(true)
+      expect(reachableWith(turnDoor(changed, 'd1'), new Set()).has('tower')).toBe(true)
+      expect(changed.level.doors[0].need).toBe('t1')
+    }
+    for (const id of ['wall', 'g2']) {
+      const locked = setDoorNeed(keyed, 'd1', id)
+      expect(reachableWith(locked, new Set()).has('tower')).toBe(false)
+      expect(reachableWith(turnDoor(locked, 'd1'), new Set()).has('tower')).toBe(true)
+    }
+  })
+
+  it('능력이 필요하면 문을 뒤집어도 양쪽으로 막힌다', () => {
+    const plan = setDoorNeed(example('lantern'), 'd1', 'wall')
+    for (const side of [plan, turnDoor(plan, 'd1')]) {
+      expect(ids(playOrder(side).order)).toEqual(['ruin'])
+      expect(reachable(side).size).toBe(1)
+    }
+  })
+
+  it('돌아가는 길이 잠겨도 시작 방에서 갈 수 있는 다른 갈래를 막힌 방으로 세지 않는다', () => {
+    const plan = example('lantern')
+    plan.level.doors = [
+      { id: 'a', a: 'tower', b: 'ruin', opens: 'key', need: 't1' },
+      { id: 'b', a: 'gate', b: 'ruin', opens: 'key', need: 't1' }
+    ]
+    expect(new Set(ids(playOrder(plan).order))).toEqual(reachable(plan))
+    expect(reachable(plan).size).toBe(3)
   })
 
   it('서랍에 든 방은 지나갈 수 없고, 서랍에 든 능력은 문을 막지 않는다', () => {

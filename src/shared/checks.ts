@@ -1,3 +1,4 @@
+import { gainPairs } from './gains'
 import { mainGenre, SCENE_KIND_LABELS, tensionLabel } from './genres'
 import { josa, minutesText, quoted } from './korean'
 import { activeDoors, activeUnits, levelMinutes, playOrder, reachable, saidMinutes, whyStuck } from './level'
@@ -37,12 +38,19 @@ interface Facts {
   links: Connections
   order: Unit[]
   stuck: Unit[]
+  noReturn: Unit[]
 }
 
 export function findings(plan: Plan, today: Date): Finding[] {
   const facts: Facts = { plan, pieces: activePieces(plan), links: connections(plan), ...playOrder(plan) }
   const found = [
-    ...stuckRooms(facts), ...timeGap(facts), ...untaught(facts), ...noRest(facts), ...storyGaps(facts),
+    ...stuckRooms(facts),
+    ...facts.noReturn.map((unit) => onLevel({
+      id: `no-return:${unit.id}`, piece: unit.id, what: `${unit.name || '이름 없는 방'}에 들어가면 돌아올 수 없음`,
+      why: '시작 방으로 돌아가는 길이 없습니다. 마지막 방으로 정했다면 그대로 두어도 됩니다.',
+      fix: '돌아오는 길 확인하기'
+    })),
+    ...timeGap(facts), ...untaught(facts), ...noRest(facts), ...storyGaps(facts),
     ...unusedPieces(facts), ...oneWay(plan), ...clashes(facts), ...tooLate(plan, today)
   ]
   const reviews = plan.reviews.map(({ id, what, why, screen, piece }): Finding => {
@@ -82,19 +90,20 @@ function timeGap({ plan, order }: Facts): Finding[] {
 
 /** 아직 얻지 못한 것을 요구하는 곳. */
 function untaught({ plan, pieces, order }: Facts): Finding[] {
+  const { idOf } = gainPairs(plan, pieces)
   const have = new Set(active(plan.look.actions).filter((action) => !action.ability).map((action) => action.id))
   return order.flatMap((unit) => {
-    unit.gains.forEach((id) => have.add(id))
+    unit.gains.forEach((id) => have.add(idOf(id)))
     const tested = unit.foes.flatMap((id) => {
       const foe = pieces.get(id)
       return foe?.kind === 'foe' && foe.piece.tests ? [foe.piece.tests] : []
     })
-    const missing = [...new Set([...unit.needs, ...tested])].filter((id) => !have.has(id))
+    const missing = [...new Set([...unit.needs, ...tested].map(idOf))].filter((id) => !have.has(id))
     return missing.flatMap((id) => {
       const need = pieces.get(id)
       if (!need) return []
       const name = pieceName(need)
-      const later = order.find((other) => other.gains.includes(id))
+      const later = order.find((other) => other.gains.some((gain) => idOf(gain) === id))
       return [onLevel({
         id: `untaught:${unit.id}:${id}`, severe: true, piece: unit.id, fix: `「${name}」 획득 시점 앞당기기`,
         what: `${unit.name || plan.words.unit}: 아직 얻지 못한 ${quoted(name, '이', '가')} 필요함`,

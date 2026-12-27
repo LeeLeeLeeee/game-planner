@@ -1,3 +1,4 @@
+import { gainPairs } from './gains'
 import { josa } from './korean'
 import { active, activePieces, pieceName } from './pieces'
 import type { Door, Plan, Shape, Unit } from './plan'
@@ -11,7 +12,12 @@ export function activeDoors(plan: Plan): Door[] {
   const known = activePieces(plan)
   return plan.level.doors
     .filter((door) => known.get(door.a)?.kind === 'unit' && known.get(door.b)?.kind === 'unit')
-    .map((door) => (door.need && !known.has(door.need) ? { ...door, need: null } : door))
+    .map((door) => {
+      if (!door.need) return door
+      // 잠금을 바꾼 뒤 남은 열쇠는 저장한 값만 보존한다.
+      if (door.opens === 'switch' || door.opens === 'enemy-clear' || !known.has(door.need)) return { ...door, need: null }
+      return door
+    })
 }
 
 /** 시작하는 단위. 정한 것이 없거나 서랍에 들었으면 첫 단위. */
@@ -29,6 +35,8 @@ export interface PlayOrder {
   order: Unit[]
   /** 영영 못 가는 단위. 이어진 방에서만 나온다. */
   stuck: Unit[]
+  /** 시작 방으로 돌아올 수 있는 구역을 벗어나는 첫 방. */
+  noReturn: Unit[]
 }
 
 /** 겪는 차례. 보통은 첫째 모양이 정한다. */
@@ -37,7 +45,7 @@ export function playOrder(plan: Plan, shape: Shape = plan.level.shapes[0]): Play
   const units = activeUnits(plan)
   if (shape === 'days') units.sort((a, b) => seasonIndex(plan, a) - seasonIndex(plan, b))
   if (shape === 'fork') units.sort((a, b) => floorOf(a) - floorOf(b))
-  return { order: units, stuck: [] }
+  return { order: units, stuck: [], noReturn: [] }
 }
 
 /** 한 판의 시간에서 단위마다 시작하는 분. */
@@ -86,23 +94,42 @@ export function moneyLeft(plan: Plan): Map<string, number> {
 
 // ── 이어진 방 ──
 
+/** 열쇠는 a → b에만 필요하고, 능력은 양쪽에 필요하다. */
+function roomPaths(plan: Plan) {
+  const pieces = activePieces(plan)
+  const { idOf } = gainPairs(plan, pieces)
+  const doors = activeDoors(plan)
+  const paths = (have: ReadonlySet<string>): Map<string, string[]> => {
+    const next = new Map<string, string[]>()
+    const add = (a: string, b: string): void => {
+      const row = next.get(a) ?? []
+      row.push(b)
+      next.set(a, row)
+    }
+    for (const { a, b, need, opens } of doors) {
+      const open = !need || have.has(idOf(need))
+      if (open) add(a, b)
+      if (open || opens) add(b, a)
+    }
+    return next
+  }
+  return { paths, idOf }
+}
+
 /** 얻은 것이 `have`뿐일 때 갈 수 있는 단위. */
 export function reachableWith(plan: Plan, have: ReadonlySet<string>): Set<string> {
   const start = startUnit(plan)
   if (!start) return new Set()
-  return new Set(distances(start.id, openDoors(activeDoors(plan), have)).keys())
+  const { paths, idOf } = roomPaths(plan)
+  return new Set(distances(start.id, paths(new Set([...have].map(idOf)))).keys())
 }
 
-const openDoors = (doors: Door[], have: ReadonlySet<string>): Door[] => doors.filter((door) => !door.need || have.has(door.need))
-
 /** `from`에서 단위마다 문을 몇 개 지나야 하나. 못 가는 곳은 없다. */
-function distances(from: string, doors: Door[]): Map<string, number> {
+function distances(from: string, paths: Map<string, string[]>): Map<string, number> {
   const steps = new Map([[from, 0]])
   const queue = [from]
   for (let here = queue.shift(); here !== undefined; here = queue.shift()) {
-    for (const door of doors) {
-      if (door.a !== here && door.b !== here) continue
-      const next = door.a === here ? door.b : door.a
+    for (const next of paths.get(here) ?? []) {
       if (steps.has(next)) continue
       steps.set(next, (steps.get(here) ?? 0) + 1)
       queue.push(next)
@@ -126,20 +153,34 @@ export function reachable(plan: Plan): Set<string> {
 /** 방을 도는 차례: 지금 갈 수 있는 가장 가까운 곳부터, 큰 고비는 다른 갈 곳이 없을 때. */
 function roomRoute(plan: Plan): PlayOrder {
   const units = activeUnits(plan)
-  const doors = activeDoors(plan)
+  const { paths, idOf } = roomPaths(plan)
+  const start = startUnit(plan)
+  if (!start) return { order: [], stuck: [], noReturn: [] }
   const have = new Set<string>()
   const order: Unit[] = []
   const x = (unit: Unit): number => unit.byShape.rooms?.x ?? 0
-  for (let here: Unit | null | undefined = startUnit(plan); here;) {
+  for (let here: Unit | undefined = start; here;) {
     order.push(here)
-    here.gains.forEach((id) => have.add(id))
-    const steps = distances(here.id, openDoors(doors, have))
-    const left = units.filter((unit) => steps.has(unit.id) && !order.includes(unit))
-    const calm = left.filter((unit) => !unit.boss)
+    here.gains.forEach((id) => have.add(idOf(id)))
+    const open = paths(have)
+    let steps = distances(here.id, open)
+    const rest = units.filter((unit) => !order.includes(unit))
+    // 돌아갈 수 없는 끝에 닿아도 시작 방에서 갈 수 있는 다른 갈래는 남는다.
+    if (rest.length && !rest.some((unit) => steps.has(unit.id))) steps = distances(start.id, open)
+    const left = rest.filter((unit) => steps.has(unit.id))
     const far = (unit: Unit): number => steps.get(unit.id) ?? 0
-    here = (calm.length ? calm : left).sort((a, b) => far(a) - far(b) || x(a) - x(b))[0]
+    left.sort((a, b) => Number(a.boss) - Number(b.boss) || far(a) - far(b) || x(a) - x(b))
+    // 다른 갈래에서 열쇠를 먼저 챙길 수 있다면, 돌아오는 쪽이 잠긴 방은 미룬다.
+    here = left.find((unit) => {
+      const after = unit.gains.length ? paths(new Set([...have, ...unit.gains.map(idOf)])) : open
+      return distances(unit.id, after).has(start.id)
+    }) ?? left[0]
   }
-  return { order, stuck: units.filter((unit) => !order.includes(unit)).sort((a, b) => x(a) - x(b)) }
+  const final = paths(have)
+  const safe = order.filter((unit) => distances(unit.id, final).has(start.id))
+  const exits = new Set(safe.flatMap((unit) => final.get(unit.id) ?? []))
+  const noReturn = order.filter((unit) => exits.has(unit.id) && !safe.includes(unit))
+  return { order, noReturn, stuck: units.filter((unit) => !order.includes(unit)).sort((a, b) => x(a) - x(b)) }
 }
 
 /** 이 방에 영영 못 가는 까닭. 갈 수 있으면 null. */
@@ -154,17 +195,37 @@ export function whyStuck(plan: Plan, id: string): string | null {
   if (!closed?.need) return `앞에 있는 ${josa(units.get(other(mine[0]))?.name || '방', '이', '가')} 막혀 있어 갈 수 없습니다`
   const need = activePieces(plan).get(closed.need)
   const opens = `문을 열려면 ${josa(need ? pieceName(need) : '무언가', '이', '가')} 필요한데`
-  const homes = [...units.values()].filter((unit) => unit.gains.includes(closed.need ?? ''))
+  const { idOf } = gainPairs(plan)
+  const key = idOf(closed.need)
+  const homes = [...units.values()].filter((unit) => unit.gains.some((id) => idOf(id) === key))
   if (!homes.length) return `${opens}, 얻을 수 있는 방이 없습니다`
   if (homes.some((unit) => unit.id === id)) return `${opens}, 바로 이 방 안에 있습니다`
   return `${opens}, 그것을 얻는 「${homes[0].name || '방'}」에도 갈 수 없습니다`
 }
 
+/** 옛 기획에 짝이 여러 번 적혔어도 겪는 차례에서 맨 먼저 얻은 곳에만 보인다. */
+export function firstGains(plan: Plan, { twins, idOf } = gainPairs(plan)): (unit: Unit) => string[] {
+  if (!twins.size) return (unit) => unit.gains
+  const paired = activeUnits(plan).flatMap((unit) => unit.gains).filter((id) => twins.has(id)).map(idOf)
+  if (new Set(paired).size === paired.length) return (unit) => unit.gains.map(idOf)
+
+  const { order, stuck } = playOrder(plan)
+  const first = new Map<string, string>()
+  for (const unit of [...order, ...stuck]) {
+    for (const id of unit.gains.map(idOf)) {
+      if (twins.has(id) && !first.has(id)) first.set(id, unit.id)
+    }
+  }
+  return (unit) => [...new Set(unit.gains.map(idOf))].filter((id) => !first.has(id) || first.get(id) === unit.id)
+}
+
 /** 얻는 것 하나를 다른 단위로 옮긴다. `to`가 null이면 어디서도 얻지 않는다. */
 export function moveGain(plan: Plan, gain: string, to: string | null): Plan {
+  const { idOf } = gainPairs(plan)
+  const target = idOf(gain)
   const units = plan.level.units.map((unit) => {
-    const gains = unit.gains.filter((id) => id !== gain)
-    if (unit.id === to) return { ...unit, gains: [...gains, gain] }
+    const gains = unit.gains.filter((id) => idOf(id) !== target)
+    if (unit.id === to) return { ...unit, gains: [...gains, target] }
     return gains.length === unit.gains.length ? unit : { ...unit, gains }
   })
   return { ...plan, level: { ...plan.level, units } }

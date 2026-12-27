@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { doorText } from '../../shared/goal'
-import { goodHomes, reachable, whyStuck } from '../../shared/level'
+import { firstGains, goodHomes, reachable, whyStuck } from '../../shared/level'
 import { activePieces, pieceName } from '../../shared/pieces'
 import type { Unit } from '../../shared/plan'
 import { useMade } from '../game/context'
@@ -18,6 +18,7 @@ export function RoomsShape({ lit }: { lit: ReadonlySet<string> | null }) {
   const { dragging, begin } = useGainDrag()
   const [openDoor, setOpenDoor] = useState<string | null>(null)
   const pieces = activePieces(plan)
+  const gainsOf = firstGains(plan)
   const canGo = reachable(plan)
   const good = dragging ? goodHomes(plan, dragging) : null
   const reason = selected ? whyStuck(plan, selected) : null
@@ -48,7 +49,7 @@ export function RoomsShape({ lit }: { lit: ReadonlySet<string> | null }) {
             <RoomPicture unit={unit} />
             {(isStart || unit.boss) && <i className="room-tag">{isStart ? '시작' : '보스'}</i>}
             <div className="room-gains">
-              {unit.gains.flatMap((id) => pieces.get(id) ?? []).map((ref) => <button key={ref.piece.id} title="끌어서 다른 방으로 옮기기" onPointerDown={(event) => begin(event, ref.piece.id)}>{pieceName(ref)}</button>)}
+              {gainsOf(unit).flatMap((id) => pieces.get(id) ?? []).map((ref) => <button key={ref.piece.id} title="끌어서 다른 방으로 옮기기" onPointerDown={(event) => begin(event, ref.piece.id)}>{pieceName(ref)}</button>)}
             </div>
             <span className="room-name"><ConfDot conf={unit.conf} /><PieceText kind="unit" piece={unit} field="name" placeholder={`${plan.words.unit} 이름`} /><MadeTag id={unit.id} /></span>
           </>

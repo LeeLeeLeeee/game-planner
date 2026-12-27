@@ -1,3 +1,4 @@
+import { gainPairs, namesakes } from './gains'
 import { newId } from './id'
 import { minutesText } from './korean'
 import { activeUnits, moveGain, playOrder } from './level'
@@ -85,22 +86,9 @@ export interface GrowthColumn {
   missing: PieceRef[]
 }
 
-const plainName = (ref: PieceRef): string => pieceName(ref).replaceAll(/\s/g, '')
-
-/** 이 성장과 이름이 같은 아이템이나 행동. 이어져 있으면 같은 것이고, 아니면 사람에게 물어볼 것이다. */
-function namesakes(plan: Plan, pieces: Map<string, PieceRef>, step: PieceRef): { same: PieceRef | null; maybe: PieceRef | null } {
-  const found = [...pieces.values()].filter((ref) => (ref.kind === 'item' || ref.kind === 'action') && step.piece.id !== ref.piece.id && ref.piece.name && plainName(ref) === plainName(step))
-  const same = found.find((ref) => plan.links.some((link) => joins(link, step.piece.id, ref.piece.id))) ?? null
-  return { same, maybe: same ? null : found[0] ?? null }
-}
-
 /** 성장과 같은 것으로 이은 아이템이나 행동, 또는 그 반대. 없으면 null. */
 export function sameAs(plan: Plan, id: string): PieceRef | null {
-  const pieces = activePieces(plan)
-  const ref = pieces.get(id)
-  if (!ref) return null
-  if (ref.kind === 'step') return namesakes(plan, pieces, ref).same
-  return [...pieces.values()].find((other) => other.kind === 'step' && namesakes(plan, pieces, other).same?.piece.id === id) ?? null
+  return gainPairs(plan).twins.get(id) ?? null
 }
 
 /** 이름만 같고 아직 안 이어진 아이템이나 행동. */
@@ -119,13 +107,7 @@ export function joinSame(plan: Plan, step: string, id: string): Plan {
 /** 겪는 차례대로 놓은 레벨과, 거기서 처음 얻는 것. `loose`는 언제 얻는지 안 정한 성장과 능력. */
 export function growthLine(plan: Plan): { columns: GrowthColumn[]; loose: Gain[] } {
   const pieces = activePieces(plan)
-  const twins = new Map<string, PieceRef>()
-  for (const step of pieces.values()) {
-    const same = step.kind === 'step' ? namesakes(plan, pieces, step).same : null
-    if (!same || twins.has(same.piece.id)) continue
-    twins.set(step.piece.id, same)
-    twins.set(same.piece.id, step)
-  }
+  const { twins, idOf } = gainPairs(plan, pieces)
   const shown = new Set<string>()
   // 같은 것이 두 곳에 적혀 있으면 먼저 오는 곳에 한 번만 보인다.
   const cards = (refs: PieceRef[]): Gain[] => refs.flatMap((ref) => {
@@ -142,15 +124,11 @@ export function growthLine(plan: Plan): { columns: GrowthColumn[]; loose: Gain[]
   const columns = [...order, ...stuck].map((unit): GrowthColumn => {
     const when = stuck.includes(unit) ? '아직 갈 수 없음' : plan.level.shapes[0] === 'fork' ? '' : at ? `${minutesText(at)}쯤` : '시작'
     at += unit.minutes
-    unit.gains.forEach((id) => have.add(id))
-    return { unit, when, gains: cards(find(unit.gains)), missing: find(unit.needs.filter((id) => !have.has(id))) }
+    unit.gains.forEach((id) => have.add(idOf(id)))
+    return { unit, when, gains: cards(find(unit.gains)), missing: find([...new Set(unit.needs.map(idOf))].filter((id) => !have.has(id))) }
   })
   return { columns, loose: cards([...pieces.values()].filter((ref) => ref.kind === 'step' || (ref.kind === 'action' && ref.piece.ability))) }
 }
 
 /** 처음 얻는 곳을 옮긴다. 하나로 보이는 성장이면 아이템이나 행동 쪽에만 적어, 레벨에서도 한 번만 나온다. */
-export function moveOpening(plan: Plan, id: string, to: string | null): Plan {
-  const step = activePieces(plan).get(id)?.kind === 'step'
-  const same = step ? sameAs(plan, id) : null
-  return same ? moveGain(moveGain(plan, id, null), same.piece.id, to) : moveGain(plan, id, to)
-}
+export const moveOpening = moveGain

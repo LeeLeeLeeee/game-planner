@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { newId } from '../../shared/id'
-import { activeUnits, moneyLeft, seasonIndex } from '../../shared/level'
+import { firstGains, activeUnits, moneyLeft, seasonIndex } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Unit } from '../../shared/plan'
 import { usePlan } from '../plan/context'
@@ -19,6 +19,7 @@ export function DaysShape() {
   const units = activeUnits(plan)
   const left = moneyLeft(plan)
   const pieces = activePieces(plan)
+  const gainsOf = firstGains(plan)
   const most = Math.max(10, ...units.flatMap((unit) => [unit.byShape.days?.income ?? 0, unit.byShape.days?.spend ?? 0]))
   const putSeasons = (next: typeof seasons, label: string): void => edit((before) => ({ ...before, level: { ...before.level, seasons: next } }), label)
 
@@ -69,7 +70,7 @@ export function DaysShape() {
               <div>
                 {here.map((unit) => {
                   const money = unit.byShape.days
-                  const gains = unit.gains.flatMap((id) => pieces.get(id) ?? [])
+                  const gains = gainsOf(unit).flatMap((id) => pieces.get(id) ?? [])
                   const rest = left.get(unit.id) ?? 0
                   return (
                     <PieceBox key={unit.id} id={unit.id} className={`day-unit ${drag?.id === unit.id ? 'dragged' : ''}`} title="다른 계절로 끌거나 ← → 키로 옮기기" data-drop="unit" data-drop-id={unit.id} onPointerDown={move(unit)} onKeyDown={step(unit)}>

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Plan } from '../../src/shared/plan'
+import { planBrief } from '../../src/shared/brief'
+import { digest } from '../../src/shared/ideaDigest'
 import { blankPlan } from '../../src/shared/blank'
 import { findings } from '../../src/shared/checks'
 import { takeOut } from '../../src/shared/edit'
-import { addLink, removeLink } from '../../src/shared/links'
+import { firstGains } from '../../src/shared/level'
+import { firstHome } from '../../src/shared/grid'
+import { addLink, connections, removeLink } from '../../src/shared/links'
 import { pieceName } from '../../src/shared/pieces'
 import { addFlow, flowsOf, freeRuleSpot, growthLine, joinSame, maybeSame, moveOpening, oneSided, turnFlow } from '../../src/shared/rules'
 import { example, EXAMPLES } from './examples'
@@ -91,6 +95,51 @@ describe('성장의 줄', () => {
     expect(growthLine(old('lantern')).loose.map(({ ref }) => ref.piece.id)).toEqual(['g2'])
     expect(growthLine(old('shop')).loose.map(({ ref }) => ref.piece.id)).toEqual(['g1'])
   })
+  it('성장으로 제습기를 얻어도 설비가 필요한 주에 경고하지 않고, 연결을 풀면 따로 센다', () => {
+    const plan = example('shop')
+    plan.level.units[1].gains.push('g2')
+    const before = structuredClone(plan)
+    const missing = (one: Plan) => findings(one, TODAY).filter((item) => item.id === 'untaught:q3:i4')
+    expect(growthLine(plan).columns[2].missing).toEqual([])
+    expect(missing(plan)).toEqual([])
+    expect(firstHome(plan, 'i4')?.id).toBe('q2')
+    const linked = connections(plan)
+    expect(linked.get('q2')?.has('i4')).toBe(true)
+    expect(linked.get('q2')?.has('g2')).toBe(false)
+    expect(linked.get('q4')?.has('i4')).toBe(false)
+    expect(plan).toEqual(before)
+    const apart = removeLink(plan, 'g2', 'i4')
+    expect(missing(apart)).toHaveLength(1)
+    expect(firstHome(apart, 'i4')?.id).toBe('q4')
+  })
+
+  it('설비 쪽에서 옮기거나 빼도 두 기록을 함께 정리하며 성장 조건도 충족한다', () => {
+    const plan = example('shop')
+    plan.level.units[1].gains.push('i4', 'g2')
+    plan.level.units[2].needs.push('g2')
+    const gainsOf = firstGains(plan)
+    expect(gainsOf(plan.level.units[1]).filter((id) => id === 'i4' || id === 'g2')).toEqual(['i4'])
+    expect(gainsOf(plan.level.units[3])).not.toContain('i4')
+    const moved = moveOpening(plan, 'i4', 'q1')
+    expect([homes(moved, 'i4'), homes(moved, 'g2')]).toEqual([['q1'], []])
+    expect(growthLine(moved).columns[2].missing).toEqual([])
+    const gone = moveOpening(plan, 'i4', null)
+    expect([homes(gone, 'i4'), homes(gone, 'g2')]).toEqual([[], []])
+    expect(growthLine(gone).columns[2].missing.map(pieceName)).toEqual(['제습기'])
+  })
+
+  it('기획서와 AI 요청은 필요한 성장과 설비를 설비 한 번으로 적는다', () => {
+    const plan = example('shop')
+    plan.level.units[2].needs = ['g2', 'i4']
+    const brief = planBrief(plan)
+    expect(brief).toContain('필요한 것: 제습기')
+    expect(brief).not.toContain('제습기, 제습기')
+    const { text, ids } = digest(plan)
+    const number = [...ids].find(([, id]) => id === 'i4')?.[0]
+    expect(text.split('\n').find((line) => line.includes('째 장마 첫 주'))?.split('있어야 하는 것: ')[1]).toBe(`[${number}]`)
+    expect(plan.level.units[2].needs).toEqual(['g2', 'i4'])
+  })
+
   it('이름만 같으면 그대로 두고, 합치면 하나가 된다', () => {
     const apart = removeLink(old('lantern'), 'g1', 'lamp')
     expect(cards(apart).filter((name) => name === '등불 던지기')).toHaveLength(2)

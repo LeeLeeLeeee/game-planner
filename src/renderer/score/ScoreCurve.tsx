@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { mainGenre, tensionLabel } from '../../shared/genres'
 import { minutesText } from '../../shared/korean'
-import { playOrder } from '../../shared/level'
+import { firstGains, playOrder } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Scene, Shape, Unit } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
@@ -76,6 +76,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
     return Math.max(minuteStep, Math.round((unit.minutes + dx * perPixel) / minuteStep) * minuteStep)
   }
   const pieces = activePieces(plan)
+  const gainsOf = firstGains(plan)
   const seen = new Set<string>()
 
   const dragPoint = (unit: Unit) => (event: React.PointerEvent): void => {
@@ -140,7 +141,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
         })
         const fresh = new Set(foes.filter((foe) => !seen.has(foe.id)).map((foe) => foe.id))
         foes.forEach((foe) => seen.add(foe.id))
-        const gains = unit.gains.flatMap((id) => pieces.get(id) ?? [])
+        const gains = gainsOf(unit).flatMap((id) => pieces.get(id) ?? [])
         const y = tensionY(tensionOf(unit), box)
         return (
           <div key={unit.id}>

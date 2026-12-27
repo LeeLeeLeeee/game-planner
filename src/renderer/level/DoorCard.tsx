@@ -1,6 +1,7 @@
 import { removeDoor, setDoorNeed, setDoorOpens, turnDoor } from '../../shared/edit'
 import { OPENS_LABELS } from '../../shared/goal'
 import { josa, quoted } from '../../shared/korean'
+import { activeDoors } from '../../shared/level'
 import { active, activePieces, itemsOf, pieceName } from '../../shared/pieces'
 import { DOOR_OPENS } from '../../shared/plan'
 import { usePlan } from '../plan/context'
@@ -8,7 +9,7 @@ import { usePlan } from '../plan/context'
 /** 고른 문의 조건. 여는 방법은 게임에 그대로 전달되고, 필요한 능력은 아직 메모로만 전달된다. */
 export function DoorCard({ id, close }: { id: string; close: () => void }) {
   const { plan, edit } = usePlan()
-  const door = plan.level.doors.find((one) => one.id === id)
+  const door = activeDoors(plan).find((one) => one.id === id)
   if (!door) return null
   const pieces = activePieces(plan)
   const nameOf = (piece: string): string => { const ref = pieces.get(piece); return ref ? pieceName(ref) : '방' }

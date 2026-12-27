@@ -1,3 +1,4 @@
+import { gainPairs } from './gains'
 import { GENRE_AXES, type AxisIdea } from './genres'
 import { newId } from './id'
 import { playOrder } from './level'
@@ -234,7 +235,10 @@ export function unitsInOrder(plan: Plan): Unit[] {
 }
 
 /** 처음 얻는 곳: 겪는 차례에서 이것을 얻는 첫 단위. */
-export const firstHome = (plan: Plan, id: string): Unit | null => unitsInOrder(plan).find((unit) => unit.gains.includes(id)) ?? null
+export function firstHome(plan: Plan, id: string): Unit | null {
+  const { idOf } = gainPairs(plan)
+  return unitsInOrder(plan).find((unit) => unit.gains.some((gain) => idOf(gain) === idOf(id))) ?? null
+}
 
 /** 적이 나오는 곳. */
 export const homesOf = (plan: Plan, id: string): Unit[] => unitsInOrder(plan).filter((unit) => unit.foes.includes(id))

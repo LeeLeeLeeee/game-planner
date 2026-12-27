@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { gainPairs } from '../../shared/gains'
+import { firstGains, moveGain } from '../../shared/level'
 import { newId } from '../../shared/id'
 import { active, activePieces, itemsOf, type PieceRef } from '../../shared/pieces'
 import type { Unit } from '../../shared/plan'
@@ -17,7 +19,8 @@ import './card.css'
 export function gainRefs(plan: Parameters<typeof itemsOf>[0]): PieceRef[] {
   const ids = [...itemsOf(plan, 'item'), ...active(plan.look.actions).filter((action) => action.ability), ...active(plan.rules.steps)].map((one) => one.id)
   const pieces = activePieces(plan)
-  return ids.flatMap((id) => pieces.get(id) ?? [])
+  const { idOf } = gainPairs(plan, pieces)
+  return [...new Set(ids.map(idOf))].flatMap((id) => pieces.get(id) ?? [])
 }
 export function foeRefs(plan: Parameters<typeof itemsOf>[0]): PieceRef[] {
   const pieces = activePieces(plan)
@@ -41,10 +44,22 @@ export function UnitCard({ unit, badge, warning }: { unit: Unit; badge?: ReactNo
 
 /** 고른 단위에서 더 고칠 것. 카드가 목록 안에 있는 모양에서는 카드 아래에 이어서 편다. */
 export function UnitMore({ unit, line = false }: { unit: Unit; line?: boolean }) {
-  const { plan, set, shape } = usePlan()
+  const { plan, set, edit, shape } = usePlan()
   const { begin } = useGainDrag()
   const foes = foeRefs(plan)
   const gains = gainRefs(plan)
+  const pairs = gainPairs(plan)
+  const here = firstGains(plan, pairs)(unit)
+  const { idOf } = pairs
+  const needs = unit.needs.map(idOf)
+  const toggleGain = (id: string): void => {
+    if (!pairs.twins.has(id)) return set('unit', unit.id, { gains: toggled(unit.gains, id) })
+    edit((before) => moveGain(before, id, here.includes(id) ? null : unit.id), '처음 얻는 곳 바꾸기')
+  }
+  const toggleNeed = (id: string): void => {
+    const next = needs.includes(id) ? unit.needs.filter((one) => idOf(one) !== id) : [...unit.needs, id]
+    set('unit', unit.id, { needs: next })
+  }
   // 시간이나 철로 나눈 단위는 방이 아니다. 이미 적은 것이 있으면 어디서든 보인다.
   const isRoom = shape !== 'time' && shape !== 'days'
   return (
@@ -54,8 +69,8 @@ export function UnitMore({ unit, line = false }: { unit: Unit; line?: boolean })
       {shape === 'regions' && <Todos unit={unit} />}
       {(isRoom || unit.goal) && <GoalLine unit={unit} />}
       <ChipPick drop={{ kind: 'unit', id: unit.id }} label={plan.sets.find((one) => one.role === 'foe')?.name || plan.words.foe} options={foes} on={unit.foes} onToggle={(id) => set('unit', unit.id, { foes: toggled(unit.foes, id) })} />
-      <ChipPick drop={{ kind: 'unit', id: unit.id }} onGrab={begin} label="처음 얻는 것" options={gains} on={unit.gains} onToggle={(id) => set('unit', unit.id, { gains: toggled(unit.gains, id) })} />
-      <ChipPick drop={{ kind: 'need', id: unit.id }} label="꼭 필요한 것" options={gains} on={unit.needs} onToggle={(id) => set('unit', unit.id, { needs: toggled(unit.needs, id) })} />
+      <ChipPick drop={{ kind: 'unit', id: unit.id }} onGrab={begin} label="처음 얻는 것" options={gains} on={here} onToggle={toggleGain} />
+      <ChipPick drop={{ kind: 'need', id: unit.id }} label="꼭 필요한 것" options={gains} on={needs} onToggle={toggleNeed} />
       <Looks unit={unit} isRoom={isRoom} />
     </div>
   )

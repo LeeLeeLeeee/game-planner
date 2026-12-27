@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { gainPairs } from '../../shared/gains'
+import { moveGain } from '../../shared/level'
 import { pieceName, updatePiece, type PieceRef } from '../../shared/pieces'
 import { josa } from '../../shared/korean'
 import type { Unit } from '../../shared/plan'
@@ -29,7 +31,12 @@ export function UnitTray() {
       return
     }
     const field = ref.kind === 'foe' ? 'foes' : group === 'need' ? 'needs' : 'gains'
-    if (unit[field].includes(id)) {
+    const { twins, idOf } = gainPairs(plan)
+    if (field === 'gains' && twins.has(id)) {
+      edit((before) => moveGain(before, id, to), label)
+      return
+    }
+    if (unit[field].some((one) => idOf(one) === id)) {
       say(`${josa(pieceName(ref), '은', '는')} 이미 들어 있습니다`)
       return
     }

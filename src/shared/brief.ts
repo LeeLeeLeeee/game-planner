@@ -1,8 +1,9 @@
 import type { GameReading } from './game'
+import { gainPairs } from './gains'
 import { GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel, VIEW_LABELS } from './genres'
 import { doorText, goalText } from './goal'
 import { minutesText } from './korean'
-import { activeDoors, playOrder, startUnit } from './level'
+import { firstGains, activeDoors, playOrder, startUnit } from './level'
 import type { GameView } from './match'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
@@ -14,6 +15,8 @@ import type { Plan, Unit } from './plan'
 export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameView }): string {
   const { intro, world, story, rules, look, words, level } = plan
   const pieces = activePieces(plan)
+  const pairs = gainPairs(plan, pieces)
+  const gainsOf = firstGains(plan, pairs)
   const names = (ids: (string | null)[]): string => ids.flatMap((id) => (id && pieces.has(id) ? [pieceName(pieces.get(id) as PieceRef)] : [])).join(', ')
   const { order, stuck } = playOrder(plan)
 
@@ -21,7 +24,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     `### ${at} ${unit.name || '이름 없음'}`, unit.line,
     list([
       noted('긴장도', `${unit.tension}/5 (${tensionLabel(plan, unit.tension)})${unit.boss ? ', 큰 고비' : ''}`), noted('플레이 시간', minutesText(unit.minutes)),
-      noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(unit.gains)), noted('필요한 것', names(unit.needs)), noted('목표', goalText(plan, unit))
+      noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(gainsOf(unit))), noted('필요한 것', names([...new Set(unit.needs.map(pairs.idOf))])), noted('목표', goalText(plan, unit))
     ])
   ].filter(Boolean).join('\n\n')
   const doors = activeDoors(plan).map((door) => `${names([door.a])} ${door.opens ? '→' : '↔'} ${names([door.b])}${door.need || door.opens ? ` (${doorText(door, pieces)} 필요)` : ''}`)

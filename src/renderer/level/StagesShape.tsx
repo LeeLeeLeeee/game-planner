@@ -1,5 +1,5 @@
 import { movePiece } from '../../shared/edit'
-import { playOrder } from '../../shared/level'
+import { firstGains, playOrder } from '../../shared/level'
 import { activePieces, pieceName, type PieceRef } from '../../shared/pieces'
 import { Glyph } from '../art/Glyph'
 import { MadeTag } from '../game/GameArt'
@@ -17,6 +17,7 @@ export function StagesShape() {
   const { order, stuck } = playOrder(plan)
   const units = [...order, ...stuck]
   const pieces = activePieces(plan)
+  const gainsOf = firstGains(plan)
   const seen = new Set<string>()
   // 차례를 첫째 모양이 정할 때는 여기서 끌어도 바뀌지 않으므로 까닭을 알린다.
   const canMove = first === 'stages' || first === 'time' || first === 'regions' || first === 'free'
@@ -28,7 +29,7 @@ export function StagesShape() {
   return (
     <div className="stages">
       {units.map((unit, index) => {
-        const all = [...new Set([...unit.gains, ...unit.foes])].flatMap((id) => pieces.get(id) ?? [])
+        const all = [...new Set([...gainsOf(unit), ...unit.foes])].flatMap((id) => pieces.get(id) ?? [])
         const fresh = all.filter((ref) => !seen.has(ref.piece.id))
         const mixed = all.filter((ref) => seen.has(ref.piece.id))
         all.forEach((ref) => seen.add(ref.piece.id))
