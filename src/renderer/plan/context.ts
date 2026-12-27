@@ -1,5 +1,6 @@
 import { createContext, useContext, type RefObject } from 'react'
 import type { NextStep } from '../../shared/checks'
+import type { When } from '../../shared/make'
 import type { Connections } from '../../shared/links'
 import type { PieceKind, PieceTypes } from '../../shared/pieces'
 import type { Added } from '../../shared/edit'
@@ -31,6 +32,7 @@ export interface PlanContextValue {
   /** 더하면서 다른 것도 함께 고칠 때. `keep`이면 고른 것을 그대로 두고 새 조각의 이름만 적게 한다. */
   create: (kind: PieceKind, make: (plan: Plan) => Added, label: string, keep?: boolean) => void
   addUnit: (after: string | null) => void
+  move: (id: string, when: When) => void
   remove: (id: string) => void
   selected: string | null
   /** 누른 조각. 잇는 중이면 고른 것과 잇거나 끊는다. */

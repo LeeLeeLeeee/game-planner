@@ -19,7 +19,11 @@ const COLUMNS: { when: When; name: string; empty: string }[] = [
 
 /** 왼쪽 줄에서 세는 것 가운데, 서랍에 든 것. */
 const parked = (plan: Plan): PieceRef[] => drawer(plan).filter((ref) => ref.kind !== 'work' && pieceName(ref) !== '이름 없음' && amountFor(plan, ref))
-const daysOf = (plan: Plan, ref: PieceRef): number => (ref.kind === 'work' ? ref.piece.days : amountFor(plan, ref)?.daysEach ?? 0)
+function daysOf(plan: Plan, ref: PieceRef): number {
+  if (ref.kind === 'work') return ref.piece.days
+  const amount = amountFor(plan, ref)
+  return amount?.doneIds?.includes(ref.piece.id) ? 0 : amount?.daysEach ?? 0
+}
 
 /** 이번, 다음 게임, 버림. 할 일과 왼쪽에서 끌어 온 것을 나눈다. */
 export function WhenColumns({ carry, onMove }: { carry: Carry; onMove: (id: string, when: When) => void }) {
@@ -48,13 +52,14 @@ export function WhenColumns({ carry, onMove }: { carry: Carry; onMove: (id: stri
 function Card({ item, days, carry }: { item: PieceRef; days: number; carry: Carry }) {
   const { plan } = usePlan()
   const { id } = item.piece
+  const done = amountFor(plan, item)?.doneIds?.includes(id)
   const hasMark = item.kind === 'person' || item.kind === 'item' || item.kind === 'foe'
   return (
     <PieceBox id={id} className={`when-card ${item.kind === 'work' && item.piece.clash && item.piece.when === 'now' ? 'clash' : ''} ${carry.carried === id ? 'dragged' : ''}`} onPointerDown={(event) => carry.begin(event, id, pieceName(item), [SORT])}>
       <i className="grip" aria-hidden="true" />
       {hasMark && <Mark piece={item.piece} size={18} />}
       <div>
-        {item.kind === 'work' ? <WorkText work={item.piece} /> : <><b>{pieceName(item)}</b><small>{item.set?.name || kindLabel(plan, item.kind)}, {days}일</small></>}
+        {item.kind === 'work' ? <WorkText work={item.piece} /> : <><b>{pieceName(item)}</b><small>{item.set?.name || kindLabel(plan, item.kind)}, {done ? '완료' : `${days}일`}</small></>}
       </div>
     </PieceBox>
   )

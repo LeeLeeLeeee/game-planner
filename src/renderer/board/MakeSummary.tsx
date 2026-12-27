@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { activeUnits } from '../../shared/level'
-import { aboutWhen, countOf, daysLeft, endDate } from '../../shared/make'
+import { aboutWhen, countOf, daysLeft, doneCount, endDate, updateAmount } from '../../shared/make'
 import { active } from '../../shared/pieces'
 import type { Amount, Plan } from '../../shared/plan'
+import { useGame } from '../game/context'
 import { usePlan } from '../plan/context'
 import { PieceText, ZoneLink } from '../plan/parts'
-import { Num } from '../amount/Num'
+import { DoneNum, Num } from '../amount/Num'
 import { WeekDays } from '../amount/EndLine'
 import { ChoiceChips } from '../detail/pickers'
 import { Popover } from '../ui/Popover'
@@ -26,7 +27,8 @@ export function MakeSummary() {
       <div className="bars">
         {amounts.map((amount) => {
           const count = countOf(plan, amount)
-          return <span key={amount.id} title={`${amount.name} ${count}개, 완료 ${amount.done}개`}><i style={{ height: 4 + (count / most) * 46 }}><u style={{ height: `${count ? Math.min(1, amount.done / count) * 100 : 0}%` }} /></i><em>{count}</em><small>{amount.name}</small></span>
+          const done = doneCount(plan, amount)
+          return <span key={amount.id} title={`${amount.name} ${count}개, 완료 ${done}개`}><i style={{ height: 4 + (count / most) * 46 }}><u style={{ height: `${count ? done / count * 100 : 0}%` }} /></i><em>{count}</em><small>{amount.name}</small></span>
         })}
       </div>
     </section>
@@ -38,10 +40,11 @@ const WHENS = [{ value: 'now', label: '이번 게임' }, { value: 'next', label:
 function MakeEditor() {
   const { plan, edit, add, set } = usePlan()
   const { make } = plan
+  const { view } = useGame()
   /** 주당 작업일을 끄는 동안의 기획. */
   const [held, setHeld] = useState<Plan | null>(null)
   const put = (values: Partial<Plan['make']>, group?: string): void => edit((before) => ({ ...before, make: { ...before.make, ...values } }), '제작 분량', group)
-  const putAmount = (id: string, values: Partial<Amount>): void => put({ amounts: make.amounts.map((amount) => (amount.id === id ? { ...amount, ...values } : amount)) }, `amount:${id}`)
+  const putAmount = (id: string, values: Partial<Amount>): void => edit((before) => updateAmount(before, id, values, view), '제작 분량', `amount:${id}`)
   const number = (value: number, label: string, onChange: (value: number) => void, step = 1) => (
     <Num value={value} label={label} step={step} onChange={onChange} />
   )
@@ -56,7 +59,7 @@ function MakeEditor() {
             <tr key={amount.id}>
               <th>{amount.name}</th>
               <td>{amount.counts && amount.count === null ? `${countOf(plan, amount)} (자동 집계)` : number(countOf(plan, amount), `${amount.name} 개수`, (count) => putAmount(amount.id, { count }))}</td>
-              <td>{number(amount.done, `${amount.name} 완료 개수`, (done) => putAmount(amount.id, { done }))}</td>
+              <td><DoneNum value={doneCount(plan, amount)} label={`${amount.name} 완료 개수`} onChange={(done) => putAmount(amount.id, { done })} /></td>
               <td>{number(amount.daysEach, `${amount.name} 개당 작업일`, (daysEach) => putAmount(amount.id, { daysEach, recorded: false, said: true }), 0.5)}</td>
             </tr>
           ))}

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { findings } from '../../src/shared/checks'
 import { activeUnits } from '../../src/shared/level'
 import {
-  betweenText, countOf, countSource, daysLeft, endDate, endRange, inGameCount, lateDays, madeRecord, piecesOf, setCount, sortInto, spanText, uncounted, updateAmount, whenOf
+  amountDays, betweenText, countOf, doneCount, countSource, daysLeft, endDate, endRange, inGameCount, lateDays, madeRecord, piecesOf, setCount, sortInto, spanText, uncounted, updateAmount, whenOf
 } from '../../src/shared/make'
-import { compareGame } from '../../src/shared/match'
+import { compareGame, setNoArt } from '../../src/shared/match'
 import { active, findPiece, updatePiece } from '../../src/shared/pieces'
 import type { Amount, Plan } from '../../src/shared/plan'
 import { example, EXAMPLES } from './examples'
@@ -78,6 +78,88 @@ describe('나누기', () => {
     expect([word.count, amountOf(later, word.id).count, amountOf(sortInto(later, id, 'never'), word.id).count, amountOf(sortInto(later, id, 'now'), word.id).count]).toEqual([40, 39, 39, 40])
     const few = updateAmount(plan, word.id, { count: 3 })
     expect(amountOf(sortInto(few, id, 'next'), word.id).count).toBe(3)
+  })
+
+  it('완료한 대걸레를 미뤄도 물호스에 완료 표시가 옮겨가지 않는다', () => {
+    const plan = updateAmount(example('hunt'), 'item', { done: 1 })
+    const days = (one: Plan) => amountDays(one, amountOf(one, 'item'))
+    expect(days(plan)).toBe(14)
+    const later = sortInto(plan, 't8', 'next')
+    expect(days(later)).toBe(12)
+    const moved = sortInto(sortInto(later, 't8', 'now'), 't1', 'next')
+    expect(days(moved)).toBe(14)
+    expect(amountOf(moved, 'item')).toMatchObject({ done: 0, doneIds: ['t1'] })
+    const back = sortInto(updateAmount(moved, 'item', { done: 1 }), 't1', 'now')
+    expect(amountOf(back, 'item')).toMatchObject({ done: 2, doneIds: ['t1', 't2'] })
+    expect(days(back)).toBe(12)
+  })
+
+  it('완료 수만 적으면 처음 미루기 전까지 도구를 정하지 않는다', () => {
+    const plan = updateAmount(example('hunt'), 'item', { done: 3 })
+    expect(amountOf(plan, 'item').doneIds).toBeUndefined()
+    const later = sortInto(plan, 't1', 'next', false)
+    expect(amountOf(later, 'item')).toMatchObject({ done: 3, doneIds: ['t2', 't3', 't4'] })
+    expect(amountDays(later, amountOf(later, 'item'))).toBe(8)
+  })
+
+  it('옛 기획의 완료 수는 열 때 그대로 두고 처음 미룰 때 답한 도구를 기억한다', () => {
+    const plan = example('hunt')
+    const tools = amountOf(plan, 'item')
+    tools.done = 1
+    expect(doneCount(plan, tools)).toBe(1)
+    expect(tools.doneIds).toBeUndefined()
+    const yes = sortInto(plan, 't8', 'next', true)
+    expect(amountOf(yes, 'item')).toMatchObject({ done: 0, doneIds: ['t8'] })
+    const no = sortInto(plan, 't1', 'next', false)
+    expect(amountOf(no, 'item')).toMatchObject({ done: 1, doneIds: ['t2'] })
+    expect(amountOf(sortInto(no, 't2', 'never'), 'item').done).toBe(0)
+    expect(tools.doneIds).toBeUndefined()
+  })
+
+  it('개수를 한 글자씩 적어도 완료 개수와 개별 표시가 돌아온다', () => {
+    const plan = example('hunt')
+    const tools = amountOf(plan, 'item')
+    tools.count = 12
+    tools.done = 8
+    const short = updateAmount(plan, 'item', { count: 1 })
+    expect(doneCount(short, amountOf(short, 'item'))).toBe(1)
+    expect(amountOf(short, 'item').done).toBe(8)
+    expect(amountOf(updateAmount(short, 'item', { count: 15 }), 'item').done).toBe(8)
+    const marked = updateAmount(plan, 'item', { doneIds: piecesOf(plan, tools).map(({ piece }) => piece.id), doneUnnamed: 2 })
+    const larger = updateAmount(updateAmount(marked, 'item', { count: 1 }), 'item', { count: 15 })
+    expect(amountOf(larger, 'item')).toMatchObject({ done: 10, doneIds: amountOf(marked, 'item').doneIds, doneUnnamed: 2 })
+    tools.count = null
+    expect(amountOf(setNoArt(setNoArt(plan, ['t1'], true), ['t1'], false), 'item').done).toBe(8)
+  })
+
+  it('남은 개수를 넘는 옛 기록을 제한하고 완료한 도구를 빼거나 복원할 때 다시 센다', () => {
+    const plan = sortInto(sortInto(example('hunt'), 't1', 'next'), 't2', 'next')
+    const tools = amountOf(plan, 'item')
+    tools.done = 7
+    expect(doneCount(plan, tools)).toBe(6)
+    expect(tools.done).toBe(7)
+    expect(amountOf(updateAmount(plan, 'item', { daysEach: 3 }), 'item').done).toBe(7)
+    const moved = sortInto(plan, 't3', 'next', true)
+    expect(amountOf(moved, 'item').done).toBe(5)
+    const back = sortInto(moved, 't3', 'now')
+    expect(amountOf(back, 'item').done).toBe(6)
+    expect(amountOf(updateAmount(back, 'item', { done: 12 }), 'item').done).toBe(6)
+    expect(amountOf(updateAmount(back, 'item', { count: 3 }), 'item').done).toBe(3)
+  })
+
+  it('직접 늘린 이름 없는 칸의 완료 수와 개별 도구의 표시를 함께 보존한다', () => {
+    const plan = updateAmount(example('hunt'), 'item', { count: 10, done: 9 })
+    const moved = sortInto(plan, 't1', 'next')
+    expect(amountOf(moved, 'item')).toMatchObject({ count: 9, done: 8, doneUnnamed: 1 })
+    const back = sortInto(moved, 't1', 'now')
+    expect(amountOf(back, 'item')).toMatchObject({ count: 10, done: 9 })
+  })
+
+  it('그림 없이 쓰는 동안에는 완료 수에서 빼고 다시 넣으면 표시가 돌아온다', () => {
+    const plan = updateAmount(example('hunt'), 'item', { doneIds: ['t1'] })
+    const hidden = setNoArt(plan, ['t1'], true)
+    expect(amountOf(hidden, 'item')).toMatchObject({ done: 0, doneIds: ['t1'] })
+    expect(amountOf(setNoArt(hidden, ['t1'], false), 'item').done).toBe(1)
   })
 
   it('할 일은 칸만 바뀐다', () => {

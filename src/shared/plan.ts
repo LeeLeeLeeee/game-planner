@@ -329,6 +329,10 @@ export const amountSchema = z.looseObject({
   /** 날수를 사람이 적음. 없으면 앱의 짐작이다. */
   said: z.boolean().optional(),
   done: amount.default(0),
+  /** 미룬 조각까지 포함한 완료 기록. 없으면 완료 수만 적은 옛 기획이다. */
+  doneIds: z.array(z.string()).optional(),
+  /** 개수를 직접 늘려서 아직 이름이 없는 칸 중 완료한 수. */
+  doneUnnamed: amount.optional(),
   /** 사람이 적은 개수. null이면 `counts`가 가리키는 것을 센다. */
   count: amount.nullable().default(null),
   /** 'units', 'people', make.ts의 SOURCES 또는 목록(sets)의 id. */

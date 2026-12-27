@@ -1,9 +1,10 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../../src/shared/api'
 import type { GameAsset } from '../../src/shared/game'
-import type { Plan } from '../../src/shared/plan'
+import { SCREENS } from '../../src/shared/screens'
+import type { Amount, Plan } from '../../src/shared/plan'
 import { nextAnswer } from '../fakeClaude'
 import { fakeGames, lanternGame, LINK, tell } from './fakeGame'
 import { fakeDir, launch, makeRoot, toBoard } from './launch'
@@ -93,6 +94,120 @@ test('적과 할 일을 다음 게임과 버림으로 끌고, 다시 이번으�
   await column('만들지 않음').getByRole('button', { name: '여기로 옮기기' }).click()
   await expect(column('만들지 않음')).toContainText('한 판 기록과 수첩')
   await expect.poll(() => saved(root).make.work.find((work) => work.id === 'w2')?.when).toBe('never')
+})
+
+async function openOldTools(values: Partial<Amount>, extra = 0) {
+  const plan = JSON.parse(readFileSync('resources/examples/hunt/plan.json', 'utf8')) as Plan
+  const tools = plan.sets[0].items
+  for (let i = 0; i < extra; i++) tools.push({ ...tools[0], id: `t${9 + i}`, name: `추가 도구 ${i + 1}` })
+  const amounts = plan.make.amounts.map((one) => one.id === 'item' ? { ...one, ...values } : one)
+  const old = JSON.stringify({ ...plan, title: '옛 기획', make: { ...plan.make, amounts } })
+  mkdirSync(join(root, 'old'))
+  const file = join(root, 'old', 'plan.json')
+  writeFileSync(file, old)
+  const opened = await launch(root)
+  app = opened.app
+  const { page } = opened
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.locator('.plan', { hasText: '옛 기획' }).click()
+  await toBoard(page)
+  return { page, file, old }
+}
+
+test('완료 수만 고친 뒤 대걸레를 미루면 질문하고 아직이면 세 개를 유지한다', async () => {
+  const { page } = await openOldTools({ done: 0 })
+  await toAmount(page)
+  const row = page.getByRole('group', { name: '청소 도구', exact: true })
+  const done = row.getByLabel('청소 도구 완료 개수')
+  await done.selectText()
+  await done.press('3')
+  await dragTo(page, row.getByLabel('대걸레'), page.locator('.when.is-next'))
+  const question = page.getByRole('dialog', { name: '이 도구는 다 만들었나요?' })
+  await expect(question).toBeVisible()
+  await shot(page, 'P13-new-ask')
+  await question.getByText('아직이에요').click()
+  await expect(row).toContainText('8일')
+  await expect.poll(() => saved(root).make.amounts.find((one) => one.id === 'item')).toMatchObject({ done: 3, doneIds: ['t2', 't3', 't4'] })
+  await shot(page, 'P13-new-later')
+})
+
+for (const key of ['Enter', 'Tab']) test(`완료 수 10을 다 적고 ${key} 키를 누를 때 뒤쪽 아홉 표시를 유지한다`, async () => {
+  const doneIds = Array.from({ length: 9 }, (_, i) => `t${i + 6}`)
+  const { page, file, old } = await openOldTools({ doneIds, done: 9 }, 6)
+  if (key === 'Enter') await toAmount(page)
+  else await page.locator('.make').getByText('수정').click()
+  const done = page.getByLabel('청소 도구 완료 개수')
+  await done.selectText()
+  await done.press('1')
+  await expect(done).toHaveValue('1')
+  if (key === 'Enter') {
+    await expect(page.getByRole('group', { name: '청소 도구', exact: true }).locator('.cell.done')).toHaveCount(9)
+    await shot(page, 'P13-typing')
+  }
+  await done.press('0')
+  await expect(done).toHaveValue('10')
+  expect(readFileSync(file, 'utf8') === old).toBe(true)
+  await done.press(key)
+  await expect.poll(() => saved(root).make.amounts.find((one) => one.id === 'item')).toMatchObject({ done: 10, doneIds: [...doneIds, 't1'] })
+  await shot(page, `P13-done-${key}`)
+})
+
+test('개수를 한 글자씩 적어도 옛 기획의 완료 수가 돌아온다', async () => {
+  const { page } = await openOldTools({ count: 12, done: 8 })
+  await page.locator('.make').getByText('수정').click()
+  const count = page.getByLabel('청소 도구 개수', { exact: true })
+  const done = page.getByLabel('청소 도구 완료 개수')
+  await count.selectText()
+  await count.press('1')
+  await expect(done).toHaveValue('1')
+  const tools = () => saved(root).make.amounts.find(one => one.id === 'item')
+  await expect.poll(tools).toMatchObject({ count: 1, done: 8 })
+  await count.press('5')
+  await expect(done).toHaveValue('8')
+  await expect.poll(tools).toMatchObject({ count: 15, done: 8 })
+  await shot(page, 'P13-count')
+})
+
+test('옛 앱에서 완료 수를 고치면 빼기도 다시 묻고 취소와 두 답을 구분한다', async () => {
+  const { page, file, old } = await openOldTools({ done: 1, doneIds: ['t2', 't3', 't4'] })
+  await page.locator('.rail button').nth(SCREENS.indexOf('items')).click()
+  const remove = async () => {
+    await page.locator('.item-card', { hasText: '대걸레' }).click()
+    await page.getByRole('button', { name: '빼기', exact: true }).first().click()
+  }
+  const question = page.getByRole('dialog', { name: '이 도구는 다 만들었나요?' })
+  await remove()
+  await question.getByText('취소').click()
+  expect(readFileSync(file, 'utf8')).toBe(old)
+  await remove()
+  await shot(page, 'P13-remove')
+  await question.getByText('다 만들었어요').click()
+  const tools = () => saved(root).make.amounts.find(one => one.id === 'item')
+  await expect.poll(tools).toMatchObject({ done: 0, doneIds: ['t1'] })
+  await page.getByRole('button', { name: '되돌리기' }).click()
+  await remove()
+  await question.getByText('아직이에요').click()
+  await expect.poll(tools).toMatchObject({ done: 1, doneIds: ['t2'] })
+})
+
+test('옛 기획은 처음 미룰 때만 묻고 완료한 대걸레를 따라 표시가 돌아온다', async () => {
+  const { page, file, old } = await openOldTools({ done: 1 })
+  await toAmount(page)
+  const row = page.getByRole('group', { name: '청소 도구', exact: true })
+  const next = page.locator('.when.is-next')
+  const now = page.locator('.when.is-now')
+  await expect(row.locator('.cell.done')).toHaveAttribute('aria-label', '대걸레')
+  expect(readFileSync(file, 'utf8')).toBe(old)
+  await dragTo(page, row.getByLabel('낙엽 송풍기'), next)
+  await page.getByRole('dialog', { name: '이 도구는 다 만들었나요?' }).getByText('아직이에요').click()
+  await expect(row).toContainText('12일')
+  await dragTo(page, next.locator('.when-card', { hasText: '낙엽 송풍기' }).locator('.grip'), now)
+  await dragTo(page, row.getByLabel('대걸레'), next)
+  await expect(row.locator('.cell.done')).toHaveCount(0)
+  await expect(row).toContainText('14일')
+  await expect.poll(() => saved(root).make.amounts.find((one) => one.id === 'item')).toMatchObject({ done: 0, doneIds: ['t1'] })
+  await dragTo(page, next.locator('.when-card', { hasText: '대걸레' }).locator('.grip'), now)
+  await expect(row.locator('.cell.done')).toHaveAttribute('aria-label', '대걸레')
 })
 
 test('끝내려는 날과 한 주에 만드는 날을 끌고, 하나에 며칠을 적고, 안 센 것을 센다', async () => {

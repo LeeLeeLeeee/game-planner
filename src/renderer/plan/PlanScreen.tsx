@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { nextStep } from '../../shared/checks'
 import { addPiece, addUnit, discard, takeOut, type Added } from '../../shared/edit'
 import { applyIdea, declineIdea, isTooEmpty, targetKey } from '../../shared/ideas'
-import { josa } from '../../shared/korean'
+import { quoted } from '../../shared/korean'
+import { amountFor, sortInto, whenOf, type When } from '../../shared/make'
 import { addLink, connections, litBy, removeLink } from '../../shared/links'
 import { findPiece, pieceName, updatePiece, type PieceKind } from '../../shared/pieces'
 import type { Plan } from '../../shared/plan'
@@ -21,6 +22,7 @@ import { LookScreen } from '../look/LookScreen'
 import { MakeScreen } from '../make/MakeScreen'
 import { RulesScreen } from '../rules/RulesScreen'
 import { StoryScreen } from '../story/StoryScreen'
+import { Sheet } from '../ui/Sheet'
 import { commitTyping } from '../ui/EditableText'
 import { Icon } from '../ui/Icon'
 import { WorldScreen } from '../world/WorldScreen'
@@ -42,6 +44,8 @@ const VIEWS: Record<Screen, () => ReactNode> = {
   items: ItemsScreen, level: LevelScreen, look: LookScreen, amount: AmountScreen, make: MakeScreen
 }
 
+const MOVED: Record<When, string> = { now: '이번 게임에 넣었습니다', next: '다음 게임으로 미뤘습니다', never: '제작에서 제외했습니다' }
+
 export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: () => void }) {
   const view = useSyncExternalStore(session.subscribe, session.getView)
   const { plan } = view
@@ -53,6 +57,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const [fresh, setFresh] = useState<string | null>(null)
   const [shapeIndex, setShapeAt] = useState(0)
   const [openSet, setOpenSet] = useState<string | null>(null)
+  const [question, ask] = useState<{ id: string; name: string; when?: When } | null>(null)
   const [toast, setToast] = useState<{ text: string } | null>(null)
   const [told, setTold] = useState(() => localStorage.getItem(TOLD_KEY) !== null)
   const [asks] = useState(() => new Asks(window.planner, () => session.getView().plan))
@@ -89,6 +94,25 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
     setFocus((before) => ({ ...before, key: '' }))
   }, [])
 
+  const move = (id: string, when?: When, finished?: boolean): void => {
+    ask(null)
+    // 완료 수 입력 직후 끌기 시작하면 포인터를 누른 뒤에야 입력이 확정된다.
+    const current = session.getView().plan
+    const ref = findPiece(current, id)
+    if (!ref || whenOf(ref) === when) return
+    const name = pieceName(ref)
+    const amount = amountFor(current, ref)
+    if (finished === undefined && whenOf(ref) === 'now' && amount && amount.done > 0 && !amount.doneIds) {
+      ask({ id, name, when })
+      return
+    }
+    edit(before => when || amount ? sortInto(before, id, when ?? 'never', finished, game.view) : takeOut(before, id),
+      `「${name}」 ${when ? '옮기기' : '빼기'}`)
+    if (!when) select(null)
+    const message = when ? MOVED[when] + (ref.kind !== 'work' && when !== 'now' ? '. 보관함에 있습니다' : '') : '보관함에 넣었습니다'
+    say(`${quoted(name, '을', '를')} ${message}`)
+  }
+
   const value: PlanContextValue = {
     folder: session.folder, plan, today, edit, selected, select, connections: joined, linking, setLinking, focus, next, nextKey: next?.field ? `${next.piece ?? 'intro'}:${next.field}` : '', fresh, shape, shapeAt, setShapeAt, openSet, setOpenSet, say, screen, docSpot, create,
     set: (kind, id, values, group) => {
@@ -103,14 +127,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
     },
     add: (kind, setId, values) => create(kind, (before) => addPiece(before, kind, values, setId), '추가'),
     addUnit: (after) => create('unit', (before) => addUnit(before, shape, after), `${plan.words.unit} 추가`),
-    remove: (id) => {
-      const ref = findPiece(plan, id)
-      if (!ref) return
-      const name = pieceName(ref)
-      edit((before) => takeOut(before, id), `「${name}」 빼기`)
-      select(null)
-      say(`${josa(name, '을', '를')} 보관함에 넣었습니다`)
-    },
+    move, remove: (id) => move(id),
     goNext: () => {
       const after = nextStep(session.getView().plan, today)
       if (!after?.field || after.screen !== 'board') return
@@ -265,6 +282,16 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
           </div>}
           <View />
         </div>
+        {question && (
+          <Sheet title="이 도구는 다 만들었나요?" onClose={() => ask(null)}>
+            <p>{quoted(question.name, '을', '를')} 옮기기 전에 확인해 주세요. 이 줄에는 완료 개수만 적혀 있어요. 남은 완료 표시는 앞에서부터 붙입니다.</p>
+            <footer className="sheet-foot">
+              <button className="btn" onClick={() => ask(null)}>취소</button>
+              <button className="btn" onClick={() => move(question.id, question.when, false)}>아직이에요</button>
+              <button className="btn pri" onClick={() => move(question.id, question.when, true)}>다 만들었어요</button>
+            </footer>
+          </Sheet>
+        )}
         {toast && <div className="toast" role="status">{toast.text}</div>}
       </div>
     </AiContext.Provider></GameContext.Provider></PlanContext.Provider>

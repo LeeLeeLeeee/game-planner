@@ -2,6 +2,7 @@ import { addDoor, addPiece, removeDoor, takeOut } from './edit'
 import type { AssetKind, GameAsset, GamePicture, GameReading, GameRoom, KnownGame } from './game'
 import { VIEW_LABELS } from './genres'
 import { activeDoors, activeUnits } from './level'
+import { amountFor, updateAmount } from './make'
 import { active, activePieces, findPiece, itemsOf, pieceName, updatePiece, type PieceRef } from './pieces'
 import type { GameLink, Plan, Unit, View } from './plan'
 
@@ -139,7 +140,10 @@ export const plainName = (name: string): string => name.normalize('NFC').replace
 export function setNoArt(plan: Plan, pieceIds: string[], noArt: boolean): Plan {
   return pieceIds.reduce((next, id) => {
     const ref = findPiece(next, id)
-    return ref?.kind === 'person' || ref?.kind === 'foe' || ref?.kind === 'item' ? updatePiece(next, ref.kind, id, { noArt }) : next
+    if (ref?.kind !== 'person' && ref?.kind !== 'foe' && ref?.kind !== 'item') return next
+    const changed = updatePiece(next, ref.kind, id, { noArt })
+    const amount = amountFor(next, ref)
+    return amount && (amount.doneIds || amount.done) ? updateAmount(changed, amount.id, {}) : changed
   }, plan)
 }
 

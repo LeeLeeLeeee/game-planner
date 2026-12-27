@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync,
 import { extname, join, sep } from 'node:path'
 import type { ExampleListing, NewPlan, OpenResult, PlanListing, PlanState, SaveRequest, WriteResult } from '../shared/api'
 import { blankPlan } from '../shared/blank'
+import { doneCount } from '../shared/make'
 import { newId } from '../shared/id'
 import { parsePlan, type Plan, type PlanParse } from '../shared/plan'
 import { whyBrokenJson } from '../shared/unreadable'
@@ -70,6 +71,9 @@ export class PlanStore {
     return this.write(folder, revision, (disk, history) => {
       const parsed = parsePlan(plan)
       if (!parsed.ok) throw new Error(parsed.reason)
+      for (const amount of parsed.plan.make.amounts) {
+        if (amount.doneIds) amount.done = doneCount(parsed.plan, amount)
+      }
       const bytes = jsonBytes(parsed.plan)
       if (hashOf(bytes) === disk.hash) return null
       const isSameEdit = group !== undefined && this.groups.get(folder) === group && history.at === history.states.length - 1
@@ -228,7 +232,15 @@ function parseBytes(bytes: Buffer): PlanParse {
   } catch (error) {
     return { ok: false, reason: whyBrokenJson(error) }
   }
-  return parsePlan(json)
+  const parsed = parsePlan(json)
+  if (!parsed.ok) return parsed
+  // 옛 앱은 도구별 표시를 모르고 완료 수만 고친다. 마지막에 저장한 수를 따른다.
+  for (const amount of parsed.plan.make.amounts) {
+    if (!amount.doneIds || amount.done === doneCount(parsed.plan, amount)) continue
+    delete amount.doneIds
+    delete amount.doneUnnamed
+  }
+  return parsed
 }
 
 function stateOf(folder: string, { hash, plan }: { hash: string; plan: Plan }, { at, states }: History): PlanState {

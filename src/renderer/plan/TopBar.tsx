@@ -3,6 +3,7 @@ import { planBrief } from '../../shared/brief'
 import { findings, type Finding } from '../../shared/checks'
 import { putBack, removeReview } from '../../shared/edit'
 import { removeDeclined } from '../../shared/ideas'
+import { amountFor, sortInto } from '../../shared/make'
 import { drawer, pieceName } from '../../shared/pieces'
 import { SCREENS } from '../../shared/screens'
 import { useGame } from '../game/context'
@@ -131,7 +132,7 @@ function DrawerList() {
         <div key={ref.piece.id} className="drawer-row">
           <small>{ref.set?.name || kindLabel(plan, ref.kind)}</small>
           <span>{pieceName(ref)}</span>
-          <button className="btn sm" onClick={() => edit((before) => putBack(before, ref.piece.id), `「${pieceName(ref)}」 되살리기`)}>되살리기</button>
+          <button className="btn sm" onClick={() => edit((before) => amountFor(before, ref) ? sortInto(before, ref.piece.id, 'now') : putBack(before, ref.piece.id), `「${pieceName(ref)}」 되살리기`)}>되살리기</button>
         </div>
       ))}
       {plan.declined.length > 0 && (

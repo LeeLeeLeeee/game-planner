@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { activeUnits } from '../../shared/level'
-import { amountDays, countOf, countSource, inGameCount, isSource, madeRecord, piecesOf, plannedCount, removeAmount, setCount, SOURCES, uncounted, updateAmount } from '../../shared/make'
+import { amountDays, countOf, countSource, doneCount, inGameCount, isSource, madeRecord, plannedCount, removeAmount, rowPieces, setCount, SOURCES, uncounted, updateAmount } from '../../shared/make'
 import { pieceName, type PieceRef } from '../../shared/pieces'
 import type { Amount, Plan } from '../../shared/plan'
 import { useGame } from '../game/context'
@@ -8,7 +8,7 @@ import { usePlan } from '../plan/context'
 import { Mark } from '../plan/parts'
 import { beginDrag } from '../ui/drag'
 import type { Carry } from '../ui/useCarry'
-import { Num } from './Num'
+import { DoneNum, Num } from './Num'
 import { SORT } from './WhenColumns'
 
 /** 칸 하나의 너비와 높이(사이까지, px). amount.css의 .cell과 같다. */
@@ -38,21 +38,38 @@ export function AmountRows({ shown, onHold, carry }: { shown: Plan; onHold: (pla
 }
 
 function Row({ amount, shown, most, onHold, carry }: { amount: Amount; shown: Plan; most: number; onHold: (plan: Plan | null) => void; carry: Carry }) {
-  const { plan, edit } = usePlan()
+  const { plan, edit, selected } = usePlan()
   const { view } = useGame()
   const cells = useRef<HTMLDivElement>(null)
-  const { id, name, done, daysEach } = amount
-  const isMade = (ref: PieceRef): boolean => view?.made.get(ref.piece.id)?.state === 'inGame'
-  const pieces = piecesOf(plan, amount).sort((a, b) => Number(isMade(b)) - Number(isMade(a)))
+  const { id, name, daysEach } = amount
   const now = shown.make.amounts.find((one) => one.id === id) ?? amount
   const count = countOf(shown, now)
+  const done = doneCount(shown, now)
+  const pieces = rowPieces(shown, now, view)
+  const marked = new Set(amount.doneIds)
+  const isDone = (i: number): boolean => {
+    if (!amount.doneIds) return i < done
+    if (i >= pieces.length) return i - pieces.length < (amount.doneUnnamed ?? 0)
+    return marked.has(pieces[i].piece.id)
+  }
   const saved = countOf(plan, amount)
   const planned = plannedCount(plan, amount)
   const days = amountDays(shown, now)
   const record = madeRecord(plan, view, amount)
   const inGame = inGameCount(plan, view, amount)
+  const picked = pieces.findIndex(({ piece }) => piece.id === selected)
+  const setMarks = (ids: string[], unnamed = 0): void => {
+    const active = new Set(pieces.map(({ piece }) => piece.id))
+    const kept = (amount.doneIds ?? []).filter((key) => !active.has(key))
+    edit((before) => updateAmount(before, id, { doneIds: [...kept, ...ids], doneUnnamed: unnamed || undefined }), `${name} 완료 표시`)
+  }
+  const toggleDone = (): void => {
+    const ids = pieces.filter((_, i) => i === picked ? !isDone(i) : isDone(i)).map(({ piece }) => piece.id)
+    setMarks(ids, amount.doneUnnamed ?? Math.max(0, done - pieces.length))
+  }
+  const matchGame = (): void => setMarks(pieces.filter(({ piece }) => view?.made.get(piece.id)?.state === 'inGame').slice(0, count).map(({ piece }) => piece.id))
 
-  const put = (values: Partial<Amount>, group: string): void => edit((before) => updateAmount(before, id, values), `${name} 고치기`, `amount:${id}:${group}`)
+  const put = (values: Partial<Amount>, group: string): void => edit((before) => updateAmount(before, id, values, view), `${name} 고치기`, `amount:${id}:${group}`)
   const clamp = (value: number): number => Math.max(done, Math.min(999, value))
   const countAt = (dx: number, dy: number): number => {
     const perLine = Math.max(1, Math.floor((cells.current?.clientWidth ?? CELL.width) / CELL.width))
@@ -68,7 +85,7 @@ function Row({ amount, shown, most, onHold, carry }: { amount: Amount; shown: Pl
     <div className="amount-row" role="group" aria-label={name}>
       <h3>{name}{isSource(amount.counts) && <button className="cross" aria-label={`${name} 분량에서 빼기`} title="분량에서 빼기" onClick={() => edit((before) => removeAmount(before, id), `${name} 분량에서 빼기`)}>✕</button>}</h3>
       <div className="amount-cells" ref={cells}>
-        {Array.from({ length: count }, (_, i) => <Cell key={pieces[i]?.piece.id ?? i} item={pieces[i]} isDone={i < done} carry={carry} />)}
+        {Array.from({ length: count }, (_, i) => <Cell key={pieces[i]?.piece.id ?? i} item={pieces[i]} isDone={isDone(i)} carry={carry} />)}
         <button className="count-grip" role="slider" aria-label={`${name} 개수`} aria-valuenow={count} aria-valuemin={done} aria-valuemax={999} title="끌어서 개수 바꾸기" onKeyDown={onKeyDown} onPointerDown={(event) => beginDrag(event, {
           move: ({ dx, dy }) => onHold(setCount(plan, amount, countAt(dx, dy))),
           cancel: () => onHold(null),
@@ -80,9 +97,10 @@ function Row({ amount, shown, most, onHold, carry }: { amount: Amount; shown: Pl
         })} />
       </div>
       <div className="amount-count">
-        <b>{count}개</b><span><Num value={done} max={count} label={`${name} 완료 개수`} onChange={(value) => put({ done: value }, 'done')} />개 완료</span>
+        <b>{count}개</b><span><DoneNum value={done} max={count} label={`${name} 완료 개수`} onChange={(value) => put({ done: value }, 'done')} />개 완료</span>
+        {picked >= 0 && picked < count && <button className="text-button" onClick={toggleDone}>{isDone(picked) ? '완료 취소' : '완료 표시'}</button>}
         {amount.counts !== null && count !== planned && <button className="text-button" onClick={() => edit((before) => updateAmount(before, id, { count: null }), `${name} 개수를 기획에 맞추기`)}>기획에는 {planned}개</button>}
-        {inGame !== null && inGame !== done && <button className="text-button" title="누르면 완료 개수를 게임에 맞춥니다" onClick={() => edit((before) => updateAmount(before, id, { done: inGame }), `${name} 완료 개수를 게임에 맞추기`)}>게임에는 {inGame}개</button>}
+        {inGame !== null && inGame !== done && <button className="text-button" title="누르면 완료 개수를 게임에 맞춥니다" onClick={matchGame}>게임에는 {inGame}개</button>}
       </div>
       <div className="amount-each">
         <span>개당 <Num value={daysEach} step={0.1} label={`${name} 개당 작업일`} onChange={(value) => put({ daysEach: value, recorded: false, said: true }, 'days')} />일 <em className={amount.recorded ? 'recorded' : amount.said ? '' : 'guess'}>{amount.recorded ? '제작 기록' : amount.said ? '직접 입력' : '예상'}</em></span>
@@ -91,6 +109,7 @@ function Row({ amount, shown, most, onHold, carry }: { amount: Amount; shown: Pl
         )}
       </div>
       <div className="amount-days" title={`남은 작업 ${Math.round(days * 10) / 10}일`}><i style={{ width: `${(days / most) * 100}%` }} /><span>{days ? `${Math.max(1, Math.round(days))}일` : count ? '완료' : ''}</span></div>
+      {amount.done > saved && <p className="bad-text" style={{ gridColumn: '2 / -1' }}>완료 기록은 {amount.done}개지만 이번 게임에 남은 {saved}개만 완료로 셉니다.</p>}
     </div>
   )
 }

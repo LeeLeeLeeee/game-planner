@@ -40,8 +40,41 @@ export function plannedCount(plan: Plan, amount: Amount): number {
 /** 이번에 만들 개수. 사람이 적은 것이 없으면 기획에 있는 것을 센다. */
 export const countOf = (plan: Plan, amount: Amount): number => amount.count ?? plannedCount(plan, amount)
 
+/** 옛 기획의 완료 칸과 숫자를 고칠 때 모두 화면에 보이는 순서를 쓴다. */
+export function rowPieces(plan: Plan, amount: Amount, view: GameView | null): PieceRef[] {
+  const made = (ref: PieceRef): number => Number(view?.made.get(ref.piece.id)?.state === 'inGame')
+  const pieces = piecesOf(plan, amount).sort((a, b) => made(b) - made(a))
+  // 직접 정한 개수가 적어도 완료한 조각은 보이게 한다.
+  if (amount.count === null || amount.count >= pieces.length || !amount.doneIds) return pieces
+  const done = new Set(amount.doneIds)
+  return pieces.sort((a, b) => Number(done.has(b.piece.id)) - Number(done.has(a.piece.id)))
+}
+
+export function doneCount(plan: Plan, amount: Amount): number {
+  const count = countOf(plan, amount)
+  if (!amount.doneIds) return Math.min(count, amount.done)
+  const ids = new Set(amount.doneIds)
+  const pieces = piecesOf(plan, amount)
+  const unnamed = Math.min(amount.doneUnnamed ?? 0, Math.max(0, count - pieces.length))
+  return Math.min(count, pieces.filter(({ piece }) => ids.has(piece.id)).length + unnamed)
+}
+
+/** 완료 수를 조각에 배정한다. 미룬 조각의 표시는 건드리지 않는다. */
+function assignDone(plan: Plan, amount: Amount, view: GameView | null, answer?: { id: string; done: boolean }): Amount {
+  const ids = rowPieces(plan, amount, view).map(({ piece }) => piece.id)
+  if (!ids.length && !amount.doneIds) return amount
+  const active = new Set(ids)
+  const kept = (amount.doneIds ?? []).filter((id) => !active.has(id))
+  const marked = new Set(amount.doneIds)
+  const order = ids.filter((id) => id !== answer?.id).sort((a, b) => Number(marked.has(b)) - Number(marked.has(a)))
+  if (answer?.done) order.unshift(answer.id)
+  const chosen = order.slice(0, amount.done)
+  const extra = Math.min(amount.done - chosen.length, Math.max(0, countOf(plan, amount) - ids.length))
+  return { ...amount, doneIds: [...kept, ...chosen], doneUnnamed: extra || undefined }
+}
+
 /** 이 양에 남은 날수. */
-export const amountDays = (plan: Plan, amount: Amount): number => Math.max(0, countOf(plan, amount) - amount.done) * amount.daysEach
+export const amountDays = (plan: Plan, amount: Amount): number => (countOf(plan, amount) - doneCount(plan, amount)) * amount.daysEach
 
 const workNow = (plan: Plan): Work[] => active(plan.make.work).filter((one) => one.when === 'now')
 
@@ -103,16 +136,23 @@ export function aboutWhen(date: Date): string {
 export type When = Work['when']
 
 /** 할 일은 칸만 바꾸고, 기획의 조각은 서랍에 넣거나 되살린다. */
-export function sortInto(plan: Plan, id: string, when: When): Plan {
+export function sortInto(plan: Plan, id: string, when: When, finished?: boolean, view: GameView | null = null): Plan {
   const ref = findPiece(plan, id)
   if (!ref || whenOf(ref) === when) return plan
   if (ref.kind === 'work') return updatePiece(plan, 'work', id, { when })
   const next = when === 'now' ? putBack(plan, id) : takeOut(plan, id, when === 'next')
-  // 개수를 사람이 적은 양은 저절로 줄지 않는다. 기획보다 적게 만들기로 한 것이면 그 개수를 그대로 둔다.
   const amount = amountFor(plan, ref)
-  if (!amount || amount.count === null || amount.count < plannedCount(plan, amount)) return next
-  const change = plannedCount(next, amount) - plannedCount(plan, amount)
-  return change ? updateAmount(next, amount.id, { count: Math.max(amount.done, amount.count + change) }) : next
+  if (!amount) return next
+  const planned = plannedCount(plan, amount)
+  const change = plannedCount(next, amount) - planned
+  if (!change && ref.piece.out && when !== 'now') return next
+  // 개수만 적힌 줄은 옮기기 전의 순서와 답으로 완료한 조각을 정한다.
+  const recorded = !ref.piece.out && !amount.doneIds && amount.done > 0
+    ? assignDone(plan, amount, view, finished === undefined ? undefined : { id, done: finished })
+    : amount
+  // 개수를 기획보다 적게 정한 줄은 그 개수를 유지한다.
+  const count = amount.count !== null && amount.count >= planned ? amount.count + change : amount.count
+  return updateAmount(next, amount.id, { count, doneIds: recorded.doneIds, doneUnnamed: recorded.doneUnnamed })
 }
 
 /** 이 조각이 든 칸. 서랍에 든 것은 다음 게임으로 미룬 것이 아니면 버린 것이다. */
@@ -129,8 +169,18 @@ export const amountFor = (plan: Plan, { kind, piece }: PieceRef): Amount | undef
   return counts === undefined ? undefined : plan.make.amounts.find((amount) => amount.counts === counts)
 }
 
-export const updateAmount = (plan: Plan, id: string, values: Partial<Amount>): Plan =>
-  ({ ...plan, make: { ...plan.make, amounts: plan.make.amounts.map((amount) => (amount.id === id ? { ...amount, ...values } : amount)) } })
+export function updateAmount(plan: Plan, id: string, values: Partial<Amount>, view: GameView | null = null): Plan {
+  const amounts = plan.make.amounts.map((amount) => {
+    if (amount.id !== id) return amount
+    let next = { ...amount, ...values }
+    if (values.done !== undefined) {
+      next.done = Math.min(countOf(plan, next), values.done)
+      if (next.doneIds) next = assignDone(plan, next, view)
+    }
+    return next.doneIds ? { ...next, done: doneCount(plan, next) } : next
+  })
+  return { ...plan, make: { ...plan.make, amounts } }
+}
 
 /** 개수를 정한다. 기획에서 센 것과 같으면 적지 않고 기획을 따라간다. */
 export function setCount(plan: Plan, amount: Amount, count: number): Plan {
