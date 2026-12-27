@@ -1,7 +1,7 @@
 import { gainPairs } from './gains'
 import { mainGenre, SCENE_KIND_LABELS, tensionLabel } from './genres'
 import { josa, minutesText, quoted } from './korean'
-import { activeDoors, activeUnits, levelMinutes, playOrder, reachable, saidMinutes, whyStuck } from './level'
+import { activeDoors, activeUnits, floors, levelMinutes, playOrder, reachable, saidMinutes, whyStuck } from './level'
 import { connections, type Connections } from './links'
 import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
@@ -92,24 +92,56 @@ function timeGap({ plan, order }: Facts): Finding[] {
 function untaught({ plan, pieces, order }: Facts): Finding[] {
   const { idOf } = gainPairs(plan, pieces)
   const have = new Set(active(plan.look.actions).filter((action) => !action.ability).map((action) => action.id))
-  return order.flatMap((unit) => {
-    unit.gains.forEach((id) => have.add(idOf(id)))
+  const rows = plan.level.shapes[0] === 'fork' ? floors(plan).map(({ units }) => units) : order.map((unit) => [unit])
+  const hasFork = rows.some((row) => row.length > 1)
+  const forks: Unit[][] = []
+  const gives = (unit: Unit, id: string) => unit.gains.some((gain) => idOf(gain) === id)
+
+  function explain(unit: Unit, row: Unit[], id: string, name: string) {
+    const source = order.find((other) => gives(other, id))
+    const place = unit.name || plan.words.unit
+    const lack = `${place}에서 ${josa(name, '이', '가')} 없습니다`
+    if (source && forks.some((fork) => fork.includes(source))) {
+      // 앞선 층마다 얻지 못한 갈래만 남기면 모든 길을 펼치지 않고도 한 예와 가짓수를 구할 수 있다.
+      const missed = forks.map((fork) => fork.filter((other) => !gives(other, id)))
+      const path = missed.map(([one]) => one.name || plan.words.unit).join(' → ')
+      const count = missed.reduce((n, choices) => n * BigInt(choices.length), 1n)
+      return {
+        what: `${josa(path, '을', '를')} 지나면 ${lack}${count > 1n ? ` (외 ${count - 1n}개 길)` : ''}`,
+        why: `「${source.name}」에서 얻는 ${josa(name, '을', '를')} 갈림길 앞에서 얻도록 옮겨 보세요`
+      }
+    }
+    const what = hasFork ? `어느 길로 와도 ${lack}` : `${place}: 아직 얻지 못한 ${quoted(name, '이', '가')} 필요함`
+    if (!source) return { what, why: `${josa(name, '을', '를')} 얻는 ${josa(plan.words.unit, '이', '가')} 아직 없습니다` }
+    if (row.includes(source)) return { what, why: `「${source.name}」에서 얻지만 같은 층에서는 한 곳만 지날 수 있습니다` }
+    return { what, why: `${josa(name, '은', '는')} 더 뒤에 나오는 「${source.name}」에서 얻습니다` }
+  }
+
+  function check(unit: Unit, row: Unit[]): Finding[] {
     const tested = unit.foes.flatMap((id) => {
       const foe = pieces.get(id)
       return foe?.kind === 'foe' && foe.piece.tests ? [foe.piece.tests] : []
     })
-    const missing = [...new Set([...unit.needs, ...tested].map(idOf))].filter((id) => !have.has(id))
+    const missing = [...new Set([...unit.needs, ...tested].map(idOf))].filter((id) => !have.has(id) && !gives(unit, id))
     return missing.flatMap((id) => {
       const need = pieces.get(id)
       if (!need) return []
       const name = pieceName(need)
-      const later = order.find((other) => other.gains.some((gain) => idOf(gain) === id))
       return [onLevel({
         id: `untaught:${unit.id}:${id}`, severe: true, piece: unit.id, fix: `「${name}」 획득 시점 앞당기기`,
-        what: `${unit.name || plan.words.unit}: 아직 얻지 못한 ${quoted(name, '이', '가')} 필요함`,
-        why: later ? `${josa(name, '은', '는')} 더 뒤에 나오는 「${later.name}」에서 얻습니다` : `${josa(name, '을', '를')} 얻는 ${josa(plan.words.unit, '이', '가')} 아직 없습니다`
+        ...explain(unit, row, id, name)
       })]
     })
+  }
+
+  return rows.flatMap((row) => {
+    const found = row.flatMap((unit) => check(unit, row))
+    // 다음 층에는 어느 갈래에서나 얻는 것만 넘긴다.
+    for (const id of row[0].gains.map(idOf)) {
+      if (row.every((unit) => gives(unit, id))) have.add(id)
+    }
+    if (row.length > 1) forks.push(row)
+    return found
   })
 }
 
