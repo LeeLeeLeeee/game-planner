@@ -6,7 +6,7 @@ import { minutesText } from './korean'
 import { forkText, stageElements, startUnit } from './level'
 import type { GameView } from './match'
 import { linkLines } from './links'
-import { musicText } from './look'
+import { keyClashes, musicText } from './look'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import { actionText, amountLines, cellOf, criteria, doorLines, hudText, introLines, levelNotes, loopText, sketchText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
 import { planSchema, type LoopPart, type Plan, type Unit } from './plan'
@@ -70,7 +70,8 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     section('규칙과 성장', parts([
       ['규칙', active(rules.systems).filter((rule) => rule.name || rule.line).map((rule) => sentence(`**${rule.name || '이름 미정'}** (${SYSTEM_KIND_LABELS[rule.kind]})`, rule.line))],
       ['성장(순서대로)', active(rules.steps).filter((step) => step.name || step.line || step.at).map((step) => sentence(`**${step.name || '이름 미정'}**`, step.line, noted('언제', step.at)))],
-      ['버튼으로 하는 일', writtenActions(plan).map(actionText)]
+      ['버튼으로 하는 일', writtenActions(plan).map(actionText)],
+      ['버튼 중복 확인', keyClashes(plan).map((one) => one.text)]
     ])),
     ...plan.sets.map((set) => section(set.name || words[set.role], list([...criteria(plan, set), ...active(set.items).map((item) =>
       sentence(`**${item.name || '이름 없음'}**${item.boss ? ' (보스)' : ''}`, item.line, cellOf(set, item), artText(item, startingColor(plan, set.items.indexOf(item))),

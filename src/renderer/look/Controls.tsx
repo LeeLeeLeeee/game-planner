@@ -25,7 +25,7 @@ export function Controls({ carry }: { carry: Carry }) {
     <section className="controls">
       <header className="zone-head"><h2>조작</h2><AiButton target={{ do: 'add', kind: 'action' }} name="행동" /><Plus label="행동" onClick={() => add('action')} />
         {clashes.length > 0
-          ? <span className="bad-text" role="alert">{clashes.map(({ spot, actions: both }) => `${spot}: ${both.map((one) => one.name || '이름 없음').join(', ')}`).join(' / ')} 버튼 중복</span>
+          ? <span className="bad-text" role="alert">{clashes.map((one) => one.text).join(' / ')} 버튼 중복</span>
           : <span className="spec">{isPicked ? '빈 버튼을 누르면 고른 행동을 지정합니다' : '행동을 버튼에 끌어다 놓거나, 빈 버튼을 눌러 새로 적으세요'}</span>}
       </header>
       <AiDock at="controls" />
@@ -62,8 +62,8 @@ function ActionChip({ action, carry }: { action: Action; carry: Carry }) {
 function Spot({ device, spot, label = spot, className = '', style, carry, at, clashes }: SpotProps) {
   const { plan, selected, set, create } = usePlan()
   const mine = at.get(spot) ?? []
-  const isClash = clashes.some((one) => one.spot === spot || (KEY_GROUPS[one.spot]?.includes(spot) && mine.length > 0))
-  const isHeld = [...at.keys()].some((name) => KEY_GROUPS[name]?.includes(spot))
+  const isClash = clashes.some((one) => one.spot === spot || (device === 'key' && mine.length > 0 && KEY_GROUPS.get(one.spot)?.includes(spot)))
+  const isHeld = [...at.keys()].some((name) => KEY_GROUPS.get(name)?.includes(spot))
   const press = (event: React.MouseEvent): void => {
     event.stopPropagation()
     if (mine.length) return

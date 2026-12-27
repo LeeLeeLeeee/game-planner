@@ -56,12 +56,12 @@ export const KEY_ROWS: readonly (readonly KeyCap[])[] = [
   [['Ctrl', 1.4], ['Alt', 1.2], ['Space', 5]]
 ]
 /** 한 번에 쓰는 네 키. 그림에서는 한 자리다. */
-export const KEY_GROUPS: Record<string, readonly string[]> = { 방향키: ['↑', '←', '↓', '→'], WASD: ['W', 'A', 'S', 'D'] }
+export const KEY_GROUPS = new Map([['방향키', ['↑', '←', '↓', '→']], ['WASD', ['W', 'A', 'S', 'D']]])
 export const MOUSE_SPOTS = ['마우스 왼쪽', '마우스 휠', '마우스 오른쪽', '마우스 움직이기'] as const
 export const PAD_SPOTS = ['LT', 'LB', 'RT', 'RB', '왼쪽 스틱', '십자키', 'Select', 'Start', 'Y', 'X', 'B', 'A', '오른쪽 스틱'] as const
 
 const KNOWN: Record<Device, string[]> = {
-  key: [...KEY_ROWS.flat().map(([name]) => name), ...Object.keys(KEY_GROUPS), ...MOUSE_SPOTS],
+  key: [...KEY_ROWS.flat().map(([name]) => name), ...KEY_GROUPS.keys(), ...MOUSE_SPOTS],
   pad: [...PAD_SPOTS]
 }
 const plain = (text: string): string => text.toLowerCase().replaceAll(/\s/g, '')
@@ -73,7 +73,7 @@ const ALIASES: Record<string, string> = {
 export function spotOf(device: Device, text: string | null): string | null {
   if (!text) return null
   const name = plain(text)
-  return KNOWN[device].find((one) => plain(one) === name) ?? (device === 'key' ? ALIASES[name] : undefined) ?? null
+  return KNOWN[device].find((one) => plain(one) === name) ?? (device === 'key' && Object.hasOwn(ALIASES, name) ? ALIASES[name] : null)
 }
 
 /** 자리마다 하는 일. 그림에 없는 이름은 `elsewhere`에 든다. */
@@ -89,17 +89,29 @@ export function placedActions(plan: Plan, device: Device): { at: Map<string, Act
   return { at, elsewhere, loose }
 }
 
-export interface KeyClash { spot: string; actions: Action[] }
+export interface KeyClash { device: Device; spot: string; actions: Action[]; text: string }
 
-/** 같은 키를 쓰는 일이 둘 넘는 자리. WASD와 W처럼 묶음에 든 키도 겹친 것으로 본다. */
-export function keyClashes(plan: Plan, device: Device): KeyClash[] {
-  const { at } = placedActions(plan, device)
-  const found = [...at].flatMap(([spot, actions]): KeyClash[] => {
-    const inside = (KEY_GROUPS[spot] ?? []).flatMap((key) => at.get(key) ?? [])
+/** 기기별로 같은 버튼을 쓰는 행동들. WASD와 W처럼 묶음에 든 키도 겹친 것으로 본다. */
+export function keyClashes(plan: Plan, device?: Device): KeyClash[] {
+  if (!device) return [...keyClashes(plan, 'key'), ...keyClashes(plan, 'pad')]
+  const { at, elsewhere } = placedActions(plan, device)
+  // 그림에 없는 버튼은 처음 적은 표기로 묶되, 각 행동의 원문은 그대로 둔다.
+  const labels = new Map<string, string>()
+  for (const action of elsewhere) {
+    const label = action[device] ?? ''
+    const name = plain(label)
+    if (!name) continue
+    const spot = labels.get(name) ?? label
+    labels.set(name, spot)
+    at.set(spot, [...(at.get(spot) ?? []), action])
+  }
+  return [...at].flatMap(([spot, actions]): KeyClash[] => {
+    const inside = (KEY_GROUPS.get(spot) ?? []).flatMap((key) => at.get(key) ?? [])
     const all = device === 'key' ? [...actions, ...inside] : actions
-    return all.length > 1 ? [{ spot, actions: all }] : []
+    if (all.length < 2) return []
+    const text = `${device === 'pad' ? '패드 ' : ''}${spot}: ${all.map((one) => one.name || '이름 없음').join(', ')}`
+    return [{ device, spot, actions: all, text }]
   })
-  return found
 }
 
 // ── 화면에 늘 보이는 것 ──

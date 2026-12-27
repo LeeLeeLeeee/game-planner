@@ -3,6 +3,7 @@ import { mainGenre, SCENE_KIND_LABELS, tensionLabel } from './genres'
 import { josa, minutesText, quoted } from './korean'
 import { activeDoors, activeUnits, floors, levelMinutes, playOrder, reachable, saidMinutes, whyStuck } from './level'
 import { connections, type Connections } from './links'
+import { keyClashes } from './look'
 import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
@@ -54,6 +55,10 @@ export function findings(plan: Plan, today: Date): Finding[] {
       fix: '돌아오는 길 확인하기'
     })),
     ...timeGap(facts), ...timeRules(plan), ...untaught(facts), ...noRest(facts), ...storyGaps(facts),
+    ...keyClashes(plan).map(({ device, spot, actions, text }) => onHome('action', {
+      id: `button:${device}:${spot}`, piece: actions[0].id, what: text, fix: '겹친 버튼 확인하기',
+      why: '같은 버튼을 씁니다. 누르는 시간이나 상황에 따라 나눠 쓴다면 그대로 두어도 됩니다.'
+    })),
     ...unusedPieces(facts), ...oneWay(plan), ...clashes(facts), ...tooLate(plan, today)
   ]
   const reviews = plan.reviews.map(({ id, what, why, screen, piece }): Finding => {

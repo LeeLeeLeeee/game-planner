@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { enlarged, heroPercentOf, heroPixels, hudRows, keyClashes, offScreen, placedActions, putOnScreen, shapeOf, snapSpot, spotOf, stepSize, tempoAt, tempoPlace, tempoRows } from '../../src/shared/look'
 import { active, updatePiece } from '../../src/shared/pieces'
 import { blankPlan } from '../../src/shared/blank'
+import { findings } from '../../src/shared/checks'
 import { planBrief } from '../../src/shared/brief'
 import { addPiece, addUnit, takeOut } from '../../src/shared/edit'
 import { digest } from '../../src/shared/ideaDigest'
@@ -54,6 +55,45 @@ describe('조작', () => {
     const wasd = updatePiece(updatePiece(plan, 'action', 'run', { key: 'WASD' }), 'action', 'roll', { key: 'A' })
     expect(keyClashes(wasd, 'key')).toMatchObject([{ spot: 'WASD' }])
     expect(keyClashes(wasd, 'pad')).toEqual([])
+  })
+  it('그림에 없는 버튼도 기기마다 한 번씩 알리고 기획서에는 적은 표기를 남긴다', () => {
+    const plan = blankPlan({ first: 'play', text: '산호 숲에서 잠수한다', genres: ['adventure'] }, new Date())
+    const [first] = plan.look.actions
+    plan.look.actions = [
+      { ...first, name: '부표 띄우기', key: '마우스 4', pad: 'R3' },
+      { ...first, id: 'dive', name: '잠수', key: '마우스4', pad: 'r3' },
+      { ...first, id: 'light', name: '조명 켜기', key: '마우스  4', pad: 'Y' }
+    ]
+    const saved = structuredClone(plan)
+    expect(keyClashes(plan, 'key')).toMatchObject([{ spot: '마우스 4', actions: [{ id: first.id }, { id: 'dive' }, { id: 'light' }] }])
+    expect(keyClashes(plan, 'pad')).toMatchObject([{ spot: 'R3', actions: [{ id: first.id }, { id: 'dive' }] }])
+    const reviews = findings(plan, new Date())
+    expect(reviews).toMatchObject([
+      { screen: 'look', piece: first.id, severe: false, what: expect.stringContaining('마우스 4') },
+      { screen: 'look', piece: first.id, severe: false, what: expect.stringContaining('패드 R3') }
+    ])
+    const brief = planBrief(plan)
+    expect(brief).toContain('잠수 (마우스4, 패드 r3)')
+    for (const review of reviews) expect(brief).toContain(review.what)
+    expect(plan).toEqual(saved)
+    const fixed = updatePiece(plan, 'action', 'dive', { key: 'E', pad: 'Y 길게' })
+    expect(findings(fixed, new Date())).toHaveLength(1)
+    const cleared = takeOut(fixed, 'light')
+    expect(findings(cleared, new Date())).toEqual([])
+    expect(planBrief(cleared)).not.toContain('버튼 중복')
+  })
+  it('그림의 묶음과 별칭은 검토에 넣되, 기기가 다르거나 빈 버튼이면 섞지 않는다', () => {
+    const plan = blankPlan({ first: 'play', text: '헤엄친다', genres: ['adventure'] }, new Date())
+    const [first] = plan.look.actions
+    plan.look.actions = [
+      { ...first, name: '헤엄치기', key: 'WASD', pad: 'X' },
+      { ...first, id: 'dive', name: '잠수', key: 'D', pad: '  ' },
+      { ...first, id: 'float', name: '떠오르기', key: 'X', pad: ' ' }
+    ]
+    expect(findings(plan, new Date()).map((one) => one.what)).toEqual([expect.stringContaining('WASD')])
+    const same = updatePiece(updatePiece(plan, 'action', first.id, { key: '스페이스바' }), 'action', 'dive', { key: 'Space' })
+    expect(findings(same, new Date()).map((one) => one.what)).toEqual([expect.stringContaining('Space')])
+    expect(planBrief(same)).toContain('버튼 중복')
   })
 })
 
