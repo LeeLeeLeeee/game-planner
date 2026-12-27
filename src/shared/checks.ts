@@ -241,6 +241,14 @@ function storyGaps({ plan, pieces, order, rows }: Facts): Finding[] {
   const needs = seedNeeds(plan)
   scenes.forEach((scene) => {
     for (const { seed, state, planter } of needs.get(scene.id) ?? []) {
+      if (state === 'missing') {
+        found.push(onHome('scene', {
+          id: `missing:${scene.id}:${seed.id}`, piece: scene.id, fix: '복선을 심을 장면 정하기',
+          what: `「${scene.title || '제목 없는 장면'}」에 필요한 복선을 심지 않음`,
+          why: `플레이어에게 ${quoted(seed.text || '이름 없음', '을', '를')} 알려 주는 장면이 없습니다`
+        }))
+        continue
+      }
       if (state !== 'late' || !planter) continue
       found.push(onHome('scene', {
         id: `late:${scene.id}:${seed.id}`, piece: planter.id, fix: '복선 장면 앞당기기', what: `복선 장면 ${quoted(planter.title, '이', '가')} 너무 늦게 나옴`,

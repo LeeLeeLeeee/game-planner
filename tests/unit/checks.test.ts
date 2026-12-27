@@ -17,7 +17,7 @@ describe('다시 볼 것', () => {
     expect(found(example('hunt'))).toEqual(['time', 'hard:n7', 'unused:u4'])
     expect(found(example('rpg'))).toEqual(['time', 'homeless:s5', 'unused:item'])
     expect(found(example('shop'))).toEqual(['untaught:q3:i4', 'due'])
-    expect(found(example('lantern'))).toEqual(['stuck', 'unused:item'])
+    expect(found(example('lantern'))).toEqual(['stuck', 'missing:s5:seed-beds', 'missing:s6:seed-onelamp', 'unused:item'])
   })
 
   it('고치면 사라진다', () => {

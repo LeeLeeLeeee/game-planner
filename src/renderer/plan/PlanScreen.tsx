@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { NameChanges } from './NameChanges'
 import { nextStep } from '../../shared/checks'
 import { addPiece, addUnit, discard, takeOut, type Added } from '../../shared/edit'
 import { applyIdea, declineIdea, isTooEmpty, targetKey } from '../../shared/ideas'
@@ -58,6 +59,7 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
   const [shapeIndex, setShapeAt] = useState(0)
   const [openSet, setOpenSet] = useState<string | null>(null)
   const [question, ask] = useState<{ id: string; name: string; when?: When } | null>(null)
+  const [rename, setRename] = useState<{ id: string; from: string; to: string } | null>(null)
   const [toast, setToast] = useState<{ text: string } | null>(null)
   const [told, setTold] = useState(() => localStorage.getItem(TOLD_KEY) !== null)
   const [asks] = useState(() => new Asks(window.planner, () => session.getView().plan))
@@ -120,6 +122,9 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
       // 같은 것으로 이은 성장과 아이템은 한쪽 이름만 바꾸면 갈라지므로 함께 바꾼다.
       const twin = 'name' in values ? sameAs(plan, id) : null
       const name = 'name' in values ? String(values.name) : ''
+      if (ref?.kind === 'person' && ref.piece.name && name && name !== ref.piece.name) {
+        setRename({ id, from: ref.piece.name, to: name })
+      }
       edit((before) => {
         const next = updatePiece(before, kind, id, values)
         return twin ? updatePiece(next, twin.kind, twin.piece.id, { name }) : next
@@ -292,6 +297,8 @@ export function PlanScreen({ session, onHome }: { session: PlanSession; onHome: 
             </footer>
           </Sheet>
         )}
+        {rename && plan.story.people.some((one) => one.id === rename.id && !one.out && one.name === rename.to) &&
+          <NameChanges key={JSON.stringify(rename)} from={rename.from} to={rename.to} close={() => setRename(null)} />}
         {toast && <div className="toast" role="status">{toast.text}</div>}
       </div>
     </AiContext.Provider></GameContext.Provider></PlanContext.Provider>

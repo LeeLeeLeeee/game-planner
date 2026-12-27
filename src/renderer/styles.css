@@ -726,3 +726,10 @@ input::-webkit-inner-spin-button { display: none; }
 .sketch-board .shape:hover { fill: #808a99; }
 .sketch-board .shape.on { fill: var(--g1); }
 .sketch-board .resize { fill: #fff; cursor: nwse-resize; }
+
+.name-changes { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(1040px, 96%); display: flex; align-items: center; gap: 10px; padding: 10px 14px; z-index: 20; background: var(--card); border: 1px solid var(--slate); border-radius: 8px; box-shadow: 0 4px 24px #000a; white-space: nowrap; }
+.name-changes b, .sentence-choice span { overflow: hidden; text-overflow: ellipsis; }
+.name-changes b { max-width: 18%; }
+.sentence-choice { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; padding: 4px 10px; border: 1px solid var(--slate); border-radius: 6px; }
+.sentence-choice span:first-child { color: var(--sky); flex-shrink: 0; }
+.sentence-choice:hover, .sentence-choice[aria-pressed=true] { border-color: var(--sky); background: #8ec6ff15; }

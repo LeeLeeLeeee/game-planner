@@ -67,7 +67,11 @@ describe('화면에 늘 보이는 것', () => {
     const plan = example('hunt')
     const rules = offScreen(plan)
     const both = putOnScreen(putOnScreen(plan, rules[0].piece.id, 0, 0).plan, rules[1].piece.id, 0, 0).plan
-    expect([...hudRows(both.look.hud).values()]).toEqual([0, 1])
+    const list = [...both.look.hud, { ...both.look.hud[0], id: 'third' }]
+    const heights = [24, 34, 24]
+    expect([...hudRows(list, heights).values()]).toEqual([0, 30, 70])
+    expect([...hudRows(list.map((one) => ({ ...one, y: 100 })), heights).values()]).toEqual([0, -30, -70])
+    expect([...hudRows(list.map((one) => ({ ...one, y: 50 })), heights).values()]).toEqual([0, 35, 70])
   })
 })
 

@@ -133,9 +133,19 @@ export function offScreen(plan: Plan): PieceRef[] {
 }
 
 /** 같은 구석에 놓인 것들은 한 줄씩 비켜 놓는다. 저장하지 않고 그릴 때만 쓴다. */
-export function hudRows(list: Hud[]): Map<string, number> {
+export function hudRows(list: Hud[], heights: number[]): Map<string, number> {
   const rows = new Map<string, number>()
-  list.forEach((one, i) => rows.set(one.id, list.slice(0, i).filter((other) => other.x === one.x && other.y === one.y).length))
+  const edges = new Map<string, number>()
+  list.forEach(({ id, x, y }, i) => {
+    const key = `${x},${y}`
+    const height = heights[i] ?? 0
+    // 위쪽은 윗변부터 아래로, 아래쪽은 아랫변부터 위로 쌓는다.
+    const direction = y > 50 ? -1 : 1
+    const start = height * (y > 50 ? 1 - y / 100 : -y / 100)
+    const edge = edges.get(key) ?? start
+    rows.set(id, edge - start)
+    edges.set(key, edge + direction * (height + 6))
+  })
   return rows
 }
 
