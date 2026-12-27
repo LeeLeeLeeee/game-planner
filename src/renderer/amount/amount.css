@@ -36,6 +36,7 @@
 .amount-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; margin-top: 18px; align-items: start; }
 .amount-row { display: grid; grid-template-columns: 92px minmax(112px, 1fr) 92px 122px 92px; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 12px; }
 .amount-row h3 { font-size: 13px; line-height: 28px; overflow-wrap: anywhere; }
+.amount-unnamed { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .amount-cells { display: flex; flex-wrap: wrap; gap: 4px; align-content: start; }
 .cell { display: grid; place-items: center; width: 24px; height: 28px; overflow: hidden; border: 1px solid var(--iron); border-radius: 3px; color: var(--fog); font-size: 11px; font-style: normal; }
 .cell.named { background-color: var(--card); cursor: grab; touch-action: none; }

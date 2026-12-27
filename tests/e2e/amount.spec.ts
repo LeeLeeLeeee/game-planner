@@ -114,6 +114,28 @@ async function openOldTools(values: Partial<Amount>, extra = 0) {
   return { page, file, old }
 }
 
+test('이름을 눌러 정하거나 완료를 표시하면 안 정한 수부터 쓰고 새 빈칸은 비워 둔다', async () => {
+  const { page } = await openOldTools({ done: 3, doneIds: ['t1'], doneUnnamed: 2 })
+  await toAmount(page)
+  const row = page.getByRole('group', { name: '청소 도구', exact: true })
+  const done = row.getByLabel('청소 도구 완료 개수')
+  await expect(row).toContainText('2개는 어느 것인지 안 정함')
+  await row.getByRole('button', { name: '물호스 완료로 정하기' }).click()
+  await expect(row).toContainText('1개는 어느 것인지 안 정함')
+  await expect(done).toHaveValue('3')
+  await row.getByLabel('긴 집게', { exact: true }).click()
+  await row.getByText('완료 표시').click()
+  await expect(row).not.toContainText('어느 것인지 안 정함')
+  await expect(done).toHaveValue('3')
+  await row.getByRole('slider').press('ArrowRight')
+  await expect(row.locator('.cell').last()).not.toHaveClass(/done/)
+  await expect(done).toHaveValue('3')
+  await row.getByLabel('바닥 왁스', { exact: true }).click()
+  await row.getByText('완료 표시').click()
+  await expect(done).toHaveValue('4')
+  await expect.poll(() => saved(root).make.amounts.find(one => one.id === 'item')).toMatchObject({ done: 4, doneIds: ['t1', 't2', 't5', 't4'] })
+})
+
 test('완료 수만 고친 뒤 대걸레를 미루면 질문하고 아직이면 세 개를 유지한다', async () => {
   const { page } = await openOldTools({ done: 0 })
   await toAmount(page)

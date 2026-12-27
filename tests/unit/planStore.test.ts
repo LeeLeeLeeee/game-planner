@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { doneCount, updateAmount } from '../../src/shared/make'
 import { HISTORY_LIMIT } from '../../src/main/history'
 import { PlanStore } from '../../src/main/planStore'
 import type { OpenResult, PlanState, WriteResult } from '../../src/shared/api'
@@ -31,6 +32,19 @@ const onDisk = (folder: string) => JSON.parse(readFileSync(fileOf(folder), 'utf8
 const editOutside = (folder: string, values: object): void => writeFileSync(fileOf(folder), JSON.stringify({ ...onDisk(folder), ...values }))
 
 describe('만들고 열기', () => {
+  it.each([1, 2])('이름을 다 채운 기획의 저장된 완료 수 %i개를 유지하고 총수를 늘려도 되살리지 않는다', (done) => {
+    const { folder, plan } = opened(store.createExample('hunt'))
+    const amounts = plan.make.amounts.map(one => one.id === 'item' ? { ...one, doneIds: ['t3'], doneUnnamed: 1, done } : one)
+    editOutside(folder, { make: { ...plan.make, amounts } })
+    const before = readFileSync(fileOf(folder), 'utf8')
+    const loaded = opened(store.open(folder)).plan
+    expect(readFileSync(fileOf(folder), 'utf8')).toBe(before)
+    const more = updateAmount(loaded, 'item', { count: 9 })
+    const tools = more.make.amounts.find(one => one.id === 'item')!
+    expect(tools.doneIds).toEqual(['t3'])
+    expect(doneCount(more, tools)).toBe(done)
+  })
+
   it('적은 말로 폴더를 짓고, 겹치면 번호를 붙이고, 제목이 바뀌어도 폴더는 그대로다', () => {
     const first = newPlan()
     expect(first.folder).toBe('우산으로-빗방울을-튕긴다')

@@ -5,7 +5,7 @@ import { DAYS_EACH, hasInitialAxes } from './grid'
 import { minutesText } from './korean'
 import { activeDoors, forkText } from './level'
 import { HUD_LABELS } from './look'
-import { countOf, doneCount, isSource, piecesOf, SOURCES } from './make'
+import { countOf, doneProgress, isSource, SOURCES } from './make'
 import { active, pieceName, type PieceRef } from './pieces'
 import { planSchema, type Action, type Hud, type Item, type ItemSet, type Loop, type Plan, type Unit } from './plan'
 import { drawnBlocks } from './sketch'
@@ -97,9 +97,10 @@ export function amountLines(plan: Plan): string[] {
     const assumed = counts === 'people' && amount.count === null && !active(plan.story.people).length
     if ((!count || assumed) && !done && !said && !recorded && daysEach === initialDays(plan, counts)) continue
     const unit = isSource(counts) ? SOURCES[counts].unit : '개'
-    const ids = new Set(amount.doneIds)
-    const names = ids.size ? piecesOf(plan, amount).filter(({ piece }) => ids.has(piece.id)).map(pieceName) : []
-    rows.push(`${amount.name} ${count}${unit}, 하나에 ${daysEach}일, 완료 ${doneCount(plan, amount)}${unit}${names.length ? ` (${names.join(', ')})` : ''}`)
+    const { done: doneHere, marked, unnamed } = doneProgress(plan, amount)
+    const names = marked.map(pieceName)
+    if (unnamed) names.push(`${unnamed}개는 어느 것인지 안 정함`)
+    rows.push(`${amount.name} ${count}${unit}, 하나에 ${daysEach}일, 완료 ${doneHere}${unit}${names.length ? ` (${names.join(', ')})` : ''}`)
   }
   if (!rows.length && !make.due && make.daysPerWeek === planSchema.shape.make.parse(undefined).daysPerWeek) return []
   return [[`주 ${make.daysPerWeek}일`, make.due && `목표일 ${make.due}`].filter(Boolean).join(', '), ...rows]

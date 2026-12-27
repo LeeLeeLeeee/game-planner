@@ -50,14 +50,17 @@ export function rowPieces(plan: Plan, amount: Amount, view: GameView | null): Pi
   return pieces.sort((a, b) => Number(done.has(b.piece.id)) - Number(done.has(a.piece.id)))
 }
 
-export function doneCount(plan: Plan, amount: Amount): number {
+/** 이름을 채워도 완료 수는 그대로다. 총수를 줄이면 그 안에서 이름을 정한 것부터 센다. */
+export function doneProgress(plan: Plan, amount: Amount): { done: number; marked: PieceRef[]; unnamed: number } {
   const count = countOf(plan, amount)
-  if (!amount.doneIds) return Math.min(count, amount.done)
+  if (!amount.doneIds) return { done: Math.min(count, amount.done), marked: [], unnamed: 0 }
   const ids = new Set(amount.doneIds)
-  const pieces = piecesOf(plan, amount)
-  const unnamed = Math.min(amount.doneUnnamed ?? 0, Math.max(0, count - pieces.length))
-  return Math.min(count, pieces.filter(({ piece }) => ids.has(piece.id)).length + unnamed)
+  const marked = piecesOf(plan, amount).filter(({ piece }) => ids.has(piece.id)).slice(0, count)
+  const unnamed = Math.min(amount.doneUnnamed ?? 0, count - marked.length)
+  return { done: marked.length + unnamed, marked, unnamed }
 }
+
+export const doneCount = (plan: Plan, amount: Amount): number => doneProgress(plan, amount).done
 
 /** 완료 수를 조각에 배정한다. 미룬 조각의 표시는 건드리지 않는다. */
 function assignDone(plan: Plan, amount: Amount, view: GameView | null, answer?: { id: string; done: boolean }): Amount {
@@ -68,9 +71,44 @@ function assignDone(plan: Plan, amount: Amount, view: GameView | null, answer?: 
   const marked = new Set(amount.doneIds)
   const order = ids.filter((id) => id !== answer?.id).sort((a, b) => Number(marked.has(b)) - Number(marked.has(a)))
   if (answer?.done) order.unshift(answer.id)
-  const chosen = order.slice(0, amount.done)
-  const extra = Math.min(amount.done - chosen.length, Math.max(0, countOf(plan, amount) - ids.length))
+  // 어느 것인지 정하지 않은 채 수만 고치면 이미 정한 이름만 남긴다.
+  const choices = amount.doneUnnamed ? order.filter((id) => marked.has(id)) : order
+  const chosen = choices.slice(0, amount.done)
+  const limit = amount.doneUnnamed ? amount.done : Math.max(0, countOf(plan, amount) - ids.length)
+  const extra = Math.min(amount.done - chosen.length, limit)
   return { ...amount, doneIds: [...kept, ...chosen], doneUnnamed: extra || undefined }
+}
+
+/** 이름보다 완료 수가 많으면 새 이름에 완료 표시가 붙기 전에 따로 기록한다. */
+function recordUnnamed(plan: Plan, amount: Amount): Amount {
+  if (amount.doneIds || !amount.done || !amount.counts || amount.counts === 'words') return amount
+  const pieces = piecesOf(plan, amount)
+  if (amount.done <= pieces.length || amount.done > countOf(plan, amount)) return amount
+  return { ...amount, doneIds: pieces.map(({ piece }) => piece.id), doneUnnamed: amount.done - pieces.length }
+}
+
+/** 옛 앱에서 마지막으로 저장한 완료 수를 따른다. 열기만 하면 파일은 그대로 둔다. */
+export function restoreDone(plan: Plan, amount: Amount): Amount {
+  if (!amount.doneIds) return recordUnnamed(plan, amount)
+  // 빈칸이 줄어 더는 세지 않던 완료분은 총수를 늘려도 돌아오지 않게 한다.
+  const blanks = Math.max(0, countOf(plan, amount) - piecesOf(plan, amount).length)
+  if ((amount.doneUnnamed ?? 0) > blanks && amount.done === doneCount(plan, { ...amount, doneUnnamed: blanks })) {
+    return { ...amount, doneUnnamed: blanks || undefined }
+  }
+  if (amount.done === doneCount(plan, amount)) return amount
+  // 개별 표시를 모르던 앱에서 수만 고쳤으면 처음 미룰 때 다시 묻는다.
+  return recordUnnamed(plan, { ...amount, doneIds: undefined, doneUnnamed: undefined })
+}
+
+/** 이름을 처음 정할 때는 미지정 완료분부터 옮긴다. 미룬 조각의 표시는 유지한다. */
+export function toggleDone(plan: Plan, amount: Amount, id: string, view: GameView | null): Plan {
+  const marked = new Set(amount.doneIds ?? rowPieces(plan, amount, view).slice(0, amount.done).map(({ piece }) => piece.id))
+  let unnamed = amount.doneUnnamed ?? 0
+  if (!marked.delete(id)) {
+    marked.add(id)
+    unnamed = Math.max(0, unnamed - 1)
+  }
+  return updateAmount(plan, amount.id, { doneIds: [...marked], doneUnnamed: unnamed || undefined })
 }
 
 /** 이 양에 남은 날수. */
@@ -175,7 +213,7 @@ export function updateAmount(plan: Plan, id: string, values: Partial<Amount>, vi
     let next = { ...amount, ...values }
     if (values.done !== undefined) {
       next.done = Math.min(countOf(plan, next), values.done)
-      if (next.doneIds) next = assignDone(plan, next, view)
+      next = next.doneIds ? assignDone(plan, next, view) : recordUnnamed(plan, next)
     }
     return next.doneIds ? { ...next, done: doneCount(plan, next) } : next
   })

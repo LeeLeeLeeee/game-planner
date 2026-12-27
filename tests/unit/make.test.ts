@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { addPiece } from '../../src/shared/edit'
+import { amountLines } from '../../src/shared/planText'
 import { findings } from '../../src/shared/checks'
 import { activeUnits } from '../../src/shared/level'
 import {
-  amountDays, betweenText, countOf, doneCount, countSource, daysLeft, endDate, endRange, inGameCount, lateDays, madeRecord, piecesOf, setCount, sortInto, spanText, uncounted, updateAmount, whenOf
+  amountDays, betweenText, countOf, doneCount, countSource, daysLeft, endDate, endRange, inGameCount, lateDays, madeRecord, piecesOf, setCount, sortInto, spanText, toggleDone, uncounted, updateAmount, whenOf
 } from '../../src/shared/make'
 import { compareGame, setNoArt } from '../../src/shared/match'
 import { active, findPiece, updatePiece } from '../../src/shared/pieces'
@@ -153,6 +155,62 @@ describe('나누기', () => {
     expect(amountOf(moved, 'item')).toMatchObject({ count: 9, done: 8, doneUnnamed: 1 })
     const back = sortInto(moved, 't1', 'now')
     expect(amountOf(back, 'item')).toMatchObject({ count: 10, done: 9 })
+  })
+
+  it('세 칸 중 두 개를 완료한 뒤 남은 이름을 채워도 어느 도구인지 정하지 않은 한 개가 남는다', () => {
+    const plan = example('hunt')
+    plan.sets[0].items = plan.sets[0].items.slice(0, 1)
+    const marked = updateAmount(plan, 'item', { count: 3, done: 2 })
+    const named = addPiece(addPiece(marked, 'item', { name: '솔' }).plan, 'item', { name: '비누' }).plan
+    const tools = amountOf(named, 'item')
+    expect(doneCount(named, tools)).toBe(2)
+    expect(tools).toMatchObject({ doneIds: ['t1'], doneUnnamed: 1 })
+    expect(amountDays(named, tools)).toBe(2)
+    expect(amountLines(named)).toContain('청소 도구 3개, 하나에 2일, 완료 2개 (대걸레, 1개는 어느 것인지 안 정함)')
+  })
+
+  it('이름 채우기, 완료와 취소, 미루기와 복원, 총수 변경을 섞어도 기획서와 작업일이 맞는다', () => {
+    let seed = 58
+    const pick = (n: number) => Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * n)
+    for (let run = 0; run < 20; run++) {
+      let plan = example('hunt')
+      plan.sets[0].items = []
+      let total = 6
+      let pending = 3
+      const finished = new Set<string>()
+      plan = updateAmount(plan, 'item', { count: total, done: pending })
+      for (let step = 0; step < 50; step++) {
+        const tools = amountOf(plan, 'item')
+        const all = plan.sets[0].items
+        const here = active(all)
+        const op = pick(5)
+        if (op === 0 && here.length < total) {
+          plan = addPiece(plan, 'item', { name: `도구 ${step}` }).plan
+        } else if (op === 1 && here.length) {
+          const { id } = here[pick(here.length)]
+          plan = toggleDone(plan, tools, id, null)
+          if (!finished.delete(id)) {
+            finished.add(id)
+            pending = Math.max(0, pending - 1)
+          }
+        } else if (op === 2 && all.length) {
+          const item = all[pick(all.length)]
+          plan = sortInto(plan, item.id, item.out ? 'now' : 'next')
+          total += item.out ? 1 : -1
+        } else {
+          total = here.length + pick(6)
+          plan = setCount(plan, tools, total)
+        }
+        const now = amountOf(plan, 'item')
+        const named = active(plan.sets[0].items).filter(item => finished.has(item.id))
+        const expected = Math.min(total, named.length + pending)
+        expect(countOf(plan, now)).toBe(total)
+        expect(doneCount(plan, now)).toBe(expected)
+        expect(amountDays(plan, now)).toBe(2 * (total - expected))
+        expect(new Set(now.doneIds)).toEqual(finished)
+        if (total) expect(amountLines(plan).join('\n')).toContain(`청소 도구 ${total}개, 하나에 2일, 완료 ${expected}개`)
+      }
+    }
   })
 
   it('그림 없이 쓰는 동안에는 완료 수에서 빼고 다시 넣으면 표시가 돌아온다', () => {

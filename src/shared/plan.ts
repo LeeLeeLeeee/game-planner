@@ -331,7 +331,7 @@ export const amountSchema = z.looseObject({
   done: amount.default(0),
   /** 미룬 조각까지 포함한 완료 기록. 없으면 완료 수만 적은 옛 기획이다. */
   doneIds: z.array(z.string()).optional(),
-  /** 개수를 직접 늘려서 아직 이름이 없는 칸 중 완료한 수. */
+  /** 완료했지만 아직 어느 조각인지 정하지 않은 수. */
   doneUnnamed: amount.optional(),
   /** 사람이 적은 개수. null이면 `counts`가 가리키는 것을 센다. */
   count: amount.nullable().default(null),

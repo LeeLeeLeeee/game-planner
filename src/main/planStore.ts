@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync,
 import { extname, join, sep } from 'node:path'
 import type { ExampleListing, NewPlan, OpenResult, PlanListing, PlanState, SaveRequest, WriteResult } from '../shared/api'
 import { blankPlan } from '../shared/blank'
-import { doneCount } from '../shared/make'
+import { doneCount, restoreDone } from '../shared/make'
 import { newId } from '../shared/id'
 import { parsePlan, type Plan, type PlanParse } from '../shared/plan'
 import { whyBrokenJson } from '../shared/unreadable'
@@ -234,12 +234,8 @@ function parseBytes(bytes: Buffer): PlanParse {
   }
   const parsed = parsePlan(json)
   if (!parsed.ok) return parsed
-  // 옛 앱은 도구별 표시를 모르고 완료 수만 고친다. 마지막에 저장한 수를 따른다.
-  for (const amount of parsed.plan.make.amounts) {
-    if (!amount.doneIds || amount.done === doneCount(parsed.plan, amount)) continue
-    delete amount.doneIds
-    delete amount.doneUnnamed
-  }
+  const { plan } = parsed
+  plan.make.amounts = plan.make.amounts.map((amount) => restoreDone(plan, amount))
   return parsed
 }
 
