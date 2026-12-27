@@ -25,6 +25,12 @@ test('고리의 칸에 끌어 잇고, 칸을 끌어 바꾸면 이은 것도 따�
   await cell('gain:lp1').locator('.grip').click()
   await chip('물호스').click()
   await expect(cell('gain:lp1').locator('.cell-link')).toContainText('물호스')
+  await cell('change:lp1').locator('.grip').click()
+  await expect(cell('change:lp1').locator('.node')).toHaveClass(/\bon\b/)
+  await cell('change:lp1').locator('[contenteditable]').first().click()
+  await expect(cell('change:lp1').locator('.node')).toHaveClass(/\bon\b/)
+  await cell('change:lp1').locator('.grip').click()
+  await expect(page.locator('.fun-cell .node.on')).toHaveCount(0)
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/intro-linked.png`, scale: 'css' })
 
   await dragTo(page, cell('act:lp0').locator('.grip'), cell('change:lp1').locator('.node'))

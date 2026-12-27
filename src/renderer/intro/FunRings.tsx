@@ -57,12 +57,16 @@ export function FunRings({ carry, cell, onCell }: Props) {
 interface CellProps { loop: Loop; part: LoopPart; at: number; style: React.CSSProperties; carry: Carry; isOn: boolean; onCell: (cell: LoopCell) => void }
 
 function Cell({ loop, part, at, style, carry, isOn, onCell }: CellProps) {
-  const { plan, connections } = usePlan()
+  const { plan, connections, select, linking } = usePlan()
+  const pick = (): void => {
+    onCell({ loop: loop.id, part })
+    select(isOn ? null : loop.id)
+  }
   const key = cellKey({ loop: loop.id, part })
   const linked = loopLinks(plan, connections, loop.id)[part]
   return (
-    <div className={`fun-cell r${at}`} style={style} data-drop="loop-cell" data-drop-id={key} onClickCapture={() => onCell({ loop: loop.id, part })}>
-      <PieceBox id={loop.id} className={`node ${isOn ? 'on' : ''} ${carry.isOver('loop-cell', key) ? 'drop-here' : ''} ${carry.carried === key ? 'dragged' : ''}`} onPointerDown={(event) => carry.begin(event, key, loop[part] || LOOP_ASKS[part], ['loop-cell'])}>
+    <div className={`fun-cell r${at}`} style={style} data-drop="loop-cell" data-drop-id={key}>
+      <PieceBox id={loop.id} isOn={!linking && isOn} onPress={linking ? undefined : pick} className={`node ${isOn ? 'on' : ''} ${carry.isOver('loop-cell', key) ? 'drop-here' : ''} ${carry.carried === key ? 'dragged' : ''}`} onPointerDown={(event) => carry.begin(event, key, loop[part] || LOOP_ASKS[part], ['loop-cell'])}>
         <i className="grip" title="끌어서 다른 칸과 바꾸기" aria-hidden="true" />
         {part === 'act' && <small>{loop.tag}</small>}
         <PieceText kind="loop" piece={loop} field={part} placeholder={LOOP_ASKS[part]} />

@@ -27,7 +27,11 @@ describe('심는 것과 필요한 것', () => {
   it('새로 적은 필요한 것은 심는 장면을 바로 앞에 만들면 풀린다', () => {
     const added = addSeed(plan, peak.id, 'needs')
     expect(state(added.plan, added.id)).toBe('missing')
+    const id = `missing:${peak.id}:${added.id}`
+    const missing = (p: Plan) => findings(p, new Date(2026, 0, 1)).find((one) => one.id === id)
+    expect(missing(added.plan)).toMatchObject({ piece: peak.id, screen: 'story' })
     const made = addPlanter(added.plan, peak.id, added.id)
+    expect(missing(made.plan)).toBeUndefined()
     expect(state(made.plan, added.id)).toBe('ok')
     expect(order(made.plan).indexOf(made.id)).toBe(order(made.plan).indexOf(peak.id) - 1)
   })

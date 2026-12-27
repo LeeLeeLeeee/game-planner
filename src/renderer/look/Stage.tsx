@@ -81,7 +81,13 @@ export function Stage({ carry }: { carry: Carry }) {
   const heroScale = heroArt ? (pixels * scale) / (heroArt.bottom - heroArt.top) : 1
   const { times, isEven, on } = enlarged({ width, height })
   const hud = active(look.hud)
-  const rows = hudRows(hud)
+  const layer = useRef<HTMLDivElement>(null)
+  const [heights, setHeights] = useState<number[]>([])
+  useLayoutEffect(() => {
+    if (!layer.current) return
+    setHeights(Array.from(layer.current.querySelectorAll<HTMLElement>('.hud-spot'), (spot) => spot.offsetHeight))
+  }, [look.hud])
+  const rows = hudRows(hud, heights)
   const picked = linking ? undefined : hud.find((one) => one.id === selected)
 
   return (
@@ -94,7 +100,7 @@ export function Stage({ carry }: { carry: Carry }) {
           <button className="hero-grip" role="slider" aria-label="주인공 키" aria-valuemin={HERO.min} aria-valuemax={HERO.max} aria-valuenow={heroPercent} aria-valuetext={`${pixels}px`} title="위아래로 끌기" onPointerDown={grabHero} onKeyDown={arrow((by) => put({ heroPercent: keep(heroPercentOf(height, pixels + by)) }, '주인공 키', 'heroPercent'))} />
           <span><b>{pixels}px</b> 화면 높이의 {heroPercent}%</span>
         </div>
-        <div className="hud-layer">{hud.map((one) => <HudItem key={one.id} hud={one} row={rows.get(one.id) ?? 0} />)}{picked && <HudMore key={picked.id} hud={picked} />}</div>
+        <div className="hud-layer" ref={layer}>{hud.map((one) => <HudItem key={one.id} hud={one} row={rows.get(one.id) ?? 0} />)}{picked && <HudMore key={picked.id} hud={picked} heights={heights} />}</div>
         <button className="size-grip" role="slider" aria-label="화면 크기" aria-valuenow={width} aria-valuetext={`${width}×${height}`} title="끌어서 화면 크기 바꾸기" onPointerDown={grabCorner} onKeyDown={arrow((by) => put(stepSize(look, by), '화면 크기'))} />
       </div>
       <div className="stage-foot">
@@ -124,7 +130,7 @@ function HudItem({ hud, row }: { hud: Hud; row: number }) {
     const layer = root.current?.parentElement
     if (!root.current || !layer) return
     const room = { x: layer.clientWidth - root.current.offsetWidth, y: layer.clientHeight - root.current.offsetHeight }
-    const at = (dx: number, dy: number): { x: number; y: number } => snapSpot(hud.x + (dx / Math.max(1, room.x)) * 100, hud.y + (dy / Math.max(1, room.y)) * 100)
+    const at = (dx: number, dy: number): { x: number; y: number } => snapSpot(hud.x + (dx / Math.max(1, room.x)) * 100, hud.y + ((row + dy) / Math.max(1, room.y)) * 100)
     beginDrag(event, {
       move: ({ dx, dy }) => setHeld(at(dx, dy)),
       cancel: () => setHeld(null),
@@ -134,9 +140,8 @@ function HudItem({ hud, row }: { hud: Hud; row: number }) {
       }
     })
   }
-  const shift = held ? 0 : row * 115 * (hud.y > 50 ? -1 : 1)
   return (
-    <div className="hud-spot" ref={root} style={{ left: `${x}%`, top: `${y}%`, transform: `translate(${-x}%, ${shift - y}%)` }}>
+    <div className="hud-spot" ref={root} style={{ left: `${x}%`, top: `${y}%`, transform: `translate(${-x}%, calc(${-y}% + ${held ? 0 : row}px))` }}>
       <PieceBox id={hud.id} className={`hud ${hud.shape}`} onPointerDown={grab}>
         <PieceText kind="hud" piece={hud} field="name" placeholder="무엇을 표시하나요?" />
         <HudPicture shape={hud.shape} />
@@ -146,7 +151,7 @@ function HudItem({ hud, row }: { hud: Hud; row: number }) {
 }
 
 /** 고른 HUD 옆의 작은 창. 다른 HUD를 가리지 않는 자리에 뜬다. */
-function HudMore({ hud }: { hud: Hud }) {
+function HudMore({ hud, heights }: { hud: Hud; heights: number[] }) {
   const { plan } = usePlan()
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -170,7 +175,7 @@ function HudMore({ hud }: { hud: Hud }) {
     observer.observe(layer)
     observer.observe(panel)
     return () => observer.disconnect()
-  }, [hud, plan])
+  }, [hud, plan, heights])
   return (
     <div ref={box} className="hud-more" onClick={(event) => event.stopPropagation()}>
       <PieceText kind="hud" piece={hud} field="line" placeholder="플레이어가 이걸 보고 무엇을 판단하나요?" />
