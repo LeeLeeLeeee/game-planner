@@ -5,6 +5,7 @@ import { doorText, goalText } from './goal'
 import { minutesText } from './korean'
 import { firstGains, forkText, activeDoors, playOrder, startUnit } from './level'
 import type { GameView } from './match'
+import { linkLines } from './links'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { LoopPart, Plan, Unit } from './plan'
 
@@ -73,7 +74,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
       ...stuck.map((unit) => unitText(unit, `### (지금은 갈 수 없음) ${unit.name || '이름 없음'}`)),
       doors.length ? `### 연결된 문\n\n${list(doors)}` : ''
     ].filter(Boolean).join('\n\n')),
-    section('연결', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${endpoint(link.a, link.part)} ${link.flow === 'both' ? '↔' : '→'} ${endpoint(link.b, link.part)}${link.note ? `: ${link.note}` : ''}`))),
+    section('연결', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).flatMap(linkLines).map((link) => `${endpoint(link.a, link.part)} ${link.flow === 'both' ? '↔' : '→'} ${endpoint(link.b, link.part)}${link.note ? `: ${link.note}` : ''}`))),
     section('HUD', list(active(look.hud).filter((one) => one.name).map(named))),
     section('첫 장면', look.line),
     section('만들지 않기로 한 것', list(active(plan.make.work).filter((work) => work.when === 'never').map((work) => work.name))),

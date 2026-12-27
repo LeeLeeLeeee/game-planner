@@ -4,12 +4,12 @@ import { planBrief } from '../../src/shared/brief'
 import { digest } from '../../src/shared/ideaDigest'
 import { blankPlan } from '../../src/shared/blank'
 import { findings } from '../../src/shared/checks'
-import { takeOut } from '../../src/shared/edit'
+import { addPiece, takeOut } from '../../src/shared/edit'
 import { firstGains } from '../../src/shared/level'
 import { firstHome } from '../../src/shared/grid'
 import { addLink, connections, removeLink } from '../../src/shared/links'
 import { pieceName } from '../../src/shared/pieces'
-import { addFlow, flowsOf, freeRuleSpot, growthLine, joinSame, maybeSame, moveOpening, oneSided, turnFlow } from '../../src/shared/rules'
+import { addFlow, changeLink, flowsOf, freeRuleSpot, growthLine, joinSame, maybeSame, moveOpening, oneSided, turnFlow } from '../../src/shared/rules'
 import { example, EXAMPLES } from './examples'
 
 const TODAY = new Date('2026-01-05T00:00')
@@ -53,6 +53,23 @@ describe('들고 남', () => {
     expect(flowsOf(both, 'y4').in.map(pieceName)).toEqual(['설비 들이기'])
     expect(flowsOf(both, 'y4').out.map(pieceName)).toEqual(['설비 들이기'])
     expect(turnFlow(one, link?.id ?? '').links.at(-1)).toMatchObject({ a: 'y6', b: 'y4', flow: 'to' })
+  })
+  it('거꾸로 이으면 앞 금액을 남기고 기획서와 AI 요청에 두 방향을 따로 싣는다', () => {
+    const money = addPiece(blankPlan({ first: 'play', text: '', genres: ['management'] }, TODAY), 'system', { name: '돈' })
+    const kiln = addPiece(money.plan, 'system', { name: '가마' })
+    const buy = addFlow(kiln.plan, money.id, kiln.id)
+    const id = buy.links[0].id
+    const both = addFlow(changeLink(buy, id, { note: '3만 원' }), kiln.id, money.id)
+    expect(both.links).toMatchObject([{ note: '3만 원', reverseNote: '' }])
+    const sell = changeLink(both, id, { reverseNote: '1만 원' })
+    expect(planBrief(sell)).toContain('돈 → 가마: 3만 원')
+    expect(planBrief(sell)).toContain('가마 → 돈: 1만 원')
+    expect(digest(sell).text).toMatch(/(\[\d+\])→(\[\d+\]) 3만 원\n.*\2→\1 1만 원/)
+    const single = turnFlow(sell, id)
+    expect(planBrief(single)).not.toContain('1만 원')
+    expect(addFlow(single, kiln.id, money.id).links[0].reverseNote).toBe('')
+    const oldBoth = changeLink(both, id, { reverseNote: undefined })
+    expect(planBrief(oldBoth)).toContain('돈 ↔ 가마: 3만 원')
   })
   it('보기 게임의 규칙 사이는 모두 얼마나인지 적힌 화살표이고, 한쪽뿐인 자원이 없다', () => {
     for (const id of EXAMPLES) {

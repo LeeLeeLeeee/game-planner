@@ -387,7 +387,9 @@ const genreMemorySchema = z.looseObject({
 export const linkSchema = z.looseObject({
   id: z.string().min(1), a: z.string(), b: z.string(), note: text, part: z.enum(LOOP_PARTS).optional(),
   /** 무엇이 들고 나는 이음: a에서 b로(to), 또는 양쪽으로(both). 그냥 이은 것이면 없다. */
-  flow: z.enum(['to', 'both']).optional()
+  flow: z.enum(['to', 'both']).optional(),
+  /** b에서 a로 가는 양. 양방향에서 이 칸이 없으면 예전의 공통 메모다. */
+  reverseNote: z.string().optional()
 })
 
 /** 고친 것 때문에 사람이 다시 볼 것. 가서 보면 지운다. */

@@ -8,7 +8,7 @@ import { caretIn, putCaret } from './EditableText'
 import { useSize } from './useSize'
 
 export interface CanvasNode extends Spot { id: string }
-export interface CanvasWire { id: string; a: string; b: string; className?: string }
+export interface CanvasWire { id: string; a: string; b: string; className?: string; twoRows?: boolean }
 
 interface Props {
   nodes: CanvasNode[]
@@ -27,7 +27,7 @@ interface Props {
   onLink?: (a: string, b: string) => void
   children: (id: string) => ReactNode
   /** 선 가운데에 놓는 것 */
-  wireMark?: (id: string) => ReactNode
+  wireMark?: (id: string, angle: number) => ReactNode
   /** 선 가운데의 것이 글이면 그 크기. 선이 엇갈리거나 카드가 선 위에 있어도 겹치지 않게 선을 따라 비켜 놓는다. */
   markSize?: Card
   /** 고른 카드 하나를 크게 펼친 모습. 이웃 카드를 가리지 않는다. */
@@ -85,10 +85,13 @@ export function NodeCanvas({ nodes, wires, card, drop, className = '', field, pa
     return from && to ? gapLine(from, to, sizeOf(a), sizeOf(b)) : null
   }
 
-  const marks: { id: string; at: Spot }[] = []
-  for (const { id, a, b } of wires) {
+  const marks: { id: string; at: Spot; angle: number }[] = []
+  for (const { id, a, b, twoRows } of wires) {
     const line = between(a, b)
     if (!line) continue
+    const from = shown.get(a)
+    const to = shown.get(b)
+    const angle = from && to ? Math.atan2(to.y - from.y, to.x - from.x) : 0
     const spots = (markSize ? [0.5, 0.3, 0.7, 0.15, 0.85] : [0.5]).map((part) => ({ x: line.x1 + (line.x2 - line.x1) * part, y: line.y1 + (line.y2 - line.y1) * part }))
     const isFree = (spot: Spot): boolean => !markSize || marks.every(({ at }) => Math.abs(at.x - spot.x) > markSize.width || Math.abs(at.y - spot.y) > markSize.height)
     const isClear = (spot: Spot): boolean => !markSize || laid.every(({ id: node, x, y }) => {
@@ -96,14 +99,14 @@ export function NodeCanvas({ nodes, wires, card, drop, className = '', field, pa
       return Math.abs(x + size.width / 2 - spot.x) > (size.width + markSize.width) / 2 || Math.abs(y + size.height / 2 - spot.y) > (size.height + markSize.height) / 2
     })
     const free = spots.find((spot) => isFree(spot) && isClear(spot))
-    if (free || !opened || !markSize) {
-      marks.push({ id, at: free ?? spots.find(isFree) ?? spots[0] })
+    if (free || (!opened && !twoRows) || !markSize) {
+      marks.push({ id, angle, at: free ?? spots.find(isFree) ?? spots[0] })
       continue
     }
     // 카드가 커지면서 선이 짧아졌으면 선에서 가장 가까운 빈 곳에 글을 놓는다.
     const taken = [...laid.map((node): Rect => ({ left: node.x, top: node.y, width: sizeOf(node.id).width, height: sizeOf(node.id).height })), ...marks.map(({ at }): Rect => ({ left: at.x - markSize.width / 2, top: at.y - markSize.height / 2, ...markSize }))]
     const { at } = growSpot({ left: spots[0].x - markSize.width / 2, top: spots[0].y - markSize.height / 2, ...markSize }, taken, { width: board.width, height: board.height }, markSize)
-    marks.push({ id, at: { x: at.left + markSize.width / 2, y: at.top + markSize.height / 2 } })
+    marks.push({ id, angle, at: { x: at.left + markSize.width / 2, y: at.top + markSize.height / 2 } })
   }
 
   // 글을 적어 카드가 길어져도 있던 자리 가까이에 머문다. 카드를 옮기거나 다른 것을 고르면 다시 찾는다.
@@ -268,7 +271,7 @@ export function NodeCanvas({ nodes, wires, card, drop, className = '', field, pa
               </PieceBox>
             )
           })}
-          {wireMark && marks.map(({ id, at }) => <div key={id} className="door-at" style={{ left: at.x, top: at.y }}>{wireMark(id)}</div>)}
+          {wireMark && marks.map(({ id, at, angle }) => <div key={id} className="door-at" style={{ left: at.x, top: at.y }}>{wireMark(id, angle)}</div>)}
         </div>
       )}
     </div>

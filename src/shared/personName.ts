@@ -47,6 +47,6 @@ export function nameChanges(plan: Plan, from: string, to: string, chosen = new S
   next.story = scan(next.story, '배경', 'story', ['backdrop'])
   next.look = scan(next.look, '첫 장면', 'look', ['line'])
   next.links = plan.links.map((link) =>
-    pieces.has(link.a) && pieces.has(link.b) ? scan(link, '관계', link.id, ['note']) : link)
+    pieces.has(link.a) && pieces.has(link.b) ? scan(link, '관계', link.id, link.flow === 'both' ? ['note', 'reverseNote'] : ['note']) : link)
   return { hits: [...hits.values()], next }
 }

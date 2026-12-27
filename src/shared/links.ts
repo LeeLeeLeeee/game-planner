@@ -1,8 +1,17 @@
 import { gainPairs } from './gains'
 import { firstGains } from './level'
 import { active, activePieces } from './pieces'
-import type { Plan } from './plan'
+import type { Link, Plan } from './plan'
 import { newId } from './id'
+
+// 기획서와 AI에 보내는 글에서는 방향별로 적은 양을 두 줄로 읽는다.
+export function linkLines(link: Link): Link[] {
+  if (link.flow !== 'both' || link.reverseNote === undefined) return [link]
+  return [
+    { ...link, flow: 'to' },
+    { ...link, flow: 'to', a: link.b, b: link.a, note: link.reverseNote }
+  ]
+}
 
 /**
  * 이어진 것: 조각 id → 이어진 조각 id → 직접 이은 것이면 그 이음의 id, 저절로 이어진 것이면 null.

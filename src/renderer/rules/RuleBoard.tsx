@@ -22,7 +22,7 @@ const HEIGHT = 440
 export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry }) {
   const { plan, edit, selected, linking } = usePlan()
   const [box, room] = useSize()
-  const [made, setMade] = useState({ id: '', token: 0 })
+  const [made, setMade] = useState({ id: '', from: '', token: 0 })
   const pieces = activePieces(plan)
   const byId = new Map(systems.map((system) => [system.id, system]))
   const picked = selected && !linking ? byId.get(selected) : undefined
@@ -38,7 +38,7 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
       id = next.links.find((link) => (link.a === a && link.b === b) || (link.a === b && link.b === a))?.id ?? ''
       return next
     }, '흐름 연결')
-    setMade(({ token }) => ({ id, token: token + 1 }))
+    setMade(({ token }) => ({ id, from: a, token: token + 1 }))
   }
   const wireClass = ({ a, b, flow }: Link): string => `${flow ? `flows ${flow}` : 'plain'} ${selected && byId.has(selected) ? (a === selected || b === selected ? 'near' : 'dim') : ''}`
 
@@ -52,18 +52,18 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
       {room.width > 0 && systems.length > 0 && (
         <NodeCanvas
           nodes={systems.map(({ id, x, y }) => ({ id, x: place(x, CARD.width, field.width), y: place(y, CARD.height, field.height) }))}
-          wires={links.map((link) => ({ id: link.id, a: link.a, b: link.b, className: wireClass(link) }))}
+          wires={links.map((link) => ({ id: link.id, a: link.a, b: link.b, className: wireClass(link), twoRows: link.flow === 'both' }))}
           card={CARD}
           field={field}
           drop="rule"
-          markSize={NOTE}
+          markSize={links.some((link) => link.flow === 'both') ? { ...NOTE, height: 48 } : NOTE}
           grown={picked ? { id: picked.id, content: <PickedRule key={picked.id} system={picked} flows={flowsOf(plan, picked.id, pieces)} side={oneSided(plan, picked)} carry={carry} /> } : null}
           nodeClass={(id) => (carry.isOver('rule', id) ? 'over' : '')}
           onMove={(id, x, y) => edit((before) => updatePiece(before, 'system', id, { x: percent(x, CARD.width, field.width), y: percent(y, CARD.height, field.height) }), '위치 옮기기')}
           onLink={join}
-          wireMark={(id) => {
+          wireMark={(id, angle) => {
             const link = links.find((one) => one.id === id)
-            return link && <FlowNote link={link} from={byId.get(link.a)?.name ?? ''} to={byId.get(link.b)?.name ?? ''} focusToken={made.id === id ? made.token : 0} />
+            return link && <FlowNote link={link} from={byId.get(link.a)?.name ?? ''} to={byId.get(link.b)?.name ?? ''} angle={angle} focusFrom={made.from} focusToken={made.id === id ? made.token : 0} />
           }}
         >
           {(id) => {
@@ -78,12 +78,25 @@ export function RuleBoard({ systems, carry }: { systems: System[]; carry: Carry 
 }
 
 /** 화살표 위의 글: 무엇이 얼마나. */
-function FlowNote({ link, from, to, focusToken }: { link: Link; from: string; to: string; focusToken: number }) {
+function FlowNote({ link, from, to, angle, focusFrom, focusToken }: { link: Link; from: string; to: string; angle: number; focusFrom: string; focusToken: number }) {
   const { edit } = usePlan()
   const name = `${from}, ${to}`
+  const both = link.flow === 'both'
+  const amount = (reverse: boolean) => {
+    const field = reverse ? 'reverseNote' : 'note'
+    const shared = both && !reverse && link.reverseNote === undefined
+    const label = shared ? `${from} ↔ ${to}` : reverse ? `${to} → ${from}` : `${from} → ${to}`
+    const focus = (reverse ? link.b : link.a) === focusFrom
+    return (
+      <span className="flow-amount" title={label}>
+        {both && <span aria-hidden="true" style={{ transform: `rotate(${angle + (reverse ? Math.PI : 0)}rad)` }}>{shared ? '↔' : '→'}</span>}
+        <EditableText value={link[field] ?? ''} placeholder="얼마나?" focusToken={focus ? focusToken : 0} onCommit={(note) => edit((before) => changeLink(before, link.id, { [field]: note }), '증감량 적기')} />
+      </span>
+    )
+  }
   return (
-    <span className={`flow-note ${link.note ? '' : 'blank'}`} onClick={(event) => event.stopPropagation()}>
-      <EditableText value={link.note} placeholder="얼마나?" focusToken={focusToken} onCommit={(note) => edit((before) => changeLink(before, link.id, { note }), '증감량 적기')} />
+    <span className={`flow-note ${link.note || link.reverseNote ? '' : 'blank'}`} onClick={(event) => event.stopPropagation()}>
+      <span>{amount(false)}{both && amount(true)}</span>
       <span className="flow-tools">
         <button aria-label={`${name}: ${link.flow === 'to' ? '방향 뒤집기' : '한 방향으로 바꾸기'}`} title={link.flow === 'to' ? '방향 뒤집기' : '한 방향으로 바꾸기'} onClick={() => edit((before) => turnFlow(before, link.id), '화살표 방향 바꾸기')}>⇄</button>
         <button aria-label={`${name} 끊기`} title="끊기" onClick={() => edit((before) => removeLink(before, link.a, link.b), '흐름 끊기')}>✕</button>

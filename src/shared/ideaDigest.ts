@@ -3,6 +3,7 @@ import { GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionL
 import { goalText } from './goal'
 import { minutesText } from './korean'
 import { firstGains, forkText, playOrder } from './level'
+import { linkLines } from './links'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
 import type { Item, ItemSet, Plan, Unit } from './plan'
 
@@ -63,7 +64,7 @@ export function digest(plan: Plan): Digest {
     block('HUD', active(look.hud).filter((one) => one.name).map((one) => row(one, one.name, one.line))),
     block('음악', active(look.music).filter((one) => one.name).map((one) => row(one, one.name, one.line, `템포 ${one.tempo}`))),
     look.line ? `## 첫 장면\n${look.line}` : '',
-    block('연결', plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).map((link) => `${refs([link.a])}${link.flow === 'both' ? '↔' : '→'}${refs([link.b])}${link.note ? ` ${link.note}` : ''}`)),
+    block('연결', plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).flatMap(linkLines).map((link) => `${refs([link.a])}${link.flow === 'both' ? '↔' : '→'}${refs([link.b])}${link.note ? ` ${link.note}` : ''}`)),
     block('만들지 않기로 한 것', dropped.map((work) => row(work, work.name))),
     block('사람이 뺀 것', drawer(plan).map((ref) => `- ${pieceName(ref)}`))
   ].filter(Boolean).join('\n\n')

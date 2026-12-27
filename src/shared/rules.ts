@@ -28,14 +28,14 @@ export function addFlow(plan: Plan, from: string, to: string): Plan {
   const old = plan.links.find((link) => joins(link, from, to))
   if (!old) return { ...plan, links: [...plan.links, { id: newId('link'), a: from, b: to, note: '', flow: 'to' }] }
   if (old.flow === 'both' || (old.flow && old.a === from)) return plan
-  return changeLink(plan, old.id, old.flow ? { flow: 'both' } : { a: from, b: to, flow: 'to' })
+  return changeLink(plan, old.id, old.flow ? { flow: 'both', reverseNote: '' } : { a: from, b: to, flow: 'to' })
 }
 
 /** 화살표를 뒤집는다. 양쪽이면 한쪽으로, 그냥 이은 것이면 화살표로 바꾼다. */
 export function turnFlow(plan: Plan, id: string): Plan {
   const link = plan.links.find((one) => one.id === id)
   if (!link) return plan
-  return changeLink(plan, id, link.flow === 'to' ? { a: link.b, b: link.a } : { flow: 'to' })
+  return changeLink(plan, id, link.flow === 'to' ? { a: link.b, b: link.a } : { flow: 'to', reverseNote: undefined })
 }
 
 export const changeLink = (plan: Plan, id: string, values: Partial<Link>): Plan =>
