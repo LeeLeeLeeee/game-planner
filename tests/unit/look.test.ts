@@ -73,7 +73,7 @@ describe('화면에 늘 보이는 것', () => {
 
 describe('음악의 빠르기', () => {
   it('자리와 빠르기를 오가고, 가까우면 줄을 나눈다', () => {
-    for (const tempo of [40, 97, 180]) expect(tempoAt(tempoPlace(tempo))).toBe(tempo)
+    for (const tempo of [30, 32, 40, 97, 180, 200, 240]) expect(tempoAt(tempoPlace(tempo))).toBe(tempo)
     const rows = tempoRows([{ id: 'a', tempo: 60 }, { id: 'b', tempo: 66 }, { id: 'c', tempo: 170 }], 0.2)
     expect([rows.get('a'), rows.get('b'), rows.get('c')]).toEqual([0, 1, 0])
   })

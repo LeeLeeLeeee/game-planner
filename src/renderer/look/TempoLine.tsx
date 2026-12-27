@@ -97,7 +97,7 @@ function Note({ music, room, top, dy, onHold, onTall }: NoteProps) {
     <PieceBox id={music.id} className={`note ${dy ? 'held' : ''}`} style={{ left: tempoPlace(music.tempo) * room, top: top + dy, width: CARD }} onPointerDown={grab} onKeyDown={arrow}>
       <i className="beat" style={{ '--beat': `${60 / Math.max(TEMPO.min, music.tempo)}s` } as CSSProperties} aria-hidden="true" />
       <div ref={box}>
-        {isPicked && <Num value={music.tempo} min={30} max={240} label="템포" onChange={(tempo) => set('music', music.id, { tempo }, `tempo:${music.id}`)} />}
+        {isPicked && <Num value={music.tempo} min={TEMPO.min} max={TEMPO.max} label="템포" onChange={(tempo) => set('music', music.id, { tempo }, `tempo:${music.id}`)} />}
         <b><ConfDot conf={music.conf} /><PieceText kind="music" piece={music} field="name" placeholder="음악" /></b>{!isPicked && <em>{music.tempo}</em>}
         <p title={music.line}>{unit && !unit.piece.out ? `${pieceName(unit)}. ` : ''}{isPicked ? <PieceText kind="music" piece={music} field="line" placeholder="어떤 느낌인가요?" /> : music.line}</p>
       </div>

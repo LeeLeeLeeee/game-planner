@@ -141,7 +141,7 @@ export function hudRows(list: Hud[]): Map<string, number> {
 
 // ── 음악 ──
 
-export const TEMPO = { min: 40, max: 180 }
+export const TEMPO = { min: 30, max: 240 }
 export const tempoPlace = (tempo: number): number => Math.max(0, Math.min(1, (tempo - TEMPO.min) / (TEMPO.max - TEMPO.min)))
 export const tempoAt = (place: number): number => Math.round(TEMPO.min + Math.max(0, Math.min(1, place)) * (TEMPO.max - TEMPO.min))
 
