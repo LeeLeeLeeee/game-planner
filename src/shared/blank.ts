@@ -9,7 +9,7 @@ import { fillShapes, SEASONS_OF_YEAR } from './shapes'
 export function blankPlan({ first, text, genres }: NewPlan, now: Date): Plan {
   const info = genreInfo(genres[0])
   const idea = text.trim()
-  const loops = [['몇 초', first === 'play' ? idea : ''], ['한 판', ''], ['며칠', '']].map(([tag, act]) => ({ id: newId('loop'), tag, act }))
+  const loops = ['몇 초', '한 판', '며칠'].map((tag) => ({ id: newId('loop'), tag, act: '' }))
   const items = startingSet('item', genres[0], info.words.item)
   const foes = startingSet('foe', genres[0], info.words.foe)
   const amount = (name: string, daysEach: number, counts: string | null = null): object => ({ id: newId('amount'), name, daysEach, counts, count: counts ? null : 0 })
@@ -37,7 +37,7 @@ export function blankPlan({ first, text, genres }: NewPlan, now: Date): Plan {
     },
     sets: [items, foes],
     level: { shapes: [info.shape] },
-    look: { line: first === 'picture' ? idea : '', actions: [{ id: newId('action'), name: first === 'play' ? idea : '', key: '방향키' }] },
+    look: { line: first === 'picture' ? idea : '', actions: [{ id: newId('action'), name: '', key: '방향키' }] },
     make: {
       amounts: [
         amount('주인공', 5, 'people'), amount(info.words.foe, 3, foes.id), amount(info.words.item, 1, items.id),

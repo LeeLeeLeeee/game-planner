@@ -79,8 +79,16 @@ function addItem(plan: Plan, role: ItemSet['role'], id: string, values: object, 
 export function addUnit(plan: Plan, shape: Shape, after: string | null, values: Partial<Unit> = {}): Added {
   const id = newId('unit')
   const { units } = plan.level
-  const from = units.find((unit) => unit.id === after) ?? activeUnits(plan).at(-1)
-  const unit = unitSchema.parse({ minutes: shape === 'time' ? 2 : 10, ...values, id })
+  const current = activeUnits(plan)
+  const from = units.find((unit) => unit.id === after) ?? current.at(-1)
+  let minutes = shape === 'time' ? 2 : 10
+  if (shape === 'stages' && plan.intro.sessionMinutes > 0) {
+    // 처음 권하는 세 스테이지에 남은 시간을 30초 단위로 나눈다.
+    const remaining = plan.intro.sessionMinutes - current.reduce((sum, unit) => sum + unit.minutes, 0)
+    const slots = Math.max(1, 3 - current.length)
+    minutes = Math.max(0.5, Math.min(10, Math.floor(remaining * 2 / slots) / 2))
+  }
+  const unit = unitSchema.parse({ minutes, ...values, id })
   if (shape === 'fork' && from && !unit.byShape.fork) unit.byShape.fork = { floor: floorOf(from), odds: 30 }
   const at = from ? units.indexOf(from) + 1 : units.length
   const level = { ...plan.level, units: units.toSpliced(at, 0, unit), start: plan.level.start ?? id }

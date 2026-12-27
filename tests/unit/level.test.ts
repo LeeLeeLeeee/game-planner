@@ -1,11 +1,38 @@
 import { describe, expect, it } from 'vitest'
+import { blankPlan } from '../../src/shared/blank'
 import { findings } from '../../src/shared/checks'
 import { activeDoors, floors, goodHomes, levelMinutes, moneyLeft, moveGain, playOrder, reachable, reachableWith, saidMinutes, startsOf, whyStuck } from '../../src/shared/level'
-import { addPiece, setDoorNeed, setDoorOpens, takeOut, turnDoor } from '../../src/shared/edit'
+import { addPiece, addUnit, setDoorNeed, setDoorOpens, takeOut, turnDoor } from '../../src/shared/edit'
 import { changeShape } from '../../src/shared/shapes'
 import { example } from './examples'
 
 const ids = (units: { id: string }[]): string[] => units.map((unit) => unit.id)
+
+describe('새 스테이지 시간', () => {
+  const fresh = (sessionMinutes: number) => {
+    const plan = blankPlan({ first: 'play', text: '', genres: ['sidescroller'] }, new Date())
+    return { ...plan, intro: { ...plan.intro, sessionMinutes } }
+  }
+
+  it('한 판이 5분이면 처음 세 개를 합쳐 5분으로 제안하고 초과해도 앞의 값은 유지한다', () => {
+    let plan = fresh(5)
+    for (let i = 0; i < 4; i++) plan = addUnit(plan, 'stages', null).plan
+    expect(plan.level.units.map((unit) => unit.minutes)).toEqual([1.5, 1.5, 2, 0.5])
+  })
+
+  it('직접 정한 시간을 우선하고 서랍에 넣은 스테이지는 빼고 계산한다', () => {
+    const parked = addUnit(fresh(5), 'stages', null, { minutes: 10 })
+    const first = addUnit(takeOut(parked.plan, parked.id), 'stages', null, { minutes: 4 })
+    const next = addUnit(first.plan, 'stages', null)
+    expect(next.plan.level.units.map((unit) => unit.minutes)).toEqual([10, 4, 0.5])
+  })
+
+  it('한 판 시간이 비었거나 넉넉하면 기존 10분을 쓰고 시간표는 2분을 쓴다', () => {
+    expect(addUnit(fresh(0), 'stages', null).plan.level.units[0].minutes).toBe(10)
+    expect(addUnit(fresh(60), 'stages', null).plan.level.units[0].minutes).toBe(10)
+    expect(addUnit(fresh(3), 'time', null).plan.level.units[0].minutes).toBe(2)
+  })
+})
 
 describe('이어진 방', () => {
   it('벽 오르기가 그것으로 열리는 종탑 안에 있으면 뒤의 방까지 못 간다', () => {

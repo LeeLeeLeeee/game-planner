@@ -58,11 +58,16 @@ describe('다시 볼 것', () => {
 describe('다음에 정할 것', () => {
   it('빈 기획은 한 줄 소개, 되풀이되는 일, 지킬 것, 레벨 셋 차례로 권한다', () => {
     let plan = blankPlan({ first: 'play', text: '우산으로 빗방울을 튕긴다', genres: ['sidescroller'] }, TODAY)
+    expect(plan.intro.does).toBe('우산으로 빗방울을 튕긴다')
+    expect(plan.intro.loops.every((loop) => !loop.act)).toBe(true)
+    expect(plan.look.actions.every((action) => !action.name)).toBe(true)
     const intro = (values: Partial<Plan['intro']>): void => { plan = { ...plan, intro: { ...plan.intro, ...values } } }
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'who' })
     intro({ who: '우산 장수가' })
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'but' })
     intro({ but: '젖은 우산은 튕기지 못한다' })
+    expect(nextStep(plan, TODAY)).toMatchObject({ field: 'act', piece: plan.intro.loops[0].id })
+    plan = updatePiece(plan, 'loop', plan.intro.loops[0].id, { act: '우산을 편다' })
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'gain', piece: plan.intro.loops[0].id })
     plan = updatePiece(plan, 'loop', plan.intro.loops[0].id, { gain: '빗물', change: '우산이 커진다' })
     expect(nextStep(plan, TODAY)).toMatchObject({ field: 'pillar' })

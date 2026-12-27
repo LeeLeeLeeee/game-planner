@@ -105,9 +105,12 @@ function NewPlanForm({ busy, onCreate }: { busy: boolean; onCreate: (input: { fi
       {first && (
         <form onSubmit={submit}>
           <div className="begin">
-            <input key={first} autoFocus value={text} onChange={(event) => setText(event.target.value)} aria-label={FIRST_IDEA_INFO[first].ask} placeholder={`예: ${FIRST_IDEA_INFO[first].example}`} />
+            <input key={first} autoFocus value={text} onChange={(event) => setText(event.target.value)} aria-label={FIRST_IDEA_INFO[first].ask}
+              aria-describedby={first === 'play' ? 'play-example' : undefined}
+              placeholder={first === 'play' ? '플레이어가 하는 일' : `예: ${FIRST_IDEA_INFO[first].example}`} />
             <button className="btn pri" type="submit" disabled={busy}>기획 시작하기</button>
           </div>
+          {first === 'play' && <p className="dim-text" id="play-example">‘{FIRST_IDEA_INFO[first].example}’처럼 행동만 짧게 적으세요. 한 줄 소개에 들어갑니다.</p>}
           <div className="gpick" role="group" aria-label="장르">
             <span>장르</span>
             {GENRES.map((genre) => (
