@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { floors, oddsOf } from '../../shared/level'
+import { floors, forkPercentages, oddsOf } from '../../shared/level'
 import { activePieces } from '../../shared/pieces'
 import type { Unit } from '../../shared/plan'
 import { usePlan } from '../plan/context'
@@ -72,7 +72,7 @@ export function ForkShape({ layout, current }: { layout?: ReturnType<typeof fork
           })))}
         </svg>
         {columns.map(({ floor, units }, at) => {
-          const sum = units.reduce((all, unit) => all + oddsOf(unit), 0)
+          const odds = forkPercentages(units)
           return (
             <div key={floor} style={layout && { flex: `0 0 ${layout[at].width}px` }} className={`floor ${carry.over?.id === String(floor) ? 'over' : ''}`} data-drop="floor" data-drop-id={floor}>
               <small>{at + 1}층{units.length > 1 && `, ${units.length}칸 중 하나`}</small>
@@ -93,7 +93,7 @@ export function ForkShape({ layout, current }: { layout?: ReturnType<typeof fork
                       {units.length > 1 && (
                         <span className="odds" onClick={(event) => event.stopPropagation()}>
                           <button aria-label={`${unit.name} 확률 낮추기`} onClick={() => setFork(unit, { odds: Math.max(5, oddsOf(unit) - 10) }, `odds:${unit.id}`)}>−</button>
-                          <i>{Math.round((oddsOf(unit) / sum) * 100)}%</i>
+                          <i>{odds[index]}</i>
                           <button aria-label={`${unit.name} 확률 높이기`} onClick={() => setFork(unit, { odds: Math.min(100, oddsOf(unit) + 10) }, `odds:${unit.id}`)}>+</button>
                         </span>
                       )}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { addDocumentUnit } from '../../shared/edit'
 import { minutesText } from '../../shared/korean'
 import { SCENE_KIND_LABELS, SYSTEM_KIND_LABELS, tensionLabel } from '../../shared/genres'
 import { goalText } from '../../shared/goal'
@@ -13,7 +14,7 @@ import { kindLabel } from '../plan/kinds'
 import { PieceText, type TextField } from '../plan/parts'
 import { useFold } from '../plan/useFold'
 import { EditableText } from '../ui/EditableText'
-import type { Chapter } from './chapters'
+import { documentLevel, type Chapter } from './chapters'
 import { FirstScene, LooseArt, PieceArt } from './DocArt'
 
 interface BodyProps {
@@ -81,11 +82,11 @@ interface AddProps<K extends PieceKind> { kind: K; pieces: PieceTypes[K][]; fiel
 
 /** 조각 하나를 더해 바로 쓰게 한다. 이름도 없는 조각이 이미 있으면 그것부터 쓴다. */
 function Add<K extends PieceKind>({ kind, pieces, field, label, setId }: AddProps<K>) {
-  const { plan, add, addUnit, go } = usePlan()
+  const { plan, add, create, shape, go } = usePlan()
   const empty = active(pieces as (PieceTypes[K] & { out: boolean })[]).find((piece) => !textOf(piece, field))
   const press = (): void => {
     if (empty) go('doc', empty.id, field)
-    else if (kind === 'unit') addUnit(null)
+    else if (kind === 'unit') create('unit', (before) => addDocumentUnit(before, shape), `${plan.words.unit} 추가`)
     else add(kind, setId)
   }
   return <button onClick={press}>+ {label ?? kindLabel(plan, kind)}</button>
@@ -188,11 +189,11 @@ const Items: View = () => {
 
 const Level: View = () => {
   const { plan } = usePlan()
-  const { units, day } = plan.level
+  const { units, labels } = documentLevel(plan)
   return (
     <>
-      <Group kind="unit" pieces={units} details={(unit) => unitDetails(plan, unit)} note={(unit) => [minutesText(unit.minutes), tensionLabel(plan, unit.tension), unit.boss && '큰 고비', goalText(plan, unit)].filter(Boolean).join(' · ')} name={{ field: 'name', ask: `${plan.words.unit} 이름` }} lines={[{ field: 'line', ask: '여기서 무슨 일이 일어나나요?' }]} />
-      <Group title="하루" kind="day" pieces={day} name={{ field: 'name', ask: '시간대' }} lines={[{ field: 'line', ask: '이때 무엇을 하나요?' }]} />
+      <Group kind="unit" pieces={units} details={(unit) => unitDetails(plan, unit)} note={(unit) => [labels.get(unit.id), minutesText(unit.minutes), tensionLabel(plan, unit.tension), unit.boss && '큰 고비', goalText(plan, unit)].filter(Boolean).join(' · ')} name={{ field: 'name', ask: `${plan.words.unit} 이름` }} lines={[{ field: 'line', ask: '여기서 무슨 일이 일어나나요?' }]} />
+      <Group title="하루" kind="day" pieces={plan.level.day} name={{ field: 'name', ask: '시간대' }} lines={[{ field: 'line', ask: '이때 무엇을 하나요?' }]} />
       <LooseArt chapter="level" />
       <Adds><Add kind="unit" pieces={units} field="name" /></Adds>
     </>

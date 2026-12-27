@@ -77,14 +77,18 @@ export function levelMinutes(plan: Plan): number {
 
 export const oddsOf = (unit: Unit): number => unit.byShape.fork?.odds ?? 30
 
+export function forkPercentages(units: Unit[]): string[] {
+  const sum = units.reduce((total, unit) => total + oddsOf(unit), 0)
+  return units.map((unit) => `${Math.round(100 * (oddsOf(unit) / sum))}%`)
+}
+
 /** 레벨 화면과 같은 층 번호와 확률로 기획서와 AI 요약의 갈래를 묶는다. */
 export function forkText(plan: Plan, describe: (unit: Unit, title: string, branch: boolean) => string, heading: string): string[] {
   return floors(plan).flatMap(({ units }, i) => {
     const name = (unit: Unit) => unit.name || '이름 없음'
     const floor = `${i + 1}층: `
     if (units.length === 1) return [describe(units[0], floor + name(units[0]), false)]
-    const sum = units.reduce((total, unit) => total + oddsOf(unit), 0)
-    const odds = units.map((unit) => `${Math.round(100 * (oddsOf(unit) / sum))}%`)
+    const odds = forkPercentages(units)
     const title = `${floor}${units.map(name).join(' 또는 ')} 중 하나(${odds.join(', ')})`
     return [heading + title, ...units.map((unit) => describe(unit, name(unit), true))]
   })

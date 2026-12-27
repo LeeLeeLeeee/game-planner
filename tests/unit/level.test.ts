@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { chapterPieces, documentLevel } from '../../src/renderer/doc/chapters'
 import { blankPlan } from '../../src/shared/blank'
 import { findings } from '../../src/shared/checks'
 import { activeDoors, floors, goodHomes, levelMinutes, moneyLeft, moveGain, playOrder, reachable, reachableWith, saidMinutes, startsOf, whyStuck } from '../../src/shared/level'
-import { addPiece, addUnit, setDoorNeed, setDoorOpens, takeOut, turnDoor } from '../../src/shared/edit'
+import { addDocumentUnit, addPiece, addUnit, setDoorNeed, setDoorOpens, takeOut, turnDoor } from '../../src/shared/edit'
 import { changeShape } from '../../src/shared/shapes'
 import { example } from './examples'
 
@@ -199,5 +200,35 @@ describe('시간과 차례', () => {
     const left = [...moneyLeft(example('shop')).values()]
     expect(left.slice(0, 3)).toEqual([6, 22, 14])
     expect(left).toHaveLength(9)
+  })
+})
+
+describe('문서에서 갈림길 편집', () => {
+  const fresh = () => changeShape(blankPlan({ first: 'play', text: '', genres: ['sidescroller'] }, new Date()), 0, 'fork')
+  const branch = (name: string, floor: number, odds = 30) => ({ name, byShape: { fork: { floor, odds } } })
+
+  it('문서와 목차는 층순으로 읽고 같은 층 안에서는 적은 순서를 지킨다', () => {
+    const a = addUnit(fresh(), 'fork', null, branch('도착', 6))
+    const b = addUnit(a.plan, 'fork', null, branch('폭풍', 1, 20))
+    const c = addUnit(b.plan, 'fork', null, branch('안개', 1))
+    const plan = c.plan
+    expect(chapterPieces(plan, 'level').map(({ piece }) => piece.id)).toEqual([b.id, c.id, a.id])
+    const { units, labels } = documentLevel(plan)
+    expect(ids(units)).toEqual([b.id, c.id, a.id])
+    expect(units.map((unit) => labels.get(unit.id))).toEqual(['1층 · 40%', '1층 · 60%', '2층'])
+    expect(ids(plan.level.units)).toEqual([a.id, b.id, c.id])
+    expect(ids(documentLevel(changeShape(plan, 0, 'stages')).units)).toEqual([a.id, b.id, c.id])
+  })
+
+  it('문서 끝에서는 서랍을 빼고 마지막 층 다음에 더해 기존 갈래의 비율을 지킨다', () => {
+    const first = addDocumentUnit(fresh(), 'fork')
+    expect(floors(first.plan)[0].floor).toBe(0)
+    const top = addUnit(first.plan, 'fork', null, branch('도착', 5))
+    const parked = addUnit(top.plan, 'fork', null, branch('서랍', 9))
+    const plan = addUnit(takeOut(parked.plan, parked.id), 'fork', null, branch('갈래', 0, 70)).plan
+    const next = addDocumentUnit(plan, 'fork')
+    expect(floors(next.plan).slice(0, -1)).toEqual(floors(plan))
+    expect(floors(next.plan).at(-1)?.floor).toBe(6)
+    expect(levelMinutes(next.plan)).toBe(levelMinutes(plan) + 10)
   })
 })

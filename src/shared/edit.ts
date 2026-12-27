@@ -1,5 +1,5 @@
 import { newId } from './id'
-import { activeUnits, floorOf, saidMinutes } from './level'
+import { activeUnits, floorOf, floors, saidMinutes } from './level'
 import { newPersonSpot } from './peoplePlace'
 import { active, changeLists, updatePiece, type PieceKind, type PieceTypes } from './pieces'
 import {
@@ -97,6 +97,13 @@ export function addUnit(plan: Plan, shape: Shape, after: string | null, values: 
   const placed = fillShapes({ ...plan, level })
   if (!from || (shape !== 'rooms' && shape !== 'free')) return { plan: placed, id }
   return { plan: addDoor(placed, from.id, id).plan, id }
+}
+
+// 문서 끝에서 더한 방은 앞 층의 확률에 영향을 주지 않는다.
+export function addDocumentUnit(plan: Plan, shape: Shape): Added {
+  if (plan.level.shapes[0] !== 'fork') return addUnit(plan, shape, null)
+  const floor = (floors(plan).at(-1)?.floor ?? -1) + 1
+  return addUnit(plan, 'fork', null, { byShape: { fork: { floor, odds: 30 } } })
 }
 
 const setOut = (plan: Plan, id: string, out: boolean, later = false): Plan =>
