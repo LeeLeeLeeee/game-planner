@@ -1,0 +1,45 @@
+.flow-band:has(.fork-score) { min-height: 0; }
+.score.fork-score { overflow-x: auto; scroll-padding-left: 80px; }
+.fork-sheet { height: 100%; display: flex; flex-direction: column; }
+.fork-sheet .fork { overflow: visible; min-height: 0; margin-left: 80px; }
+.fork-sheet .fork-inner { min-height: 0; }
+.fork-sheet .floor > div, .fork-rows { display: grid; grid-auto-flow: column; gap: 0; }
+.fork-sheet .floor > div { min-height: 0; }
+.fork-sheet .fork-unit { position: relative; width: min(92%, 144px); }
+.fork-sheet .fork-unit > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fork-sheet .fork-unit > .branch-tag + b { padding-left: 14px; }
+.fork-sheet .marks { overflow: hidden; }
+.branch-tag { display: inline-block; flex: none; min-width: 16px; border-radius: 9px; color: #10141a; font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; }
+.fork-unit > .branch-tag { position: absolute; left: 6px; top: 7px; }
+.fork-plot { flex: none; position: relative; box-shadow: inset 0 1px var(--line); }
+.fork-axis { position: sticky; z-index: 1; left: 0; height: 100%; background: #000; text-align: right; font-size: 11px; color: var(--fog); }
+.fork-axis > * { position: absolute; right: 11px; }
+.fork-axis b { top: 5px; color: var(--g1); }
+.fork-axis p { display: inline-block; background: #2b2f36; color: #fff; border-radius: 3px; padding: 0 5px; margin-top: 4px; }
+.fork-plot > svg { position: absolute; top: 0; font-size: 12px; text-anchor: middle; }
+.fork-point { cursor: ns-resize; touch-action: none; }
+.fork-point text { font-size: 11px; font-weight: 800; fill: #10141a; pointer-events: none; }
+.fork-path { fill: none; stroke: #555c68; stroke-width: 2; }
+.fork-path.bright, .fork-sheet line.bright { stroke: white; stroke-width: 2.4; }
+.fork-rows { position: absolute; }
+.fork-row { height: 41px; position: relative; border-left: 2px solid; padding: 0 6px 0 3px; margin: 0 3px 5px; }
+.fork-row.on { background: #ffffff1c; }
+.fork-name { display: flex; gap: 3px; align-items: center; height: 20px; font-size: 11.5px; cursor: pointer; }
+.fork-name strong, .fork-name .ed, .fork-name em, .fork-scene { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fork-name span:not(.ed) { flex: none; font-size: 10px; }
+.fork-name .foes { display: inline-flex; align-items: center; }
+.flow-band .fork-name .foes { position: absolute; left: 4px; bottom: 100%; }
+.fork-name em { flex: none; max-width: 42%; margin-left: auto; padding: 1px 3px; border-radius: 5px; background: var(--gold); color: #1c1303; font-size: 10.5px; font-style: normal; }
+.fork-scene { display: block; margin-top: 2px; width: 100%; padding: 1px 4px; border-radius: 3px; background: #2b2f36; text-align: left; font-size: 11px; cursor: grab; touch-action: none; }
+.fork-scene.ending, .fork-scene.peak { background: var(--g1); color: #221001; }
+.fork-scene[popovertarget] { cursor: pointer; }
+.fork-scene:hover { outline: 1px solid #fff; }
+.fork-list { width: 330px; max-height: 45vh; overflow: auto; padding: 12px; background: var(--card); color: white; border: 1px solid var(--iron); border-radius: 8px; box-shadow: 0 12px 34px #000b; }
+.fork-list .fork-scene { white-space: normal; font-size: 13px; padding: 6px; margin-top: 5px; }
+.level:has(.fork-score .carried) .beside { visibility: hidden; }
+.fork-grip { top: 0; bottom: 0; width: 8px; right: -3px; }
+.fork-grip::before { left: 3px; width: 2px; background: #ffffff30; }
+.fork-grip:hover::before, .fork-grip:focus-visible::before { background: var(--sky); }
+.fork-minutes { margin-left: auto; white-space: nowrap; }
+.fork-minutes .num { width: 38px; font-size: 12px; }
+.fork-name:has(.fork-minutes) em, .fork-name:has(.fork-minutes) .foes { display: none; }

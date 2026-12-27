@@ -10,6 +10,8 @@ import { AiDock } from '../ai/AiDock'
 import { BesideDetail } from '../detail/BesideDetail'
 import { usePlan } from '../plan/context'
 import { Lead } from '../plan/Lead'
+import { ForkCurve } from '../score/ForkCurve'
+import { branchFloors } from '../score/forkLayout'
 import { ScoreCurve } from '../score/ScoreCurve'
 import { Icon } from '../ui/Icon'
 import { Popover } from '../ui/Popover'
@@ -29,6 +31,7 @@ export function LevelScreen() {
   // 얻는 순서에서 몇 개까지 얻었다고 볼지. null이면 모두 밝힌다.
   const [reached, setReached] = useState<number | null>(null)
   const units = activeUnits(plan)
+  const branches = branchFloors(plan, shape)
   const said = saidMinutes(plan)
   const made = levelMinutes(plan)
   const isOff = said > 0 && made > 0 && Math.abs(said - made) / said > 0.2
@@ -51,14 +54,14 @@ export function LevelScreen() {
       <AiDock at="level" />
       <div className="level-body" onClick={() => select(null)}>
         <div className="shape-area">
-          {units.length ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
+          {branches ? <ForkCurve columns={branches} map /> : units.length ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
           {shape === 'rooms' && units.length > 0 && <GainStrip reached={reached} onReach={setReached} />}
         </div>
         {units.length > 0 && <UnitTray />}
       </div>
-      {units.length > 0 && <ScoreCurve shape={shape} lit={lit} />}
-      {/* 단위는 카드에서, 하루의 시간대는 그 칸에서 고친다. 장면과 적은 누른 것 옆에서 고친다. */}
-      {selectedRef && selectedRef.kind !== 'unit' && selectedRef.kind !== 'day' && <BesideDetail />}
+      {!branches && units.length > 0 && <ScoreCurve shape={shape} lit={lit} />}
+      {/* 갈래가 있는 지도는 층과 곡선의 자리를 맞추기 위해 카드 옆에서 고친다. */}
+      {selectedRef && (branches || selectedRef.kind !== 'unit') && selectedRef.kind !== 'day' && <BesideDetail />}
     </main>
   )
 }

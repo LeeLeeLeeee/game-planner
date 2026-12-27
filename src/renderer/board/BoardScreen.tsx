@@ -17,6 +17,8 @@ import { ConfDot, FoldButton, Mark, PieceBox, PieceText, Plus, ZoneLink } from '
 import { kindLabel, SYSTEM_GLYPHS } from '../plan/kinds'
 import { usePlan } from '../plan/context'
 import { useFold } from '../plan/useFold'
+import { ForkCurve } from '../score/ForkCurve'
+import { branchFloors } from '../score/forkLayout'
 import { ScoreCurve } from '../score/ScoreCurve'
 import { EditableText } from '../ui/EditableText'
 import { useReorder } from '../ui/useReorder'
@@ -30,6 +32,7 @@ export function BoardScreen() {
   const { plan, selected, linking, select, addUnit, shape } = usePlan()
   const units = activeUnits(plan)
   const { shapes } = plan.level
+  const branches = branchFloors(plan, shapes[0] ?? shape)
   return (
     <main className="board-scroll">
       <div className={`board ${selected ? 'picked' : ''} ${linking ? 'linking' : ''}`} onClick={() => select(null)}>
@@ -56,7 +59,7 @@ export function BoardScreen() {
               <span className="spec">{shapes.map((one) => SHAPE_INFO[one].label).join(' + ')}{units.length > 0 && `, ${plan.words.unit} ${units.length}개, ${minutesText(levelMinutes(plan))}`}</span>
               {units.length > 0 && <><Plus label={plan.words.unit} onClick={() => addUnit(null)} /><AiButton target={{ do: 'add', kind: 'unit', after: null, shape: shapes[0] ?? shape }} name={plan.words.unit} /></>}
             </header>
-            <ScoreCurve shape={shapes[0] ?? shape} />
+            {branches ? <ForkCurve columns={branches} /> : <ScoreCurve shape={shapes[0] ?? shape} />}
           </section>
           <MakeSummary />
         </div>

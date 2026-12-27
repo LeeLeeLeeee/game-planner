@@ -41,16 +41,19 @@ export function BesideDetail() {
     }
     place()
     const board = document.querySelector('.board-scroll, .timeline')
+    const fork = document.querySelector('.fork-score')
     // 후보 띠가 길어지거나 짧아지면 판의 높이가 바뀐다.
     const observer = new ResizeObserver(place)
     const inner = document.querySelector('.board')
     if (inner) observer.observe(inner)
     window.addEventListener('resize', place)
     board?.addEventListener('scroll', place)
+    fork?.addEventListener('scroll', place)
     return () => {
       observer.disconnect()
       window.removeEventListener('resize', place)
       board?.removeEventListener('scroll', place)
+      fork?.removeEventListener('scroll', place)
     }
   }, [selected, linking, plan, view])
 
