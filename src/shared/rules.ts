@@ -5,6 +5,7 @@ import { activeUnits, floorOf, floors, moveGain, playOrder, visitGains } from '.
 import { addLink, joins } from './links'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { Link, Plan, System, Unit } from './plan'
+import { playSeconds, playTimes } from './playTime'
 
 // 규칙과 성장 화면: 무엇이 들고 나는지, 무엇이 언제 열리는지.
 
@@ -166,10 +167,9 @@ export function growthLine(plan: Plan): { columns: GrowthColumn[]; loose: Gain[]
     if (plan.level.shapes[0] === 'time') {
       for (const gain of gains) {
         if (gain.ref.kind !== 'step') continue
-        const match = /^(\d+(?:\.\d+)?)\s*분$/.exec(gain.ref.piece.at.trim())
-        if (!match) continue
-        const minute = Number(match[1])
-        if (minute >= +start.toFixed(6) && minute <= +at.toFixed(6)) continue
+        const [time] = playTimes(gain.ref.piece.at, 'step')
+        if (!time) continue
+        if (time.seconds >= playSeconds(start) && time.seconds <= playSeconds(at)) continue
         gain.outside = Number.isInteger(start) && Number.isInteger(at) ? `${start}~${at}분` : `${minutesText(start)}~${minutesText(at)}`
       }
     }

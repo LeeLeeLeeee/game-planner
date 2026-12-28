@@ -7,6 +7,7 @@ import { keyClashes } from './look'
 import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
 import { active, activePieces, allPieces, itemsOf, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
+import { playSeconds, playTimes } from './playTime'
 import { gainProgress, growthLine, oneSided } from './rules'
 import { homeOf, type Screen } from './screens'
 import { seedNeeds } from './story'
@@ -24,6 +25,8 @@ export interface Finding {
   screen: Screen
   /** 고칠 조각. */
   piece: string | null
+  /** 검토에서 바로 고칠 글. */
+  field?: 'name' | 'line' | 'at'
   /** 사람이 가서 보면 지울 것(plan.reviews의 id). 계산으로 나온 것은 null. */
   review: string | null
 }
@@ -99,18 +102,20 @@ function timeGap({ plan, order }: Facts): Finding[] {
 function timeRules(plan: Plan): Finding[] {
   if (plan.level.shapes[0] !== 'time') return []
   const duration = levelMinutes(plan)
-  const total = +duration.toFixed(6)
+  const total = playSeconds(duration)
   if (!total) return []
   const found: Finding[] = []
   for (const rule of active(plan.rules.systems)) {
     if (rule.kind !== 'win') continue
     // 중간 목표도 있으므로 합계보다 짧은 시간은 생존 조건이 분명할 때만 알린다.
-    const times = `${rule.name} ${rule.line}`.matchAll(/(\d+(?:\.\d+)?)\s*분(?!\s*마다)((?:을|간|\s*동안)?\s*(?:버티|생존|살아남))?/g)
-    const mismatch = Array.from(times).find(([, value, survival]) => Number(value) > total || (survival && Number(value) !== total))
-    if (!mismatch) continue
-    const written = mismatch[1].includes('.') ? minutesText(Number(mismatch[1])) : `${mismatch[1]}분`
+    const mismatch = (text: string) => playTimes(text, 'win').find(({ seconds, survival }) =>
+      seconds > total || (survival && seconds !== total))
+    const inName = mismatch(rule.name)
+    const time = inName ?? mismatch(rule.line)
+    if (!time) continue
+    const written = minutesText(time.seconds / 60)
     found.push(onHome('system', {
-      id: `win-time:${rule.id}`, piece: rule.id, what: `승리 조건 「${rule.name || '이름 없음'}」의 시간 확인`,
+      id: `win-time:${rule.id}`, piece: rule.id, field: inName ? 'name' : 'line', what: `승리 조건 「${rule.name || '이름 없음'}」의 시간 확인`,
       why: `한 판은 ${minutesText(duration)}인데 승리 조건에 ${josa(written, '이', '가')} 적혀 있습니다`, fix: '승리 조건의 시간 확인하기'
     }))
   }
@@ -119,7 +124,7 @@ function timeRules(plan: Plan): Finding[] {
       if (!outside || ref.kind !== 'step') continue
       const step = ref.piece
       found.push(onHome('step', {
-        id: `step-time:${step.id}`, piece: step.id, what: `「${step.name || '이름 없음'}」의 시점이 구간 밖에 있음`,
+        id: `step-time:${step.id}`, piece: step.id, field: 'at', what: `「${step.name || '이름 없음'}」의 시점이 구간 밖에 있음`,
         why: `적어 둔 시점은 ${step.at}, 「${unit.name || plan.words.unit}」 구간은 ${outside}입니다`, fix: '처음 얻는 시점 확인하기'
       }))
     }

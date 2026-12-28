@@ -105,7 +105,7 @@ function ReviewList({ found, close }: { found: Finding[]; close: () => void }) {
     const { review } = finding
     if (review) edit((plan) => removeReview(plan, review), '검토할 항목 확인')
     // 고친 것 때문에 다시 읽을 글은 문서에서, 배치나 연결처럼 글로 고칠 수 없는 것은 그 도구에서 연다.
-    go(review && finding.piece ? 'doc' : finding.screen, finding.piece)
+    go(review && finding.piece ? 'doc' : finding.screen, finding.piece, finding.field)
     close()
   }
   return (
