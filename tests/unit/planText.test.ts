@@ -165,3 +165,40 @@ it('기본 발판과 조각의 처음 색은 빼고, 직접 고른 색과 주당
   plan.sets[0].items[0].color = '#aa4400'
   for (const color of ['#aa2200', '#aa3300', '#aa4400']) expect(planBrief(plan)).toContain(color)
 })
+
+it('배치표에는 게임에 보낼 네모만 남기고 시작 방과 문 수를 그림 밖에 적는다', () => {
+  const plan = planSchema.parse({ format: 1, id: 'hill', level: {
+    units: [
+      { id: 'a', name: '탑 <위> & 아래', sketch: [[-4, 50.4, 20, 10], [200, 0, 5, 5], [95, 0, 3, 25], [50, 27, 1, 1]] },
+      { id: 'b', name: '샘', byShape: { rooms: { x: 0, y: 0, blocks: [[0, 44, 96, 10], [29, 28, 26, 3]] } } },
+      { id: 'c', out: true, sketch: [[0, 0, 5, 5]] }
+    ], doors: [{ id: 'in', a: 'a', b: 'b' }, { id: 'out', a: 'a', b: 'c' }]
+  } })
+  const before = structuredClone(plan)
+  const text = planBrief(plan)
+  expect(text.match(/<details>/g)).toHaveLength(1)
+  expect(text).toContain('<summary>탑 &lt;위&gt; &amp; 아래 · 시작 방 · 연결된 문 1개</summary>')
+  expect(text).toContain('96×54')
+  expect(text.match(/^\| \d+ .+$/gm)).toEqual(['| 1 | 0 | 50 | 16 | 4 |', '| 2 | 95 | 0 | 1 | 25 |', '| 3 | 50 | 27 | 1 | 1 |'])
+  const rows = text.split('```\n')[1].trimEnd().split('\n')
+  expect(rows.every((line) => /^[ -~]{48}$/.test(line))).toBe(true)
+  expect(rows[0].at(-1)).toBe('|')
+  expect(rows.join('')).toContain('#')
+  expect(rows.at(-1)).toMatch(/^========/)
+  expect(text.endsWith('</details>\n')).toBe(true)
+  expect(plan).toEqual(before)
+  plan.level.units[0].sketch = []
+  expect(planBrief(plan)).not.toContain('배치표')
+  expect(digest(plan).text).toBe(digest(before).text)
+})
+
+it('예전 방의 스케치를 읽고 빈 스케치를 따로 저장했으면 배치표도 뺀다', () => {
+  const plan = planSchema.parse({ format: 1, id: 'bank', level: {
+    units: [{ id: 'river', byShape: { rooms: { x: 0, y: 0, blocks: [[10, 2, 30, 5]] } } }]
+  } })
+  expect(planBrief(plan)).toContain('| 1 | 10 | 2 | 30 | 5 |')
+  plan.level.units[0].sketch = []
+  const empty = planBrief(plan)
+  plan.level.units[0].byShape = {}
+  expect(empty).toBe(planBrief(plan))
+})

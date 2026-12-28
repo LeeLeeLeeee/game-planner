@@ -1,14 +1,15 @@
 import { startingColor } from './edit'
-import type { GameReading } from './game'
+import type { GameReading, RoomSketch } from './game'
 import { CONFIDENCE_LABELS, GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
 import { goalText } from './goal'
 import { minutesText } from './korean'
-import { forkText, stageElements } from './level'
+import { activeDoors, forkText, stageElements, startUnit } from './level'
 import type { GameView } from './match'
 import { linkLines } from './links'
 import { keyClashes, musicText } from './look'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import { actionText, amountLines, cellOf, criteria, deckCount, doorLines, hudText, introLines, levelNotes, loopText, sketchText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
+import { sketchOf, SKETCH } from './sketch'
 import { planSchema, type LoopPart, type Plan, type Unit } from './plan'
 
 /**
@@ -19,6 +20,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
   const { intro, world, story, rules, look, words, level } = plan
   const pieces = activePieces(plan)
   const { order, stuck, elementsOf } = stageElements(plan, pieces)
+  const sketches = new Map([...order, ...stuck].map((unit) => [unit, sketchOf(unit)]))
   const names = (ids: (string | null)[]): string => ids.flatMap((id) => (id && pieces.has(id) ? [pieceName(pieces.get(id) as PieceRef)] : [])).join(', ')
   const endpoint = (id: string, part?: LoopPart): string => {
     const ref = pieces.get(id)
@@ -34,7 +36,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     title, unit.line,
     list([
       noted('긴장도', `${unit.tension}/5 (${tensionLabel(plan, unit.tension)})${unit.boss ? ', 큰 고비' : ''}`), noted('플레이 시간', minutesText(unit.minutes)),
-      ...unitDetails(plan, unit), sketchText(unit),
+      ...unitDetails(plan, unit), sketchText(sketches.get(unit)),
       noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(elementsOf(unit).gains)),
       ...elementsOf(unit).learned.map(({ label, ids }) => noted(label, names(ids))),
       noted('필요한 것', names(elementsOf(unit).needs)), noted('목표', goalText(plan, unit))
@@ -90,7 +92,8 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     section('제작 분량', list(amountLines(plan))),
     ...workGroups(plan).map(([title, rows]) => section(title, list(rows))),
     section('확신', list([confidence('tried'), confidence('decided')])),
-    linked ? section('현재 게임에 있는 것', gameText(linked.game, linked.view, pieces)) : ''
+    linked ? section('현재 게임에 있는 것', gameText(linked.game, linked.view, pieces)) : '',
+    section('방 배치표', layoutText(plan, sketches))
   ].filter(Boolean).join('\n\n') + '\n'
 }
 
@@ -122,3 +125,46 @@ const named = ({ name, line }: { name: string; line: string }): string => senten
 const list = (rows: string[]): string => rows.filter(Boolean).map((row) => `- ${row}`).join('\n')
 const section = (title: string, body: string): string => (body ? `## ${title}\n\n${body}` : '')
 const parts = (groups: [string, string[]][]): string => groups.filter(([, rows]) => rows.length).map(([title, rows]) => `### ${title}\n\n${list(rows)}`).join('\n\n')
+
+function layoutText(plan: Plan, sketches: Map<Unit, RoomSketch | undefined>): string {
+  const start = startUnit(plan)
+  const doors = new Map<string, number>()
+  for (const { a, b } of activeDoors(plan)) {
+    if (a === b) continue
+    for (const id of [a, b]) doors.set(id, (doors.get(id) ?? 0) + 1)
+  }
+  const rooms = [...sketches].flatMap(([unit, sketch]) => {
+    if (!sketch) return []
+    const name = (unit.name.trim() || '이름 없음').replace(/\s+/g, ' ').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    const title = [name, unit === start && '시작 방', `연결된 문 ${doors.get(unit.id) ?? 0}개`].filter(Boolean).join(' · ')
+    return [
+      '<details>', `<summary>${title}</summary>`, '',
+      '```', sketchPicture(sketch), '```', '',
+      '| 도형 | x | y | 너비 | 높이 |', '| --- | --- | --- | --- | --- |',
+      ...sketch.blocks.map((block, i) => `| ${i + 1} | ${block.join(' | ')} |`),
+      '', '</details>'
+    ].join('\n')
+  })
+  if (!rooms.length) return ''
+  return [
+    `${SKETCH.width}×${SKETCH.height}칸에서 왼쪽 위가 (0, 0)입니다. 오른쪽으로 x, 아래로 y가 늘어납니다.`,
+    '가로로 긴 도형은 `=`, 세로로 긴 도형은 `|`, 정사각형은 `#`입니다. 정확한 크기는 표를 보세요.',
+    ...rooms
+  ].join('\n\n')
+}
+
+// 고정폭 글자의 높이가 폭의 두 배쯤 된다. 가장자리의 작은 네모도 한 글자는 남긴다.
+function sketchPicture({ size: [width, height], blocks }: RoomSketch): string {
+  const cols = 48
+  const rows = Math.round(cols * height / width / 2)
+  const grid = Array.from({ length: rows }, () => ['.', ...Array<string>(cols - 2).fill(' '), '.'])
+  for (const [x, y, w, h] of blocks) {
+    const left = Math.min(cols - 1, Math.round(x * cols / width))
+    const top = Math.min(rows - 1, Math.round(y * rows / height))
+    const right = Math.max(left + 1, Math.round((x + w) * cols / width))
+    const bottom = Math.max(top + 1, Math.round((y + h) * rows / height))
+    const mark = w > h ? '=' : w < h ? '|' : '#'
+    for (let row = top; row < bottom; row++) grid[row].fill(mark, left, right)
+  }
+  return grid.map((row) => row.join('')).join('\n')
+}

@@ -1,3 +1,4 @@
+import type { RoomSketch } from './game'
 import type { Block, Unit } from './plan'
 
 // 방 스케치: 96×54 칸에 놓은 네모들. 게임 화면 하나에 해당한다.
@@ -28,6 +29,11 @@ export function fitBlock([x, y, width, height]: Block): Block | null {
   const [left, top] = [within(x, SKETCH.width), within(y, SKETCH.height)]
   const [right, bottom] = [within(x + width, SKETCH.width), within(y + height, SKETCH.height)]
   return right > left && bottom > top ? [left, top, right - left, bottom - top] : null
+}
+
+export function sketchOf(unit: Unit): RoomSketch | undefined {
+  const blocks = drawnBlocks(unit).flatMap((block) => { const fit = fitBlock(block); return fit ? [fit] : [] })
+  return blocks.length ? { size: [SKETCH.width, SKETCH.height], blocks } : undefined
 }
 
 /** 누른 칸에서 놓은 칸까지의 네모. 두 칸을 모두 덮는다. */

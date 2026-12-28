@@ -1,4 +1,4 @@
-import type { GameReading, NewAssetRequest, NewGameRequest, NewRoomsRequest, RoomGoal, RoomSketch } from './game'
+import type { GameReading, NewAssetRequest, NewGameRequest, NewRoomsRequest, RoomGoal } from './game'
 import { goalItem } from './goal'
 import { activeDoors, activeUnits, startUnit } from './level'
 import { heroPixels } from './look'
@@ -6,7 +6,7 @@ import type { GameView } from './match'
 import { activePieces, pieceName, type PieceRef } from './pieces'
 import type { Genre, Plan, Unit } from './plan'
 import { CELL } from './shapes'
-import { drawnBlocks, fitBlock, SKETCH } from './sketch'
+import { drawnBlocks, sketchOf } from './sketch'
 
 // aixel과 Workbench에 보낼 요청을 기획에서 채운다. 받은 앱은 채워 놓기만 하고, 만드는 것은 사람이 거기서 누른다.
 
@@ -122,11 +122,6 @@ function goalOf({ goal }: Unit, pieces: Map<string, PieceRef>, view: GameView): 
     item: ref.piece.id, name: cut(pieceName(ref), NEED_NAME_MAX), count: goal.count,
     destination: cut(goal.destination, GOAL_TEXT_MAX), action: cut(goal.action, GOAL_TEXT_MAX), ...(asset && { asset })
   }
-}
-
-function sketchOf(unit: Unit): RoomSketch | undefined {
-  const blocks = drawnBlocks(unit).flatMap((block) => { const fit = fitBlock(block); return fit ? [fit] : [] })
-  return blocks.length ? { size: [SKETCH.width, SKETCH.height], blocks } : undefined
 }
 
 /** 기획의 지도에서 한 칸은 게임의 화면 하나다. */
