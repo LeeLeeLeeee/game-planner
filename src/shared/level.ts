@@ -1,7 +1,7 @@
 import { gainPairs } from './gains'
 import { josa, minutesText } from './korean'
-import { active, activePieces, pieceName } from './pieces'
-import type { Door, Plan, Shape, Unit } from './plan'
+import { active, activePieces, itemsOf, pieceName } from './pieces'
+import type { Door, Item, Plan, Shape, Unit } from './plan'
 
 // 레벨의 계산: 겪는 차례, 갈 수 있는 곳, 걸리는 시간.
 
@@ -24,6 +24,11 @@ export function activeDoors(plan: Plan): Door[] {
 export function startUnit(plan: Plan): Unit | null {
   const units = activeUnits(plan)
   return units.find((unit) => unit.id === plan.level.start) ?? units[0] ?? null
+}
+
+export function seasonalItems(plan: Plan): Item[] {
+  const ids = new Set(plan.level.seasons.map((season) => season.id))
+  return itemsOf(plan, 'item').filter((item) => item.seasonIds?.some((id) => ids.has(id)))
 }
 
 export const seasonIndex = (plan: Plan, unit: Unit): number =>

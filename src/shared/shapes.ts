@@ -88,6 +88,20 @@ function fillFloors(plan: Plan, sequence: Unit[]): Plan {
   return setByShape(plan, 'fork', values)
 }
 
+/** 철을 빼는 한 번의 편집에 서랍 속 작물까지 함께 정리한다. */
+export function removeSeason(plan: Plan, id: string): Plan {
+  const seasons = plan.level.seasons.filter((season) => season.id !== id)
+  const sets = plan.sets.map((set) => ({
+    ...set,
+    items: set.items.map((item) => {
+      if (!item.seasonIds?.includes(id)) return item
+      const remaining = item.seasonIds.filter((one) => one !== id)
+      return { ...item, seasonIds: remaining.length ? remaining : undefined }
+    })
+  }))
+  return { ...plan, level: { ...plan.level, seasons }, sets }
+}
+
 function fillDays(plan: Plan, sequence: Unit[], seasonNames: string[]): Plan {
   const seasons: Season[] = plan.level.seasons.length ? plan.level.seasons : seasonNames.map((name) => ({ id: newId('season'), name }))
   const day: DayPart[] = plan.level.day.length ? plan.level.day : DAY_PARTS.map((name) => dayPartSchema.parse({ id: newId('day'), name }))

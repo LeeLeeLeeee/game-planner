@@ -2,6 +2,7 @@ import { firstHome, gridAxes, homesOf, pairsOf, setPlace, setTested, toggleHome,
 import { moveGain } from '../../shared/level'
 import { active, activePieces, type PieceRef } from '../../shared/pieces'
 import type { Axis, Item, ItemSet, Plan } from '../../shared/plan'
+import { itemSeasonLabel } from '../../shared/planText'
 import { FacePick, ChipPick } from '../detail/pickers'
 import { DeckCount } from './DeckCount'
 import { usePlan } from '../plan/context'
@@ -25,6 +26,7 @@ export function ItemMore({ kind, item, set }: { kind: ItemSet['role']; item: Ite
   const actions = active(plan.look.actions).filter((action) => action.name)
   // 격자의 두 기준은 끌어서 바꾸고, 행동으로 나눈 기준은 「요구하는 행동」과 같은 것이라 뺀다.
   const isTestAxis = (axis: Axis): boolean => kind === 'foe' && axis.options.some((option) => actions.some((action) => action.name === option.name))
+  const seasons = kind === 'item' && plan.level.shapes.includes('days') ? plan.level.seasons : []
   const home = firstHome(plan, item.id)
   const homes = kind === 'foe' ? homesOf(plan, item.id) : home ? [home] : []
   const drop = { kind: 'item', id: item.id }
@@ -34,6 +36,19 @@ export function ItemMore({ kind, item, set }: { kind: ItemSet['role']; item: Ite
       <div className="unit-more" onClick={(event) => event.stopPropagation()}>
         <p><PieceText kind={kind} piece={item} field="line" placeholder="무엇을 하나요?" /></p>
         <DeckCount kind={kind} item={item} />
+        {seasons.length > 0 && (
+          <div className="unit-refs" role="group" aria-label={itemSeasonLabel(plan)}>
+            <small>{itemSeasonLabel(plan)}</small>
+            <div>{seasons.map((season) => {
+              const on = item.seasonIds?.includes(season.id) ?? false
+              const toggle = (): void => {
+                const ids = seasons.filter(({ id }) => id === season.id ? !on : item.seasonIds?.includes(id)).map(({ id }) => id)
+                change(kind, item.id, { seasonIds: ids.length ? ids : undefined })
+              }
+              return <button key={season.id} className={`unit-option ${on ? 'on' : ''}`} aria-pressed={on} onClick={toggle}>{nameOf(season)}</button>
+            })}</div>
+          </div>
+        )}
         <p><small>{kind === 'item' ? '대신 잃는 것' : '대처법'}</small> <PieceText kind={kind} piece={item} field="lose" placeholder={kind === 'item' ? '얻는 대신 무엇을 잃나요?' : '어떻게 대처하나요?'} /></p>
         <ChipPick label="어울리는 조합" options={refs(active(set.items).filter((other) => other.id !== item.id))} on={pairsOf(set, item.id, connections).map((one) => one.id)} onToggle={(id) => edit((before) => togglePair(before, item.id, id), '어울리는 조합 바꾸기')} />
         <ChipPick label={kind === 'item' ? `처음 얻는 ${plan.words.unit}` : '등장 위치'} empty="미정" drop={drop} options={refs(unitsInOrder(plan))} on={homes.map((one) => one.id)} onToggle={(id) => edit((before) => putHome(before, kind, item.id, id), `「${nameOf(item)}」 ${kind === 'item' ? '처음 얻는 곳' : '등장 위치'} 바꾸기`)} />

@@ -6,7 +6,7 @@ import { linkLines } from './links'
 import { musicText } from './look'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
 import type { LoopPart, Plan, Unit } from './plan'
-import { actionText, amountLines, cellOf, criteria, deckCount, doorLines, hudText, introLines, levelNotes, loopText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
+import { actionText, amountLines, cellOf, criteria, deckCount, doorLines, hudText, introLines, itemSeasonText, levelNotes, loopText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
 
 export interface Digest {
   text: string
@@ -60,7 +60,7 @@ export function digest(plan: Plan): Digest {
     block('게임 규칙', active(rules.systems).map((one) => row(one, `${one.name}(${SYSTEM_KIND_LABELS[one.kind]})`, one.line))),
     block('성장', active(rules.steps).map((one) => row(one, one.name, one.line, noted('언제', one.at)))),
     ...plan.sets.map((set) => block(`${set.name}(${set.role === 'foe' ? '상대하는 것' : '얻는 것'})`,
-      [...criteria(plan, set), ...active(set.items).map((item) => row(item, item.name, item.line, noted(set.role === 'item' ? '대신 잃는 것' : '대처법', item.lose),
+      [...criteria(plan, set), ...active(set.items).map((item) => row(item, [item.name, itemSeasonText(plan, set, item)].filter(Boolean).join(' · '), item.line, noted(set.role === 'item' ? '대신 잃는 것' : '대처법', item.lose),
         deckCount(plan, set, item), cellOf(set, item), noted('요구하는 행동', refs([item.tests])), item.noArt ? '그림 없이 사용' : '', item.boss ? '큰 고비' : ''))])),
     block(`레벨: ${level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [
       ...levelNotes(plan, order, refs),

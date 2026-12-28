@@ -532,6 +532,10 @@ input::-webkit-inner-spin-button { display: none; }
 .season { border-top: 3px solid var(--season); padding-top: 6px; min-width: 0; }
 .season h3 { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: var(--season); }
 .season > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+.season-items { display: flex; min-height: 26px; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 8px; }
+.season-items small { color: var(--fog); font-size: 11px; }
+.season-items .dim-text { color: var(--ash); }
+.season-items > span { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; padding: 4px 7px; background: color-mix(in srgb, var(--season, var(--pearl)) 14%, #101317); font-size: 12px; overflow-wrap: anywhere; }
 .s0 { --season: #a8d7b1; } .s1 { --season: #7fc4e6; } .s2 { --season: #e9a566; } .s3 { --season: #c9c4dc; }
 .day-unit { background-color: var(--card); border-radius: 6px; padding: 7px 9px; cursor: grab; touch-action: none; font-size: 12px; }
 .day-unit b { display: block; font-size: 12.5px; line-height: 1.35; }

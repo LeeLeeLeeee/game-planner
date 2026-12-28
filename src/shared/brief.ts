@@ -8,7 +8,7 @@ import type { GameView } from './match'
 import { linkLines } from './links'
 import { keyClashes, musicText } from './look'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
-import { actionText, amountLines, cellOf, criteria, deckCount, doorLines, hudText, introLines, levelNotes, loopText, sketchText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
+import { actionText, amountLines, cellOf, criteria, deckCount, doorLines, hudText, introLines, itemSeasonText, levelNotes, loopText, sketchText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
 import { OVERHEAD_SKETCH_USE, sketchOf, SKETCH } from './sketch'
 import { planSchema, type LoopPart, type Plan, type Unit } from './plan'
 
@@ -75,7 +75,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
       ['버튼 중복 확인', keyClashes(plan).map((one) => one.text)]
     ])),
     ...plan.sets.map((set) => section(set.name || words[set.role], list([...criteria(plan, set), ...active(set.items).map((item) =>
-      sentence(`**${item.name || '이름 없음'}**${item.boss ? ' (보스)' : ''}`, item.line, deckCount(plan, set, item), cellOf(set, item), artText(item, startingColor(plan, set.items.indexOf(item))),
+      sentence([`**${item.name || '이름 없음'}**${item.boss ? ' (보스)' : ''}`, itemSeasonText(plan, set, item)].filter(Boolean).join(' · '), item.line, deckCount(plan, set, item), cellOf(set, item), artText(item, startingColor(plan, set.items.indexOf(item))),
         noted(set.role === 'item' ? '대신 잃는 것' : '대처법', item.lose), noted('요구하는 행동', names([item.tests]))))]))),
     section(`레벨과 난이도: ${level.shapes.map((shape) => SHAPE_INFO[shape].label).join(', ')}`, [
       ...levelNotes(plan, order, names),

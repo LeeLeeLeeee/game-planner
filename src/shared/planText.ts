@@ -50,6 +50,14 @@ export function deckSummary(plan: Plan, set: ItemSet): string {
 export const deckCount = (plan: Plan, set: ItemSet, item: Item): string =>
   deckSummary(plan, set) ? `시작 덱 ${item.startCopies ?? 0}장` : ''
 
+export const itemSeasonLabel = (plan: Plan): string => plan.genres.includes('farming') ? '심는 철' : '쓰는 철'
+
+export function itemSeasonText(plan: Plan, set: ItemSet, item: Item): string {
+  if (!item.seasonIds?.length || set.role !== 'item' || !plan.level.shapes.includes('days')) return ''
+  const names = plan.level.seasons.filter(({ id }) => item.seasonIds?.includes(id)).map(({ name }) => name || '이름 없음')
+  return names.length ? `${itemSeasonLabel(plan)} ${names.join(', ')}` : ''
+}
+
 export function criteria(plan: Plan, set: ItemSet): string[] {
   if (!active(set.items).length && hasInitialAxes(set, plan.genres[0])) return []
   const axes = set.axes.map((axis) => noted('기준', [axis.name, axis.options.map((option) => option.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')))

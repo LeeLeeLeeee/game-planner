@@ -1,10 +1,12 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { newId } from '../../shared/id'
-import { firstGains, activeUnits, moneyLeft, seasonIndex } from '../../shared/level'
+import { firstGains, activeUnits, moneyLeft, seasonalItems, seasonIndex } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Unit } from '../../shared/plan'
+import { itemSeasonLabel } from '../../shared/planText'
+import { removeSeason } from '../../shared/shapes'
 import { usePlan } from '../plan/context'
-import { ConfDot, PieceBox, PieceText } from '../plan/parts'
+import { ConfDot, Mark, PieceBox, PieceText } from '../plan/parts'
 import { Num } from '../amount/Num'
 import { beginDrag, dropIdAt } from '../ui/drag'
 import { EditableText } from '../ui/EditableText'
@@ -17,6 +19,8 @@ export function DaysShape() {
   const [drag, setDrag] = useState<{ id: string; over: string | null } | null>(null)
   const { seasons } = plan.level
   const units = activeUnits(plan)
+  const items = seasonalItems(plan)
+  const empty = plan.genres.includes('farming') ? '심을 것 없음' : '쓸 것 없음'
   const left = moneyLeft(plan)
   const pieces = activePieces(plan)
   const gainsOf = firstGains(plan)
@@ -60,13 +64,20 @@ export function DaysShape() {
       </section>
       <section className="year" style={{ gridTemplateColumns: `repeat(${Math.max(1, seasons.length)}, minmax(210px, 1fr)) 34px` }}>
         {seasons.map((season, index) => {
+          const picked = items.filter((item) => item.seasonIds?.includes(season.id))
           const here = units.filter((unit) => seasonIndex(plan, unit) === index)
           return (
             <div key={season.id} className={`season s${index % 4} ${drag?.over === season.id ? 'over' : ''}`} data-drop="season" data-drop-id={season.id}>
               <h3>
                 <EditableText value={season.name} placeholder="계절 이름" onCommit={(name) => putSeasons(seasons.map((one) => (one.id === season.id ? { ...one, name } : one)), '계절 이름')} />
-                {!here.length && seasons.length > 1 && <button className="cross" aria-label={`${season.name} 빼기`} onClick={(event) => { event.stopPropagation(); putSeasons(seasons.filter((one) => one.id !== season.id), '계절 빼기') }}>✕</button>}
+                {!here.length && seasons.length > 1 && <button className="cross" aria-label={`${season.name} 빼기`} onClick={(event) => { event.stopPropagation(); edit((before) => removeSeason(before, season.id), '계절 빼기') }}>✕</button>}
               </h3>
+              {items.length > 0 && (
+                <section className="season-items">
+                  <small className={picked.length ? '' : 'dim-text'}>{picked.length ? itemSeasonLabel(plan) : empty}</small>
+                  {picked.map((item) => <span key={item.id}><Mark piece={item} size={16} />{item.name || '이름 없음'}</span>)}
+                </section>
+              )}
               <div>
                 {here.map((unit) => {
                   const money = unit.byShape.days

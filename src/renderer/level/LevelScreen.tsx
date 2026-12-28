@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addShape, changeShape, keepShape } from '../../shared/shapes'
 import { mainGenre, SHAPE_INFO } from '../../shared/genres'
 import { josa, minutesText } from '../../shared/korean'
-import { activeUnits, levelMinutes, levelTimeText, reachableWith, saidMinutes } from '../../shared/level'
+import { activeUnits, levelMinutes, levelTimeText, reachableWith, saidMinutes, seasonalItems } from '../../shared/level'
 import { active, findPiece } from '../../shared/pieces'
 import { SHAPES, type Shape } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
@@ -31,6 +31,7 @@ export function LevelScreen() {
   // 얻는 순서에서 몇 개까지 얻었다고 볼지. null이면 모두 밝힌다.
   const [reached, setReached] = useState<number | null>(null)
   const units = activeUnits(plan)
+  const showShape = units.length > 0 || (shape === 'days' && seasonalItems(plan).length > 0)
   const branches = branchFloors(plan, shape)
   const said = saidMinutes(plan)
   const made = levelMinutes(plan)
@@ -54,7 +55,7 @@ export function LevelScreen() {
       <AiDock at="level" />
       <div className="level-body" onClick={() => select(null)}>
         <div className="shape-area">
-          {branches ? <ForkCurve columns={branches} map /> : units.length ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
+          {branches ? <ForkCurve columns={branches} map /> : showShape ? <ShapeView shape={shape} lit={lit} /> : <NoUnits />}
           {shape === 'rooms' && units.length > 0 && <GainStrip reached={reached} onReach={setReached} />}
         </div>
         {branches ? <div className="fork-side">

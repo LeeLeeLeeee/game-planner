@@ -6,7 +6,7 @@ import { goalText } from '../../shared/goal'
 import { activeUnits } from '../../shared/level'
 import { aboutWhen, endDate } from '../../shared/make'
 import { active, type PieceKind, type PieceTypes } from '../../shared/pieces'
-import { deckCount, deckSummary, unitDetails } from '../../shared/planText'
+import { deckCount, deckSummary, itemSeasonText, unitDetails } from '../../shared/planText'
 import type { Plan } from '../../shared/plan'
 import { IntroLine, LOOP_ASKS, type IntroText } from '../intro/IntroLine'
 import { usePlan } from '../plan/context'
@@ -177,7 +177,7 @@ const Items: View = () => {
   return (
     <>
       {plan.sets.map((set) => (
-        <Group key={set.id} title={[set.name || plan.words[set.role], deckSummary(plan, set)].filter(Boolean).join(' · ')} kind={set.role} pieces={set.items} note={(item) => item.boss ? '큰 고비' : item.startCopies ? deckCount(plan, set, item) : ''} name={{ field: 'name', ask: '이름' }} lines={[
+        <Group key={set.id} title={[set.name || plan.words[set.role], deckSummary(plan, set)].filter(Boolean).join(' · ')} kind={set.role} pieces={set.items} note={(item) => [item.boss ? '큰 고비' : item.startCopies ? deckCount(plan, set, item) : '', itemSeasonText(plan, set, item)].filter(Boolean).join(' · ')} name={{ field: 'name', ask: '이름' }} lines={[
           { field: 'line', ask: '어떤 특징이 있나요?' }, set.role === 'item' ? { field: 'lose', label: '대신 잃는 것', ask: '고르면 무엇을 포기하나요?' } : { field: 'lose', label: '대처법', ask: '어떻게 상대하나요?' }
         ]} />
       ))}
