@@ -164,6 +164,8 @@ export const itemSchema = z.looseObject({
   icon: text,
   color: text,
   picture: text,
+  /** 시작 덱에 넣는 장수. 없으면 0장. */
+  startCopies: z.number().int().nonnegative().optional(),
   /** 고르면 잃는 것. */
   lose: text,
   /** 기준마다 고른 칸: 기준 id → 칸 id. */

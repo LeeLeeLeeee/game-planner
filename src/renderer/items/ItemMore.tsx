@@ -3,6 +3,7 @@ import { moveGain } from '../../shared/level'
 import { active, activePieces, type PieceRef } from '../../shared/pieces'
 import type { Axis, Item, ItemSet, Plan } from '../../shared/plan'
 import { FacePick, ChipPick } from '../detail/pickers'
+import { DeckCount } from './DeckCount'
 import { usePlan } from '../plan/context'
 import { ConfDot, PieceText } from '../plan/parts'
 
@@ -32,6 +33,7 @@ export function ItemMore({ kind, item, set }: { kind: ItemSet['role']; item: Ite
       <FacePick kind={kind} piece={item}><b><ConfDot conf={item.conf} /><PieceText kind={kind} piece={item} field="name" placeholder="이름" /></b></FacePick>
       <div className="unit-more" onClick={(event) => event.stopPropagation()}>
         <p><PieceText kind={kind} piece={item} field="line" placeholder="무엇을 하나요?" /></p>
+        <DeckCount kind={kind} item={item} />
         <p><small>{kind === 'item' ? '대신 잃는 것' : '대처법'}</small> <PieceText kind={kind} piece={item} field="lose" placeholder={kind === 'item' ? '얻는 대신 무엇을 잃나요?' : '어떻게 대처하나요?'} /></p>
         <ChipPick label="어울리는 조합" options={refs(active(set.items).filter((other) => other.id !== item.id))} on={pairsOf(set, item.id, connections).map((one) => one.id)} onToggle={(id) => edit((before) => togglePair(before, item.id, id), '어울리는 조합 바꾸기')} />
         <ChipPick label={kind === 'item' ? `처음 얻는 ${plan.words.unit}` : '등장 위치'} empty="미정" drop={drop} options={refs(unitsInOrder(plan))} on={homes.map((one) => one.id)} onToggle={(id) => edit((before) => putHome(before, kind, item.id, id), `「${nameOf(item)}」 ${kind === 'item' ? '처음 얻는 곳' : '등장 위치'} 바꾸기`)} />

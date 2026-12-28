@@ -1,6 +1,7 @@
 import { addSet, removeEmptySet, renameSet, type Grid } from '../../shared/grid'
 import { active } from '../../shared/pieces'
 import type { ItemSet } from '../../shared/plan'
+import { deckSummary } from '../../shared/planText'
 import { AiButton } from '../ai/AiButton'
 import { usePlan } from '../plan/context'
 import { EditableText } from '../ui/EditableText'
@@ -18,7 +19,7 @@ export function SetHead({ set, grid }: { set: ItemSet; grid: Grid | null }) {
   return (
     <header className="items-head" onClick={(event) => event.stopPropagation()}>
       <div className="segments" role="group" aria-label="목록">
-        {plan.sets.map((one) => <button key={one.id} className={one === set ? 'on' : ''} aria-pressed={one === set} onClick={() => open(one.id)}><span>{one.name || '이름 없는 목록'}</span> {active(one.items).length}</button>)}
+        {plan.sets.map((one) => <button key={one.id} className={one === set ? 'on' : ''} aria-pressed={one === set} onClick={() => open(one.id)}><span>{one.name || '이름 없는 목록'}</span> {deckSummary(plan, one) || active(one.items).length}</button>)}
       </div>
       <AddSet label="+" current={set} />
       <span className="axis-menu"><small>이름</small><EditableText key={set.id} className="axis-name" value={set.name} placeholder="목록 이름" onCommit={(name) => edit((before) => renameSet(before, set.id, name), '목록 이름 고치기')} /></span>

@@ -36,9 +36,24 @@ export function loopText(loop: Loop): string {
   return [noted('반복 주기', loop.tag), steps, noted('또 하고 싶은 이유', loop.why)].filter(Boolean).join('. ')
 }
 
+export const inDeckGenre = (plan: Plan, role: ItemSet['role']): boolean =>
+  role === 'item' && plan.genres.includes('deckbuilder')
+
+export function deckSummary(plan: Plan, set: ItemSet): string {
+  if (!inDeckGenre(plan, set.role)) return ''
+  const items = active(set.items)
+  const total = items.reduce((sum, item) => sum + (item.startCopies ?? 0), 0)
+  // 유물처럼 덱에 넣지 않는 목록에는 0장을 적지 않는다.
+  return total ? `${items.length}종 · 시작 덱 ${total}장` : ''
+}
+
+export const deckCount = (plan: Plan, set: ItemSet, item: Item): string =>
+  deckSummary(plan, set) ? `시작 덱 ${item.startCopies ?? 0}장` : ''
+
 export function criteria(plan: Plan, set: ItemSet): string[] {
   if (!active(set.items).length && hasInitialAxes(set, plan.genres[0])) return []
-  return set.axes.map((axis) => noted('기준', [axis.name, axis.options.map((option) => option.name).filter(Boolean).join(', ')].filter(Boolean).join(' · '))).filter(Boolean)
+  const axes = set.axes.map((axis) => noted('기준', [axis.name, axis.options.map((option) => option.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')))
+  return [deckSummary(plan, set), ...axes].filter(Boolean)
 }
 
 export const cellOf = (set: ItemSet, item: Item): string =>

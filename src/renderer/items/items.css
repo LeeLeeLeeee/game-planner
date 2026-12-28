@@ -83,3 +83,7 @@
 .unplaced .item-card.open { width: 300px; }
 .unplaced:has(.item-card.open) { max-height: 60%; align-items: flex-start; }
 .grid-cell:has(.item-card.open) { padding-bottom: 28px; }
+
+.deck-count { display: flex; gap: 5px; align-items: center; font-size: 12px; }
+.deck-count .num { width: 36px; }
+.deck-count button:disabled { opacity: .4; }

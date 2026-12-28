@@ -4,6 +4,7 @@ import type { Item } from '../../shared/plan'
 import type { Screen } from '../../shared/screens'
 import { PlaceArt } from '../art/Glyph'
 import { PLACES } from '../art/placeData'
+import { DeckCount } from '../items/DeckCount'
 import { UnitMore } from '../level/UnitCard'
 import { usePlan } from '../plan/context'
 import { kindLabel, screenLabel } from '../plan/kinds'
@@ -198,6 +199,7 @@ function ItemFields({ kind, piece }: { kind: 'item' | 'foe'; piece: Item }) {
     <>
       <FacePick kind={kind} piece={piece}><PieceText still className="h" kind={kind} piece={piece} field="name" placeholder="이름" /></FacePick>
       <PieceText still kind={kind} piece={piece} field="line" placeholder="어떤 특징이 있나요?" />
+      <DeckCount kind={kind} item={piece} />
       <Field label={kind === 'item' ? '대신 잃는 것' : '대처법'}><PieceText still kind={kind} piece={piece} field="lose" placeholder={kind === 'item' ? '고르면 무엇을 포기하나요?' : '어떻게 상대하나요?'} /></Field>
       {kind === 'foe' && <CheckField label="큰 고비" checked={piece.boss} onChange={(boss) => set(kind, piece.id, { boss })} />}
     </>
