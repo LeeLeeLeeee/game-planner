@@ -1,5 +1,5 @@
-/** minutesText와 같은 정밀도로 구간 합계의 오차만 걷어 낸다. */
-export const playSeconds = (minutes: number, seconds = 0): number => +(minutes * 60 + seconds).toFixed(6)
+/** minutesText와 같이 초로 반올림해 견준다. 0.83분과 「50초」는 같은 시간이다. */
+export const playSeconds = (minutes: number, seconds = 0): number => Math.round(minutes * 60 + seconds)
 
 /** 한 판의 처음부터 센 시간. 해금 칸은 시점 하나만, 승리 조건은 문장 속 시점도 읽는다. */
 export function playTimes(text: string, field: 'win' | 'step') {

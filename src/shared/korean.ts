@@ -27,10 +27,9 @@ function finalOf(letter: string): 'ㄹ' | '다른 받침' | null {
 }
 
 export function minutesText(minutes: number): string {
-  // 분을 더할 때 생긴 부동소수점 오차만 걷어 내고, 소수 초도 남긴다.
-  const total = Math.round(minutes * 60_000_000)
-  const hours = Math.floor(total / 3_600_000_000)
-  const rest = Math.floor(total / 60_000_000) % 60
-  const seconds = (total % 60_000_000) / 1_000_000
+  const total = Math.round(minutes * 60)
+  const hours = Math.floor(total / 3600)
+  const rest = Math.floor(total / 60) % 60
+  const seconds = total % 60
   return [hours && `${hours}시간`, rest && `${rest}분`, seconds && `${seconds}초`].filter(Boolean).join(' ') || '0초'
 }

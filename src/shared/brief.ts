@@ -1,3 +1,4 @@
+import { showDay } from './shapes'
 import { startingColor } from './edit'
 import type { GameReading, RoomSketch } from './game'
 import { CONFIDENCE_LABELS, GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
@@ -84,7 +85,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
       ...stuck.map((unit) => unitText(unit, `### (지금은 갈 수 없음) ${unit.name || '이름 없음'}`)),
       doors.length ? `### 연결된 문\n\n${list(doors)}` : ''
     ].filter(Boolean).join('\n\n')),
-    section('하루', list(active(level.day).map(named))),
+    showDay(plan) ? section('하루', list(active(level.day).map(named))) : '',
     section('연결', list(plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).flatMap(linkLines).map((link) => `${endpoint(link.a, link.part)} ${link.flow === 'both' ? '↔' : '→'} ${endpoint(link.b, link.part)}${link.note ? `: ${link.note}` : ''}`))),
     section('HUD', list(active(look.hud).map((one) => sentence(named(one), hudText(one))))),
     section('음악', list(active(look.music).map((one) => musicText(one, pieces)))),

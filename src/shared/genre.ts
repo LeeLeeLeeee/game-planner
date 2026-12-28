@@ -34,7 +34,7 @@ export function changeGenre(plan: Plan, genre: Genre | null): Plan {
   const before = plan.genreMemory[genre ?? 'none']
   const previous = genreInfo(old).words
   const words = before?.words ?? { ...info.words }
-  const changes = new Map([['units', { from: previous.unit, to: words.unit }]])
+  const changes = new Map([['units', { from: plan.words.unit, to: words.unit }]])
   const firstOf = { item: plan.sets.find((set) => set.role === 'item'), foe: plan.sets.find((set) => set.role === 'foe') }
   const sets = plan.sets.map((original) => {
     const set = regenreAxes(original, old, genre)

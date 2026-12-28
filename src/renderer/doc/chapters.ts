@@ -1,3 +1,4 @@
+import { showDay } from '../../shared/shapes'
 import { floors, forkPercentages } from '../../shared/level'
 import { active, type PieceKind, type PieceRef } from '../../shared/pieces'
 import type { Plan, Unit } from '../../shared/plan'
@@ -34,7 +35,7 @@ export function chapterPieces(plan: Plan, chapter: Chapter): PieceRef[] {
     story: () => [...(plan.folded.includes('story') ? [] : [...refs('scene', story.scenes), ...refs('seed', story.seeds)]), ...refs('person', story.people)],
     rules: () => [...refs('system', rules.systems), ...refs('step', rules.steps)],
     items: () => plan.sets.flatMap((set) => refs(set.role, set.items)),
-    level: () => [...refs('unit', documentLevel(plan).units), ...refs('day', level.day)],
+    level: () => [...refs('unit', documentLevel(plan).units), ...refs('day', showDay(plan) ? level.day : [])],
     look: () => [...refs('action', look.actions), ...refs('hud', look.hud), ...refs('music', look.music)],
     amount: () => refs('work', make.work)
   }[chapter]()

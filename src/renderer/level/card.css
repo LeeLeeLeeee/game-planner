@@ -59,7 +59,10 @@
 .minutes-grip { top: 0; bottom: 0; margin-left: -7px; }
 .minutes-grip.idle::before { opacity: 0.28; top: auto; height: 34px; }
 .minutes-grip.idle:hover::before, .minutes-grip.idle:focus-visible::before { opacity: 1; }
-.minutes-now { position: absolute; bottom: 1px; transform: translateX(-100%); padding: 0 9px 0 4px; font-size: 12px; white-space: nowrap; background: #0c0c0ccc; border-radius: 3px; }
+.unit-minutes { display: inline-flex; align-items: center; gap: 5px; }
+.unit-minutes .num { width: 42px; height: 23px; background: #242629; border-radius: 3px; }
+.unit-minutes .num + .num { margin-left: 5px; }
+.minutes-now { position: absolute; bottom: 7px; z-index: 2; transform: translateX(-100%); padding: 3px 10px 3px 5px; font-size: 12px; white-space: nowrap; background: #0c0c0ccc; border-radius: 3px; }
 .minutes-now.held { bottom: auto; top: 40%; padding: 1px 8px; transform: translateX(8px); background: #000; font-weight: 700; z-index: 3; pointer-events: none; }
 .minutes-now.held.flip { transform: translateX(calc(-100% - 8px)); }
 .column.stretching { fill: color-mix(in srgb, var(--sky) 22%, transparent); pointer-events: none; }

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { changeShape, showDay, addShape, keepShape } from '../../src/shared/shapes'
 import { blankPlan } from '../../src/shared/blank'
 import { addPiece, addUnit } from '../../src/shared/edit'
 import { planBrief } from '../../src/shared/brief'
@@ -236,4 +237,44 @@ it('기획서와 AI 요약에 저장한 구간과 한 판 시간을 초까지 �
     expect(text).toMatch(/터널.*45초.*다리.*1분 15초.*평지.*1분 30초/s)
   }
   expect(JSON.stringify(plan)).toBe(before)
+})
+
+it('이어진 방으로 바꾸면 기본 낱말만 바뀌고 직접 쓴 이름과 시간은 남는다', () => {
+  const start = blankPlan({ first: 'play', text: '', genres: ['adventure'] }, new Date())
+  const { plan } = addUnit(start, 'regions', null, { name: '양말 줄', minutes: 0.83 })
+  const rooms = changeShape(plan, 0, 'rooms')
+  expect(rooms.words.unit).toBe('방')
+  expect(rooms.make.amounts.find((row) => row.counts === 'units')?.name).toBe('방')
+  expect(changeShape(rooms, 0, 'regions').words.unit).toBe('지역')
+  const both = addShape(plan, 'rooms')
+  expect(both.words.unit).toBe('지역')
+  expect(keepShape(both, 'rooms').words.unit).toBe('방')
+  expect(changeShape({ ...plan, words: { ...plan.words, unit: '마을' } }, 0, 'rooms').words.unit).toBe('마을')
+  for (const output of outputs(rooms)) {
+    expect(output).toContain('50초')
+    expect(output).not.toContain('49.8초')
+  }
+  expect(rooms.level.units[0]).toMatchObject({ name: '양말 줄', minutes: 0.83 })
+})
+
+it('옛 기획에 남은 장르의 이름도 구조를 다시 바꾸면 맞춘다', () => {
+  const start = blankPlan({ first: 'play', text: '', genres: ['adventure'] }, new Date())
+  const old = { ...start, level: { ...start.level, shapes: ['rooms' as const] } }
+  expect(old.words.unit).toBe('지역')
+  const stages = changeShape(old, 0, 'stages')
+  expect(stages.words.unit).toBe('스테이지')
+  expect(stages.make.amounts.find((row) => row.counts === 'units')?.name).toBe('스테이지')
+  expect(changeShape(addShape(old, 'fork'), 1, 'stages').words.unit).toBe('지역')
+})
+
+it('하루를 쓰지 않으면 비어 있는 시간대만 숨기고 입력한 글은 유지한다', () => {
+  const start = blankPlan({ first: 'play', text: '', genres: ['management'] }, new Date())
+  const rooms = changeShape(start, 0, 'rooms')
+  expect(showDay(start)).toBe(true)
+  expect(showDay(rooms)).toBe(false)
+  expect(rooms.level.day).toEqual(start.level.day)
+  for (const output of outputs(rooms)) expect(output).not.toContain('아침')
+  rooms.level.day[0].line = '장터가 열린다'
+  expect(showDay(rooms)).toBe(true)
+  for (const output of outputs(rooms)) expect(output).toContain('장터가 열린다')
 })

@@ -190,6 +190,6 @@ function Minutes({ unit }: { unit: Unit }) {
     <Grip className="fork-grip" label={`${unit.name || plan.words.unit} 플레이 시간`} value={unit.minutes} text={minutesText(held ?? unit.minutes)} min={Math.min(0.5, unit.minutes)} step={5}
       valueAt={({ dx }) => Math.max(5, Math.round((unit.minutes + dx * 5 / 8) / 5) * 5)} onHold={hold} onPut={put} />
     {(held !== null || selected === unit.id) && <span className="fork-minutes">{held !== null ? minutesText(held) :
-      <><UnitMinutes value={unit.minutes} step={5} onChange={(value) => put(value, true)} />분</>}</span>}
+      <UnitMinutes value={unit.minutes} onChange={(value) => put(value, true)} />}</span>}
   </>
 }

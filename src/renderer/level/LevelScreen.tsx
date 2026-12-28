@@ -106,7 +106,7 @@ function ShapeMenu({ close }: { close: () => void }) {
       return
     }
     edit((before) => changeShape(before, shapeAt === 1 ? 1 : 0, next), '레벨 구조 바꾸기')
-    say(`「${SHAPE_INFO[next].label}」 구조로 바꿨습니다. ${josa(plan.words.unit, '은', '는')} ${count}개 그대로 있습니다`)
+    say(`「${SHAPE_INFO[next].label}」 구조로 바꿨습니다. 적어 둔 ${count}개는 그대로 있습니다`)
   }
   const useBoth = (): void => {
     const second = SHAPES.find((one) => !shapes.includes(one))

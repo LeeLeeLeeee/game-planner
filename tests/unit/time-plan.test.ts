@@ -114,6 +114,19 @@ it('시작과 끝은 포함하고, 짧은 생존 조건과 뒤늦은 승리 시�
   }
 })
 
+it('옛 0.83분은 화면에 50초로 보이므로 50초와 다르다고 하지 않는다', () => {
+  const plan = lighthouse()
+  plan.level.units = plan.level.units.slice(0, 1)
+  plan.level.units[0].minutes = 0.83
+  plan.level.units[0].gains = plan.rules.steps.map((step) => step.id)
+  plan.rules.systems[5].line = '50초 동안 생존하면 승리'
+  plan.rules.steps[1].at = '50초'
+  expect(times(plan)).toEqual([])
+  plan.rules.systems[5].line = '51초 동안 생존하면 승리'
+  expect(times(plan)).toHaveLength(1)
+  expect(plan.level.units[0].minutes).toBe(0.83)
+})
+
 it('주기, 지속 시간, 남은 시간, 범위, 게임 속 시각은 한 판의 시점으로 보지 않는다', () => {
   const plan = lighthouse()
   for (const text of [

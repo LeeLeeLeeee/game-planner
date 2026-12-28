@@ -174,7 +174,7 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
               valueAt={({ dx }) => minutesAt(unit, dx)}
               onHold={(value) => setStretch(value === null ? null : { id: unit.id, minutes: value, dx: ((value - unit.minutes) / minuteStep) * MINUTE_PX })}
               onPut={(value, isKey) => set('unit', unit.id, { minutes: value }, isKey ? `minutes:${unit.id}` : undefined)} />
-            {isOn && !isHeld && <span className="minutes-now" style={{ left: edge }}><UnitMinutes value={unit.minutes} step={minuteStep} onChange={(value) => set('unit', unit.id, { minutes: value }, `minutes:${unit.id}`)} />분</span>}
+            {isOn && !isHeld && <span className="minutes-now" style={{ left: Math.max(160, edge) }}><UnitMinutes value={unit.minutes} onChange={(value) => set('unit', unit.id, { minutes: value }, `minutes:${unit.id}`)} /></span>}
             {isHeld && <span className={`minutes-now held ${flip ? 'flip' : ''}`} style={{ left: edge }}>{minutesText(unit.minutes)} → {minutesText(minutes)}</span>}
           </div>
         )

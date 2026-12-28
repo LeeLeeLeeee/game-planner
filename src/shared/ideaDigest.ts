@@ -1,3 +1,4 @@
+import { showDay } from './shapes'
 import { CONFIDENCE_LABELS, GENRE_INFO, SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, tensionLabel } from './genres'
 import { goalText } from './goal'
 import { minutesText } from './korean'
@@ -69,7 +70,7 @@ export function digest(plan: Plan): Digest {
       ...stuck.map((unit) => unitRow(unit, `(지금은 갈 수 없음) ${unit.name}`))
     ]),
     block('연결된 문', doorLines(plan, pieces, refs)),
-    block('하루', active(level.day).map((one) => row(one, one.name, one.line))),
+    showDay(plan) ? block('하루', active(level.day).map((one) => row(one, one.name, one.line))) : '',
     block('버튼으로 하는 일', writtenActions(plan).map((one) => row(one, actionText(one)))),
     block('HUD', active(look.hud).map((one) => row(one, one.name, one.line, hudText(one)))),
     block('음악', active(look.music).map((one) => row(one, musicText(one, pieces), noted('나오는 곳', refs(musicUnits(one)))))),

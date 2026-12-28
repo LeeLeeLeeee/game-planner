@@ -1,3 +1,4 @@
+import { mainGenre } from './genres'
 import { newId } from './id'
 import { floorOf, playOrder } from './level'
 import type { DayPart, Plan, Season, Shape, Unit } from './plan'
@@ -19,13 +20,40 @@ const STEP = { x: 230, y: 170 } as const
 export const SEASONS_OF_YEAR = ['봄', '여름', '가을', '겨울']
 const PLAIN_SEASONS = ['처음', '중간', '나중', '끝']
 const DAY_PARTS = ['아침', '낮', '저녁', '밤']
+export function showDay(plan: Plan): boolean {
+  if (plan.level.shapes.includes('days')) return true
+  return plan.level.day.some((part, i) => !part.out && (
+    part.line.trim() || part.name !== DAY_PARTS[i] || part.conf !== 'guess' ||
+    plan.links.some(({ a, b }) => a === part.id || b === part.id)
+  ))
+}
+
+const UNIT_NAMES: Record<Shape, string> = {
+  rooms: '방', fork: '방', regions: '지역', days: '계절', stages: '스테이지', time: '구간', free: '구간'
+}
+
+/** 주된 구조의 기본 이름만 바꾼다. 장르의 원래 구조로 돌아오면 그 장르의 이름을 쓴다. */
+function switchShapes(plan: Plan, shapes: Shape[]): Plan {
+  const next = setShapes(plan, shapes)
+  const genre = mainGenre(plan)
+  const name = (shape: Shape) => shape === genre.shape ? genre.words.unit : UNIT_NAMES[shape]
+  const from = plan.words.unit
+  const unit = name(shapes[0])
+  // 옛 기획은 구조를 바꾼 뒤에도 장르의 이름이 남아 있다.
+  const isDefault = from === name(plan.level.shapes[0]) || from === genre.words.unit
+  if (plan.level.shapes[0] === shapes[0] || from === unit || !isDefault) return next
+  const amounts = plan.make.amounts.map((row) =>
+    row.counts === 'units' && !row.customName && row.name === from ? { ...row, name: unit } : row)
+  return { ...next, words: { ...plan.words, unit }, make: { ...plan.make, amounts } }
+}
+
 /** 갈림길을 처음 만들 때 층마다 놓는 칸 수. */
 const FLOOR_SIZES = [1, 3, 2, 3, 2, 3, 2]
 
 /** `index`째 모양을 바꾼다. 이미 쓰는 모양이면 그대로다. */
 export function changeShape(plan: Plan, index: number, shape: Shape): Plan {
   if (plan.level.shapes.includes(shape)) return plan
-  return setShapes(plan, plan.level.shapes.map((old, i) => (i === index ? shape : old)))
+  return switchShapes(plan, plan.level.shapes.map((old, i) => (i === index ? shape : old)))
 }
 
 /** 모양 둘을 함께 쓴다. 이미 둘이면 그대로다. */
@@ -34,7 +62,7 @@ export function addShape(plan: Plan, shape: Shape): Plan {
   return setShapes(plan, [...plan.level.shapes, shape])
 }
 
-export const keepShape = (plan: Plan, shape: Shape): Plan => setShapes(plan, [shape])
+export const keepShape = (plan: Plan, shape: Shape): Plan => switchShapes(plan, [shape])
 
 export function setShapes(plan: Plan, shapes: Shape[], seasonNames: string[] = PLAIN_SEASONS): Plan {
   const { order, stuck } = playOrder(plan)

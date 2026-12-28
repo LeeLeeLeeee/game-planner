@@ -1,3 +1,4 @@
+import { showDay } from '../../shared/shapes'
 import type { ReactNode } from 'react'
 import { addDocumentUnit } from '../../shared/edit'
 import { minutesText } from '../../shared/korean'
@@ -193,7 +194,7 @@ const Level: View = () => {
   return (
     <>
       <Group kind="unit" pieces={units} details={(unit) => unitDetails(plan, unit)} note={(unit) => [labels.get(unit.id), minutesText(unit.minutes), tensionLabel(plan, unit.tension), unit.boss && '큰 고비', goalText(plan, unit)].filter(Boolean).join(' · ')} name={{ field: 'name', ask: `${plan.words.unit} 이름` }} lines={[{ field: 'line', ask: '여기서 무슨 일이 일어나나요?' }]} />
-      <Group title="하루" kind="day" pieces={plan.level.day} name={{ field: 'name', ask: '시간대' }} lines={[{ field: 'line', ask: '이때 무엇을 하나요?' }]} />
+      {showDay(plan) && <Group title="하루" kind="day" pieces={plan.level.day} name={{ field: 'name', ask: '시간대' }} lines={[{ field: 'line', ask: '이때 무엇을 하나요?' }]} />}
       <LooseArt chapter="level" />
       <Adds><Add kind="unit" pieces={units} field="name" /></Adds>
     </>
