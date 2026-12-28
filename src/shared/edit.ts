@@ -1,5 +1,6 @@
 import { newId } from './id'
 import { activeUnits, floorOf, floors, saidMinutes } from './level'
+import { musicUnits, setMusicAt, updateMusicUnit } from './music'
 import { newPersonSpot } from './peoplePlace'
 import { active, changeLists, updatePiece, type PieceKind, type PieceTypes } from './pieces'
 import {
@@ -94,9 +95,13 @@ export function addUnit(plan: Plan, shape: Shape, after: string | null, values: 
   if (shape === 'fork' && from && !unit.byShape.fork) unit.byShape.fork = { floor: floorOf(from), odds: 30 }
   const at = from ? units.indexOf(from) + 1 : units.length
   const level = { ...plan.level, units: units.toSpliced(at, 0, unit), start: plan.level.start ?? id }
+  // 원본 단위를 통째로 복제할 때만 그 곡도 이어 쓴다. 바로 뒤에 새로 더할 때는 비워 둔다.
+  const source = values.id
+  const song = source && active(plan.look.music).find((one) => musicUnits(one).includes(source))
   const placed = fillShapes({ ...plan, level })
-  if (!from || (shape !== 'rooms' && shape !== 'free')) return { plan: placed, id }
-  return { plan: addDoor(placed, from.id, id).plan, id }
+  const next = song ? setMusicAt(placed, song.id, id, 'on') : placed
+  if (!from || (shape !== 'rooms' && shape !== 'free')) return { plan: next, id }
+  return { plan: addDoor(next, from.id, id).plan, id }
 }
 
 // 문서 끝에서 더한 방은 앞 층의 확률에 영향을 주지 않는다.
@@ -106,8 +111,10 @@ export function addDocumentUnit(plan: Plan, shape: Shape): Added {
   return addUnit(plan, 'fork', null, { byShape: { fork: { floor, odds: 30 } } })
 }
 
-const setOut = (plan: Plan, id: string, out: boolean, later = false): Plan =>
-  changeLists(plan, (_kind, list) => list.map((piece) => (piece.id === id ? { ...piece, out, ...(later || piece.later ? { later } : {}) } : piece)))
+const setOut = (plan: Plan, id: string, out: boolean, later = false): Plan => {
+  const next = changeLists(plan, (_kind, list) => list.map((piece) => (piece.id === id ? { ...piece, out, ...(later || piece.later ? { later } : {}) } : piece)))
+  return updateMusicUnit(next, id)
+}
 
 /** 서랍에 넣는다. 이음과 가리키는 id는 그대로 두므로 되살리면 돌아온다. `later`는 다음 게임으로 미룬 것. */
 export const takeOut = (plan: Plan, id: string, later = false): Plan => setOut(plan, id, true, later)
@@ -130,7 +137,7 @@ export function discard(plan: Plan, id: string): Plan {
   const without = (ids: string[]): string[] => ids.filter((one) => one !== id)
   const { level } = gone
   return {
-    ...gone,
+    ...updateMusicUnit(gone, id, true),
     links: gone.links.filter((link) => link.a !== id && link.b !== id),
     story: { ...gone.story, scenes: gone.story.scenes.map((scene) => (scene.plants.includes(id) || scene.needs.includes(id) ? { ...scene, plants: without(scene.plants), needs: without(scene.needs) } : scene)) },
     level: { ...level, doors: level.doors.filter((door) => door.a !== id && door.b !== id), start: level.start === id ? null : level.start }

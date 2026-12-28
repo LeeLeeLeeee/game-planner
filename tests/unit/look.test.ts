@@ -4,7 +4,12 @@ import { active, updatePiece } from '../../src/shared/pieces'
 import { blankPlan } from '../../src/shared/blank'
 import { findings } from '../../src/shared/checks'
 import { planBrief } from '../../src/shared/brief'
-import { addPiece, addUnit, takeOut } from '../../src/shared/edit'
+import { addPiece, addUnit, discard, putBack, takeOut } from '../../src/shared/edit'
+import { changeGenre } from '../../src/shared/genre'
+import { connections } from '../../src/shared/links'
+import { plannedCount } from '../../src/shared/make'
+import { musicUnits, setMusicAt } from '../../src/shared/music'
+import { amountSchema, planSchema } from '../../src/shared/plan'
 import { digest } from '../../src/shared/ideaDigest'
 import { example, EXAMPLES } from './examples'
 
@@ -129,6 +134,68 @@ describe('음악의 빠르기', () => {
 describe('기획서와 AI 요약의 음악', () => {
   const musicOf = (text: string) => text.split('## 음악\n')[1]?.split('\n## ')[0] ?? ''
   const fresh = () => blankPlan({ first: 'play', text: '종을 울려 길을 연다', genres: ['sidescroller'] }, new Date())
+
+  it('한 곡을 두 곳에 써도 한 줄, 한 곡이고 추가 구간을 끄면 원본 그대로다', () => {
+    const start = addUnit(fresh(), 'stages', null, { name: '매표소' })
+    const end = addUnit(start.plan, 'stages', start.id, { name: '지상 승강장' })
+    const song = addPiece(end.plan, 'music', { unit: start.id, name: '등불 아래', tempo: 72, line: '바퀴가 구른다' })
+    const both = planSchema.parse(setMusicAt(song.plan, song.id, end.id, 'on'))
+    const amount = amountSchema.parse({ id: 'sound', counts: 'music' })
+    expect(plannedCount(both, amount)).toBe(1)
+    expect(both.look.music[0]).toMatchObject({ unit: start.id, moreUnits: [end.id] })
+    expect([...connections(both).get(song.id)!.keys()]).toEqual([start.id, end.id])
+    const ai = digest(both)
+    for (const text of [planBrief(both), ai.text]) {
+      const rows = musicOf(text).trim().split('\n')
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toContain('매표소, 지상 승강장 · 등불 아래 · 72 BPM · 바퀴가 구른다')
+    }
+    const numbers = new Map([...ai.ids].map(([n, id]) => [id, n]))
+    expect(musicOf(ai.text)).toContain(`나오는 곳: [${numbers.get(start.id)}] [${numbers.get(end.id)}]`)
+    const single = setMusicAt(both, song.id, end.id, 'off')
+    expect(JSON.stringify(single)).toBe(JSON.stringify(planSchema.parse(song.plan)))
+    expect(planBrief(single)).toBe(planBrief(song.plan))
+    expect(digest(single).text).toBe(digest(song.plan).text)
+    expect(setMusicAt(single, song.id, start.id, 'off').look.music[0].unit).toBeNull()
+  })
+
+  it('교체한 곳만 이전 곡에서 빠지고 여러 곳에 쓰는 곡을 끌어 놓아도 다른 연결은 남는다', () => {
+    const a = addUnit(fresh(), 'stages', null)
+    const b = addUnit(a.plan, 'stages', null)
+    const c = addUnit(b.plan, 'stages', null)
+    const one = addPiece(c.plan, 'music', { unit: a.id, moreUnits: [b.id, c.id] })
+    const two = addPiece(one.plan, 'music')
+    const first = setMusicAt(two.plan, two.id, a.id, 'on')
+    expect(first.look.music.map(musicUnits)).toEqual([[b.id, c.id], [a.id]])
+    const second = setMusicAt(first, two.id, c.id, 'on')
+    expect(second.look.music.map(musicUnits)).toEqual([[b.id], [a.id, c.id]])
+    const third = setMusicAt(second, two.id, b.id, 'drop')
+    expect(third.look.music.map(musicUnits)).toEqual([[], [a.id, c.id, b.id]])
+    expect(setMusicAt(third, two.id, b.id, 'drop')).toEqual(third)
+  })
+
+  it('구간의 이름과 장르를 바꾸고 복제하거나 서랍에서 되살려도 같은 곡을 쓴다', () => {
+    const start = addUnit(fresh(), 'stages', null, { name: '등대' })
+    const song = addPiece(start.plan, 'music', { unit: start.id, name: '물결' })
+    const copy = addUnit(song.plan, 'stages', start.id, song.plan.level.units[0])
+    const renamed = updatePiece(copy.plan, 'unit', copy.id, { name: '방파제' })
+    const changed = changeGenre(renamed, 'farming')
+    const back = changeGenre(changed, 'sidescroller')
+    for (const plan of [changed, back]) {
+      expect(plan.look.music).toHaveLength(1)
+      expect(musicOf(planBrief(plan))).toContain('등대, 방파제 · 물결')
+      expect(musicOf(digest(plan).text)).toContain('등대, 방파제 · 물결')
+    }
+    const out = takeOut(back, start.id)
+    expect(out.look.music[0].unit).toBe(copy.id)
+    expect(musicOf(planBrief(out))).not.toContain('등대')
+    expect(musicOf(digest(out).text)).toContain('방파제 · 물결')
+    expect(connections(out).get(song.id)?.has(start.id)).toBe(false)
+    expect(connections(putBack(out, start.id)).get(song.id)?.has(start.id)).toBe(true)
+    expect(discard(back, start.id).look.music[0]).toEqual({ ...song.plan.look.music[0], unit: copy.id })
+    const added = addUnit(back, 'stages', copy.id, { name: '등대' })
+    expect(added.plan.look.music).toEqual(back.look.music)
+  })
 
   it('곡의 구간만 맞바꿔도 두 글에서 각각 구간과 곡, 빠르기, 설명이 함께 나온다', () => {
     const hill = addUnit(fresh(), 'stages', null, { name: '종탑 언덕' })

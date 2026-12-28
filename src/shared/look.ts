@@ -1,5 +1,6 @@
 import { addPiece, type Added } from './edit'
 import { addLink } from './links'
+import { musicUnits } from './music'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { Action, Hud, HudShape, Music, Plan, SystemKind } from './plan'
 
@@ -163,9 +164,16 @@ export function hudRows(list: Hud[], heights: number[]): Map<string, number> {
 
 // ── 음악 ──
 
-export function musicText({ unit, name, tempo, line }: Music, pieces: Map<string, PieceRef>): string {
-  const place = unit ? pieces.get(unit) : null
-  return [place?.kind === 'unit' && pieceName(place), name || '이름 없음', `${tempo} BPM`, line].filter(Boolean).join(' · ')
+export function musicPlaces(music: Music, pieces: Map<string, PieceRef>): string {
+  return musicUnits(music).flatMap((id) => {
+    const place = pieces.get(id)
+    return place?.kind === 'unit' ? [pieceName(place)] : []
+  }).join(', ')
+}
+
+export function musicText(music: Music, pieces: Map<string, PieceRef>): string {
+  const { name, tempo, line } = music
+  return [musicPlaces(music, pieces), name || '이름 없음', `${tempo} BPM`, line].filter(Boolean).join(' · ')
 }
 
 export const TEMPO = { min: 30, max: 240 }

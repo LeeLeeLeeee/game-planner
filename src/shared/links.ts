@@ -1,3 +1,4 @@
+import { musicUnits } from './music'
 import { gainPairs } from './gains'
 import { firstGains } from './level'
 import { active, activePieces } from './pieces'
@@ -45,7 +46,7 @@ export function connections(plan: Plan): Connections {
     join(scene.id, scene.unit)
   }
   for (const item of plan.sets.flatMap((set) => set.items)) join(item.id, item.tests)
-  for (const music of plan.look.music) join(music.id, music.unit)
+  for (const music of plan.look.music) for (const unit of musicUnits(music)) join(music.id, unit)
   return found
 }
 

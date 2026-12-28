@@ -4,6 +4,7 @@ import { minutesText } from './korean'
 import { forkText, stageElements } from './level'
 import { linkLines } from './links'
 import { musicText } from './look'
+import { musicUnits } from './music'
 import { active, activePieces, drawer, pieceName, type Piece } from './pieces'
 import type { LoopPart, Plan, Unit } from './plan'
 import { actionText, amountLines, cellOf, criteria, deckCount, doorLines, hudText, introLines, itemSeasonText, levelNotes, loopText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
@@ -71,7 +72,7 @@ export function digest(plan: Plan): Digest {
     block('하루', active(level.day).map((one) => row(one, one.name, one.line))),
     block('버튼으로 하는 일', writtenActions(plan).map((one) => row(one, actionText(one)))),
     block('HUD', active(look.hud).map((one) => row(one, one.name, one.line, hudText(one)))),
-    block('음악', active(look.music).map((one) => row(one, musicText(one, pieces), noted('나오는 곳', refs([one.unit]))))),
+    block('음악', active(look.music).map((one) => row(one, musicText(one, pieces), noted('나오는 곳', refs(musicUnits(one)))))),
     look.line ? `## 첫 장면\n${look.line}` : '',
     block('연결', plan.links.filter((link) => pieces.has(link.a) && pieces.has(link.b)).flatMap(linkLines).map((link) => `${endpoint(link.a, link.part)}${link.flow === 'both' ? '↔' : '→'}${endpoint(link.b, link.part)}${link.note ? ` ${link.note}` : ''}`)),
     block('제작 분량', amountLines(plan)),

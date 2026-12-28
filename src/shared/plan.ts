@@ -279,7 +279,11 @@ export const actionSchema = z.looseObject({
   /** 하다가 얻는 능력. 얻는 순서는 이 목록의 차례다. */
   ability: flag
 })
-export const musicSchema = z.looseObject({ ...named, tempo: z.number().default(90), unit: nullableId })
+export const musicSchema = z.looseObject({
+  ...named, tempo: z.number().default(90), unit: nullableId,
+  /** 첫 구간은 unit, 둘째부터는 고른 순서대로 적는다. */
+  moreUnits: z.array(z.string()).optional()
+})
 /** 화면에 늘 보이는 것. 자리는 백분율이고 0과 100은 화면의 끝에 붙는다. */
 export const hudSchema = z.looseObject({ ...named, shape: z.enum(HUD_SHAPES).default('number'), x: z.number().default(0), y: z.number().default(0) })
 /** 첫 장면 그림에서 짚은 자리(640×360 칸 기준). */

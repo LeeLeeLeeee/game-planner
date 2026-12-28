@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { addPiece } from '../../shared/edit'
 import { unitsInOrder } from '../../shared/grid'
-import { TEMPO, tempoAt, tempoPlace, tempoRows } from '../../shared/look'
-import { active, findPiece, pieceName } from '../../shared/pieces'
+import { musicPlaces, TEMPO, tempoAt, tempoPlace, tempoRows } from '../../shared/look'
+import { musicUnits, setMusicAt } from '../../shared/music'
+import { active, activePieces } from '../../shared/pieces'
 import type { Music } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
 import { AiDock } from '../ai/AiDock'
@@ -28,6 +29,7 @@ export function TempoLine() {
   const [held, setHeld] = useState<Held | null>(null)
   const [tall, setTall] = useState(ROW)
   const line = useRef<HTMLDivElement>(null)
+  const pieces = activePieces(plan)
   const list = active(plan.look.music).map((one) => (held?.id === one.id ? { ...one, tempo: held.tempo } : one))
   const room = Math.max(1, size.width - CARD)
   const rows = tempoRows(list, (CARD + 10) / room)
@@ -47,7 +49,7 @@ export function TempoLine() {
       <div className="tempo" ref={box}>
         <div className="tempo-line" ref={line} onClick={write}>{MARKS.map(({ tempo, name }) => <small key={tempo} style={{ left: tempoPlace(tempo) * room }}>{name}</small>)}</div>
         <div className="tempo-notes" style={{ height: count * ROW + more }}>
-          {size.width > 0 && list.map((one) => <Note key={one.id} music={one} room={room} top={(rows.get(one.id) ?? 0) * ROW + ((rows.get(one.id) ?? 0) > (pickedRow ?? Infinity) ? more : 0)} dy={held?.id === one.id ? held.dy : 0} onHold={(next) => setHeld(next && { id: one.id, ...next })} onTall={setTall} />)}
+          {size.width > 0 && list.map((one) => <Note key={one.id} music={one} places={musicPlaces(one, pieces)} room={room} top={(rows.get(one.id) ?? 0) * ROW + ((rows.get(one.id) ?? 0) > (pickedRow ?? Infinity) ? more : 0)} dy={held?.id === one.id ? held.dy : 0} onHold={(next) => setHeld(next && { id: one.id, ...next })} onTall={setTall} />)}
         </div>
       </div>
       <MusicUnits over={held?.over ?? null} />
@@ -55,10 +57,10 @@ export function TempoLine() {
   )
 }
 
-interface NoteProps { music: Music; room: number; top: number; dy: number; onHold: (held: Omit<Held, 'id'> | null) => void; onTall: (height: number) => void }
+interface NoteProps { music: Music; places: string; room: number; top: number; dy: number; onHold: (held: Omit<Held, 'id'> | null) => void; onTall: (height: number) => void }
 
-function Note({ music, room, top, dy, onHold, onTall }: NoteProps) {
-  const { plan, set, selected } = usePlan()
+function Note({ music, places, room, top, dy, onHold, onTall }: NoteProps) {
+  const { edit, set, selected } = usePlan()
   const isPicked = selected === music.id
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -70,7 +72,6 @@ function Note({ music, room, top, dy, onHold, onTall }: NoteProps) {
     observer.observe(note)
     return () => observer.disconnect()
   }, [isPicked, onTall])
-  const unit = music.unit ? findPiece(plan, music.unit) : null
   const grab = (event: ReactPointerEvent): void => {
     const from = tempoPlace(music.tempo)
     beginDrag(event, {
@@ -82,7 +83,7 @@ function Note({ music, room, top, dy, onHold, onTall }: NoteProps) {
       end: ({ dx, x, y }) => {
         onHold(null)
         const unit = dropIdAt(UNIT, x, y)
-        if (unit) set('music', music.id, { unit })
+        if (unit) edit((before) => setMusicAt(before, music.id, unit, 'drop'), '음악이 나오는 곳 바꾸기')
         else set('music', music.id, { tempo: tempoAt(from + dx / room) })
       }
     })
@@ -99,7 +100,7 @@ function Note({ music, room, top, dy, onHold, onTall }: NoteProps) {
       <div ref={box}>
         {isPicked && <Num value={music.tempo} min={TEMPO.min} max={TEMPO.max} label="템포" onChange={(tempo) => set('music', music.id, { tempo }, `tempo:${music.id}`)} />}
         <b><ConfDot conf={music.conf} /><PieceText kind="music" piece={music} field="name" placeholder="음악" /></b>{!isPicked && <em>{music.tempo}</em>}
-        <p title={music.line}>{unit && !unit.piece.out ? `${pieceName(unit)}. ` : ''}{isPicked ? <PieceText kind="music" piece={music} field="line" placeholder="어떤 느낌인가요?" /> : music.line}</p>
+        <p title={[places, music.line].filter(Boolean).join('. ')}>{places ? `${places}. ` : ''}{isPicked ? <PieceText kind="music" piece={music} field="line" placeholder="어떤 느낌인가요?" /> : music.line}</p>
       </div>
     </PieceBox>
   )
@@ -107,20 +108,29 @@ function Note({ music, room, top, dy, onHold, onTall }: NoteProps) {
 
 /** 음악이 나오는 곳. 음악을 끌어 놓거나, 음악을 고른 뒤 누른다. */
 function MusicUnits({ over }: { over: string | null }) {
-  const { plan, set, selected, press } = usePlan()
+  const { plan, edit, selected, press } = usePlan()
   const units = unitsInOrder(plan)
   const music = active(plan.look.music)
   const picked = music.find((one) => one.id === selected)
   if (!units.length || !music.length) return null
+  const selectedUnits = new Set(picked ? musicUnits(picked) : [])
+  const songs = new Map<string, string[]>()
+  for (const one of music) {
+    for (const id of musicUnits(one)) songs.set(id, [...songs.get(id) ?? [], one.name || '이름 없음'])
+  }
+  const choose = (id: string): void => {
+    if (!picked) return press(id)
+    edit((before) => setMusicAt(before, picked.id, id, selectedUnits.has(id) ? 'off' : 'on'), '음악이 나오는 곳 바꾸기')
+  }
   return (
     <div className="music-units" role="group" aria-label="음악이 나오는 곳" onClick={(event) => event.stopPropagation()}>
       <small>{picked ? '나오는 곳을 누르세요' : '음악을 나오는 곳에 끌어다 놓으세요'}</small>
       {units.map(({ id, name }) => {
-        const isOn = picked?.unit === id
-        const here = music.filter((one) => one.unit === id).map((one) => one.name || '이름 없음')
+        const isOn = selectedUnits.has(id)
+        const here = songs.get(id)
         return (
-          <button key={id} className={`tray-chip ${isOn ? 'on' : ''} ${over === id ? 'drop-here' : ''}`} data-drop={UNIT} data-drop-id={id} aria-pressed={picked && isOn} onClick={() => (picked ? set('music', picked.id, { unit: isOn ? null : id }) : press(id))}>
-            <span>{name || '이름 없음'}</span>{here.length > 0 && <em>♪ {here.join(', ')}</em>}
+          <button key={id} className={`tray-chip ${isOn ? 'on' : ''} ${over === id ? 'drop-here' : ''}`} data-drop={UNIT} data-drop-id={id} aria-pressed={picked && isOn} onClick={() => choose(id)}>
+            <span>{name || '이름 없음'}</span>{here && <em>♪ {here.join(', ')}</em>}
           </button>
         )
       })}
