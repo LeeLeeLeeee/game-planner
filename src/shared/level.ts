@@ -118,22 +118,26 @@ export function moneyLeft(plan: Plan): Map<string, number> {
 function roomPaths(plan: Plan) {
   const pieces = activePieces(plan)
   const { idOf } = gainPairs(plan, pieces)
-  const doors = activeDoors(plan)
+  const edges = new Map<string, { to: string; need: string | null }[]>()
+  const add = (from: string, to: string, need: string | null): void => {
+    const row = edges.get(from) ?? []
+    row.push({ to, need })
+    edges.set(from, row)
+  }
+  for (const { a, b, need, opens } of activeDoors(plan)) {
+    const key = need ? idOf(need) : null
+    add(a, b, key)
+    add(b, a, opens ? null : key)
+  }
   const paths = (have: ReadonlySet<string>): Map<string, string[]> => {
     const next = new Map<string, string[]>()
-    const add = (a: string, b: string): void => {
-      const row = next.get(a) ?? []
-      row.push(b)
-      next.set(a, row)
-    }
-    for (const { a, b, need, opens } of doors) {
-      const open = !need || have.has(idOf(need))
-      if (open) add(a, b)
-      if (open || opens) add(b, a)
+    for (const [from, row] of edges) {
+      const open = row.filter(({ need }) => !need || have.has(need)).map(({ to }) => to)
+      if (open.length) next.set(from, open)
     }
     return next
   }
-  return { paths, idOf }
+  return { paths, idOf, edges }
 }
 
 /** 얻은 것이 `have`뿐일 때 갈 수 있는 단위. */
@@ -223,6 +227,51 @@ export function whyStuck(plan: Plan, id: string): string | null {
   return `${opens}, 그것을 얻는 「${homes[0].name || '방'}」에도 갈 수 없습니다`
 }
 
+/** 각 층에서 얻지 못하는 갈래만 남긴다. 한 길은 각 줄의 첫 방을 이으면 된다. */
+export function missedForks(forks: Unit[][], gives: (unit: Unit) => boolean): Unit[][] {
+  return forks.map((fork) => fork.filter((unit) => !gives(unit)))
+}
+
+/** 돌아올 수 있는 방도 첫 방문까지만 본다. 열쇠를 어디서 챙길지 추측해서 문을 열지 않는다. */
+export function roomBypass(plan: Plan) {
+  const first = startUnit(plan)
+  if (!first) return
+  const start = first.id
+  const { edges, idOf } = roomPaths(plan)
+  // 시작 방에서는 두 방향, 그 뒤에는 들어온 문을 빼고도 두 방향이 있어야 갈림길이다.
+  if (![...edges].some(([id, row]) => new Set(row.map(({ to }) => to)).size >= (id === start ? 2 : 3))) return
+  const units = new Map(activeUnits(plan).map((unit) => [unit.id, unit]))
+
+  function search(avoid: ReadonlySet<string>) {
+    const parent = new Map<string, string>()
+    if (avoid.has(start)) return parent
+    parent.set(start, '')
+    const carried = new Map<string, Set<string>>()
+    for (const here of parent.keys()) {
+      const have = carried.get(here) ?? new Set<string>()
+      const gains = units.get(here)!.gains
+      const after = gains.length ? new Set([...have, ...gains.map(idOf)]) : have
+      for (const { to, need } of edges.get(here) ?? []) {
+        if (avoid.has(to) || parent.has(to) || (need && !after.has(need))) continue
+        parent.set(to, here)
+        carried.set(to, after)
+      }
+    }
+    return parent
+  }
+
+  return (plants: Set<string>, target: string): Unit[] => {
+    const parent = search(plants)
+    if (!parent.has(target)) return []
+    // 한 줄로 이어진 방에서 목표 뒤에만 복선이 있으면 갈림길이 아니다.
+    const before = search(new Set([target]))
+    if (![...plants].some((id) => before.has(id))) return []
+    const route: Unit[] = []
+    for (let id = target; id; id = parent.get(id)!) route.push(units.get(id)!)
+    return route.reverse()
+  }
+}
+
 /** 층을 마칠 때 모든 갈래에서 얻은 것만 다음 층으로 넘긴다. */
 export function visitGains(rows: Unit[][], idOf: (id: string) => string,
   visit: (unit: Unit, here: ReadonlySet<string>, have: ReadonlySet<string>) => void) {
@@ -230,7 +279,7 @@ export function visitGains(rows: Unit[][], idOf: (id: string) => string,
 }
 
 /** 한 층을 모두 살핀 뒤에만 모든 길의 공통 요소와 한 번이라도 나온 요소를 갱신한다. */
-function visitElements(rows: Unit[][], elements: (unit: Unit) => string[],
+export function visitElements(rows: Unit[][], elements: (unit: Unit) => string[],
   visit: (unit: Unit, here: ReadonlySet<string>, have: ReadonlySet<string>, seen: ReadonlySet<string>) => void) {
   const have = new Set<string>()
   const seen = new Set<string>()

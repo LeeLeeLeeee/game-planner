@@ -31,8 +31,9 @@
 .scene-card:hover .seed-line .cross, .seed-line .cross:focus-visible { opacity: 1; }
 .seed-line.needs.ok { color: #a8d7b1; }
 .seed-line.needs.missing { color: var(--gold); }
-.seed-line.needs.late, .scene-late { color: var(--bad); }
+.seed-line.needs.late, .seed-line.needs.route, .scene-late { color: var(--bad); }
 .scene-late { font-size: 12px; line-height: 1.4; }
+.scene-route { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .scene-late .text-button { display: block; color: #fff; }
 .seed-adds { display: flex; flex-direction: column; align-items: flex-start; }
 .scene-people { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }

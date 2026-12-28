@@ -1,7 +1,7 @@
 import { gainPairs } from './gains'
 import { mainGenre, SCENE_KIND_LABELS, tensionLabel } from './genres'
 import { josa, minutesText, quoted } from './korean'
-import { activeDoors, activeUnits, floors, levelMinutes, playOrder, reachable, saidMinutes, whyStuck } from './level'
+import { activeDoors, activeUnits, floors, levelMinutes, missedForks, playOrder, reachable, saidMinutes, whyStuck } from './level'
 import { connections, type Connections } from './links'
 import { keyClashes } from './look'
 import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
@@ -139,7 +139,7 @@ function untaught({ plan, pieces, order, rows }: Facts): Finding[] {
     const lack = `${place}에서 ${josa(name, '이', '가')} 없습니다`
     if (source && progress.get(unit)!.only?.has(id)) {
       // 앞선 층마다 얻지 못한 갈래만 남기면 모든 길을 펼치지 않고도 한 예와 가짓수를 구할 수 있다.
-      const missed = forks.map((fork) => fork.filter((other) => !gives(other, id)))
+      const missed = missedForks(forks, (other) => gives(other, id))
       const path = missed.map(([one]) => one.name || plan.words.unit).join(' → ')
       const count = missed.reduce((n, choices) => n * BigInt(choices.length), 1n)
       return {
@@ -272,9 +272,17 @@ function storyGaps({ plan, pieces, order, rows }: Facts): Finding[] {
         : `이야기에서는 뒤에 나오지만, 레벨에서는 ${josa(unit.name || word, '을', '를')} 먼저 지나갑니다`
     }))
   }
-  const needs = seedNeeds(plan)
+  const needs = seedNeeds(plan, rows)
   scenes.forEach((scene) => {
-    for (const { seed, state, planter } of needs.get(scene.id) ?? []) {
+    for (const { seed, state, planter, route } of needs.get(scene.id) ?? []) {
+      if (route) {
+        found.push(onHome('scene', {
+          id: `route:${scene.id}:${seed.id}`, piece: scene.id, fix: '갈림길 앞이나 빠진 길에 복선 심기',
+          what: `「${scene.title || '제목 없는 장면'}」에 필요한 복선을 못 보고 올 수 있음`,
+          why: `${route} 순서로 가면 ${quoted(seed.text || '이름 없음', '을', '를')} 알 수 없습니다`
+        }))
+        continue
+      }
       if (state === 'missing') {
         found.push(onHome('scene', {
           id: `missing:${scene.id}:${seed.id}`, piece: scene.id, fix: '복선을 심을 장면 정하기',

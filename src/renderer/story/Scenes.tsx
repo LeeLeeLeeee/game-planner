@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { Fragment, useState, type MouseEvent } from 'react'
 import { movePiece } from '../../shared/edit'
 import { SCENE_KIND_LABELS } from '../../shared/genres'
 import { josa, quoted } from '../../shared/korean'
@@ -112,10 +112,11 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
   }
   const shownPeople = isOpen ? people : people.filter((person) => scene.people.includes(person.id))
   const late = needs.filter((need) => need.state === 'late')
+  const warning = late.length || needs.some((need) => need.route)
   const bringForward = (planter: Scene): void => edit((before) => movePiece(before, planter.id, scene.id), '복선 장면 앞으로 옮기기')
 
   return (
-    <PieceBox id={scene.id} className={`scene-card ${isBig(scene) ? 'big' : ''} ${late.length ? 'late' : ''} ${mark}`} data-drop="scene" data-drop-id={scene.id} onPointerDown={(event) => carry.begin(event, scene.id, scene.title || '이름 없음', ['seed-slot', 'scene-unit', 'scene'])}>
+    <PieceBox id={scene.id} className={`scene-card ${isBig(scene) ? 'big' : ''} ${warning ? 'late' : ''} ${mark}`} data-drop="scene" data-drop-id={scene.id} onPointerDown={(event) => carry.begin(event, scene.id, scene.title || '이름 없음', ['seed-slot', 'scene-unit', 'scene'])}>
       <div className="scene-top">
         <button className="pick-open" aria-label={`장면 종류: ${SCENE_KIND_LABELS[scene.kind]}`} aria-expanded={picking === 'kind'} title="눌러서 종류 고르기" onClick={toggle('kind')}>{SCENE_KIND_LABELS[scene.kind]}</button>
         <span onClick={(event) => event.stopPropagation()}><ConfButton kind="scene" piece={scene} /></span>
@@ -124,7 +125,13 @@ function SceneCard({ scene, needs, mark, carry }: { scene: Scene; needs: SeedNee
       <PieceText className="scene-title" kind="scene" piece={scene} field="title" placeholder={scene.kind === 'ending' ? '어떻게 끝나나요?' : '무슨 일이 일어나나요?'} />
       <p><PieceText kind="scene" piece={scene} field="line" placeholder="한 줄 설명" /></p>
       {seeds.filter((seed) => scene.plants.includes(seed.id)).map((seed) => <SeedLine key={seed.id} scene={scene} field="plants" seed={seed} state="ok" />)}
-      {needs.map((need) => <SeedLine key={need.seed.id} scene={scene} field="needs" seed={need.seed} state={need.state} />)}
+      {needs.map(({ seed, state, route }) => (
+        <Fragment key={seed.id}>
+          <SeedLine scene={scene} field="needs" seed={seed} state={state} />
+          {route && <div className="scene-late scene-route" role="alert" title={route}>{route} 경로에서 놓칠 수 있음</div>}
+          {state === 'unplaced' && <small>장면 위치 미정</small>}
+        </Fragment>
+      ))}
       {late.map(({ seed, planter }) => planter && (
         <div key={seed.id} className="scene-late" role="alert" onClick={(event) => event.stopPropagation()}>
           <span>복선 장면 {quoted(planter.title || '이름 없음', '이', '가')} 이 장면보다 뒤에 있음</span>
