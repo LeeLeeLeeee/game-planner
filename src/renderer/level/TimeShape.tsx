@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import { movePiece } from '../../shared/edit'
 import { minutesText } from '../../shared/korean'
 import { activeUnits, startsOf } from '../../shared/level'
@@ -14,14 +14,38 @@ import { UnitMore } from './UnitCard'
 
 /** 한 판의 시간: 구간을 끌어 옮기고, 오른쪽 끝을 끌어 길이를 바꾼다. 줄마다 무엇이 나오는지 켠다. */
 export function TimeShape() {
-  const { plan, edit, set, press, selected } = usePlan()
+  const { plan, edit, set, press, select, selected } = usePlan()
   const track = useRef<HTMLDivElement>(null)
+  const [trackWidth, setTrackWidth] = useState(0)
+  useLayoutEffect(() => {
+    const element = track.current
+    if (!element) return
+    setTrackWidth(element.clientWidth)
+    const observer = new ResizeObserver(([entry]) => setTrackWidth(entry.contentRect.width))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   const [stretch, setStretch] = useState<{ id: string; minutes: number } | null>(null)
   // 끄는 동안에는 바뀔 길이로 다시 센다. 저장은 놓을 때 한 번이다.
   const shown = stretch ? { ...plan, level: { ...plan.level, units: plan.level.units.map((unit) => (unit.id === stretch.id ? { ...unit, minutes: stretch.minutes } : unit)) } } : plan
   const units = activeUnits(shown)
   const starts = startsOf(shown)
   const total = units.reduce((sum, unit) => sum + unit.minutes, 0)
+  // 가장 짧은 구간에도 숫자 한 자리는 보이도록 모든 줄에 같은 시간 축을 쓴다.
+  const minTrack = Math.ceil(10 * total / Math.min(...units.map((unit) => unit.minutes)))
+  // 이웃한 두 단추가 경계의 한 픽셀을 같이 차지하지 않도록 양 끝을 같은 방식으로 맞춘다.
+  const pickSlot = (unit: Unit) => {
+    const start = starts.get(unit.id) ?? 0
+    const pixel = (minute: number) => Math.round(trackWidth * minute / total)
+    const left = pixel(start)
+    return { left, width: pixel(start + unit.minutes) - left }
+  }
+  const compact = (unit: Unit): boolean => {
+    const picks = unit.byShape.time?.picks ?? 0
+    // 마름모 9px, 사이 3px. 두 단추는 각각 최소 14px, 사이는 4px.
+    const needed = Math.max(14, picks * 12 - 3) + 4 + 14
+    return pickSlot(unit).width < needed
+  }
   const percent = (minutes: number): string => `${(minutes / total) * 100}%`
   const at = (unit: Unit) => ({ left: percent(starts.get(unit.id) ?? 0), width: percent(unit.minutes) })
   const step = tickStep(total)
@@ -36,8 +60,18 @@ export function TimeShape() {
     set('unit', unit.id, { byShape: { ...unit.byShape, time: { ...unit.byShape.time, picks } } }, `picks:${unit.id}`)
   }
 
+  const pickButtons = (unit: Unit) => {
+    const picks = unit.byShape.time?.picks ?? 0
+    return (
+      <>
+        {picks > 0 && <button aria-label={`${unit.name} 선택 횟수 줄이기`} title="누르면 한 번 줄임" onClick={() => setPicks(unit, -1)}>{Array.from({ length: picks }, (_, index) => <i key={index} />)}</button>}
+        <button aria-label={`${unit.name} 선택 횟수 늘리기`} onClick={() => setPicks(unit, 1)}>+</button>
+      </>
+    )
+  }
+
   return (
-    <div className="timeline">
+    <div className="timeline" style={{ '--time-min': `${minTrack}px` } as CSSProperties}>
       <div className="time-row"><span /><div className="ruler">{Array.from({ length: Math.floor(total / step) + 1 }, (_, index) => index * step).map((minute) => <i key={minute} style={{ left: percent(minute) }}>{minutesText(minute)}</i>)}</div></div>
       <div className="time-row segments-row">
         <span>{plan.words.unit}</span>
@@ -60,7 +94,16 @@ export function TimeShape() {
       {open && (
         <div className="time-row">
           <span>{open.name || plan.words.unit}</span>
-          <div><div className="segment-more" style={{ marginLeft: `min(${percent(starts.get(open.id) ?? 0)}, calc(100% - 330px))` }}><UnitMore unit={open} line /></div></div>
+          <div>
+            <div className="segment-more" style={{ marginLeft: `min(${percent(starts.get(open.id) ?? 0)}, calc(100% - 330px))` }}>
+              {compact(open) && (
+                <div className="picks" onClick={(event) => event.stopPropagation()}>
+                  <small>선택 횟수</small>{pickButtons(open)}
+                </div>
+              )}
+              <UnitMore unit={open} line />
+            </div>
+          </div>
         </div>
       )}
       <div className="time-row">
@@ -69,9 +112,10 @@ export function TimeShape() {
           {units.map((unit) => {
             const picks = unit.byShape.time?.picks ?? 0
             return (
-              <div key={unit.id} className="picks" style={at(unit)}>
-                {picks > 0 && <button aria-label={`${unit.name} 선택 횟수 줄이기`} title="누르면 한 번 줄임" onClick={() => setPicks(unit, -1)}>{Array.from({ length: picks }, (_, index) => <i key={index} />)}</button>}
-                <button aria-label={`${unit.name} 선택 횟수 늘리기`} onClick={() => setPicks(unit, 1)}>+</button>
+              <div key={unit.id} className="picks" style={pickSlot(unit)}>
+                {compact(unit) ? (
+                  <button className="pick-count" aria-label={`${unit.name} 선택 횟수 ${picks}회`} title={`${unit.name} 선택 횟수 고치기`} onClick={() => select(unit.id)}>{picks}</button>
+                ) : pickButtons(unit)}
               </div>
             )
           })}

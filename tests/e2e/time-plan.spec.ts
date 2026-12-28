@@ -88,3 +88,47 @@ test('단골 규칙을 재미 루프의 다음 칸으로 옮기면 기획서의 
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('짧은 구간의 선택 횟수는 상세 줄에서 그 구간만 바꾼다', async () => {
+  const root = makeRoot()
+  const { app, page } = await launch(root)
+  try {
+    page.setDefaultTimeout(4000)
+    await page.setViewportSize({ width: 1100, height: 900 })
+    await page.locator('.examples .plan', { hasText: '첫차 전까지' }).click()
+    await toBoard(page)
+    await page.locator('.rail').getByRole('button', { name: '레벨과 난이도' }).click()
+    const grips = page.locator('.stretch')
+    for (const [index, steps] of [[3, 2], [4, 4], [5, 5]]) {
+      for (let i = 0; i < steps; i++) await grips.nth(index).press('ArrowLeft')
+    }
+    const counts = page.locator('.pick-count')
+    await expect(counts).toHaveText(['1', '1', '2'])
+    // 가운데뿐 아니라 이웃 구간과 맞닿은 마지막 픽셀도 같은 단추여야 한다.
+    const missed = await counts.evaluateAll((buttons) => buttons.filter((button) => {
+      const rect = button.getBoundingClientRect()
+      for (let x = Math.ceil(rect.left); x < rect.right; x++) {
+        if (document.elementFromPoint(x, rect.top + rect.height / 2)?.closest('button') !== button) return true
+      }
+      return false
+    }).map((button) => button.getAttribute('aria-label')))
+    expect(missed).toEqual([])
+    await counts.nth(1).click()
+    const more = page.locator('.segment-more')
+    await more.getByRole('button', { name: '이민 가방이 넘어진다 선택 횟수 늘리기' }).click()
+    await expect(counts).toHaveText(['1', '2', '2'])
+    await page.locator('header [title^="되돌리기"]').click()
+    await expect(counts).toHaveText(['1', '1', '2'])
+    await counts.nth(2).click()
+    await more.getByRole('button', { name: '환승 통로가 이어진다 선택 횟수 줄이기' }).click()
+    await expect(counts).toHaveText(['1', '1', '1'])
+    await page.setViewportSize({ width: 1800, height: 900 })
+    await expect(counts).toHaveCount(0)
+    await expect(more.locator('.picks')).toHaveCount(0)
+    await page.getByRole('button', { name: '환승 통로가 이어진다 선택 횟수 늘리기' }).click()
+    await expect(page.locator('.picks').nth(5).locator('i')).toHaveCount(2)
+  } finally {
+    await app.close()
+    rmSync(root, { recursive: true, force: true })
+  }
+})
