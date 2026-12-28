@@ -7,6 +7,7 @@ import { firstGains } from './level'
 import type { GameView } from './match'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import type { Plan, Unit } from './plan'
+import { OVERHEAD_SKETCH_USE } from './sketch'
 
 // 제작으로 보내기 전에 보일 것. 보낼 요청에서 세므로 화면에 적힌 것과 진짜로 가는 것이 다르지 않다.
 
@@ -47,7 +48,8 @@ export function roomsSummary(plan: Plan, view: GameView, request: NewRoomsReques
 
   if (fresh.length) all.apply.push({ what: `새로 만들 빈 방 ${fresh.length}개`, detail: named(fresh.map((unit) => nameOf(unit.id))) })
   if (made.length) all.apply.push({ what: `이미 만든 방 ${made.length}개`, detail: `${named(made.map((unit) => nameOf(unit.id)))}. 바뀐 기획만 비교하고, 그려 둔 방과 직접 고친 값은 그대로 둡니다` })
-  for (const unit of units) addRoom(all, { ...unit, gains: gainsOf(unit) }, nameOf(unit.id), sent.get(unit.id), isMade(unit), pieces)
+  const sketchUse = plan.look.view === 'side' ? '발판, 바닥, 장식으로 나눕니다' : OVERHEAD_SKETCH_USE
+  for (const unit of units) addRoom(all, { ...unit, gains: gainsOf(unit) }, nameOf(unit.id), sent.get(unit.id), isMade(unit), pieces, sketchUse)
 
   const plain = request.doors.filter((door) => !door.need && !door.opens).length
   if (plain) all.apply.push({ what: `문 ${plain}개`, detail: '조건 없이 지나갑니다' })
@@ -62,7 +64,7 @@ export function roomsSummary(plan: Plan, view: GameView, request: NewRoomsReques
   return all
 }
 
-function addRoom({ apply, choose, stay }: HandoffSummary, unit: Unit, name: string, sent: NewRoomsRequest['rooms'][number] | undefined, isMade: boolean, pieces: Map<string, PieceRef>): void {
+function addRoom({ apply, choose, stay }: HandoffSummary, unit: Unit, name: string, sent: NewRoomsRequest['rooms'][number] | undefined, isMade: boolean, pieces: Map<string, PieceRef>, sketchUse: string): void {
   const names = (ids: string[], kinds: PieceRef['kind'][]): string[] => ids.flatMap((id) => { const ref = pieces.get(id); return ref && kinds.includes(ref.kind) ? [pieceName(ref)] : [] })
   const goal = sent?.goal
   if (goal) {
@@ -71,7 +73,7 @@ function addRoom({ apply, choose, stay }: HandoffSummary, unit: Unit, name: stri
     choose.push({ what: `${name}의 도착할 곳`, detail: `${goal.destination ? `${goal.destination}. ` : ''}방에서 범위를 드래그해 정합니다` })
     choose.push({ what: `${name}의 성공 연출`, detail: `${goal.action ? `${goal.action}. ` : ''}움직일 소품과 소리를 고릅니다` })
   }
-  if (sent?.sketch) choose.push({ what: `${name}의 스케치`, detail: `도형 ${sent.sketch.blocks.length}개를 방에 겹쳐 보고 발판, 바닥, 장식으로 나눕니다` })
+  if (sent?.sketch) choose.push({ what: `${name}의 스케치`, detail: `도형 ${sent.sketch.blocks.length}개를 방에 겹쳐 보고 ${sketchUse}` })
   const toPlace = isMade ? [] : names([...unit.foes, ...unit.gains], ['foe', 'item'])
   if (toPlace.length) choose.push({ what: `${name}에 놓을 것`, detail: `${named(toPlace)}. 방에 직접 놓습니다` })
 

@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { updatePiece } from '../../shared/pieces'
 import type { Block, Unit } from '../../shared/plan'
-import { blockBetween, drawnBlocks, moveBlock, resizeBlock, SKETCH, starterBlocks, type Spot } from '../../shared/sketch'
+import { blockBetween, drawnBlocks, moveBlock, OVERHEAD_SKETCH_USE, resizeBlock, SKETCH, starterBlocks, type Spot } from '../../shared/sketch'
 import { usePlan } from '../plan/context'
 import { beginDrag } from '../ui/drag'
 import { Sheet } from '../ui/Sheet'
@@ -30,6 +30,8 @@ function SketchEditor({ unit, onClose }: { unit: Unit; onClose: () => void }) {
   const [picked, setPicked] = useState<number | null>(null)
   /** 끄는 동안만 보이는 모습. `at`이 목록의 끝이면 새로 그리는 것이다. */
   const [held, setHeld] = useState<{ at: number; block: Block } | null>(null)
+  const side = plan.look.view === 'side'
+  const starterLabel = side ? '기본 바닥과 발판 넣기' : '기본 배치 넣기'
   const saved = drawnBlocks(unit)
   const blocks = held ? saved.toSpliced(held.at, 1, held.block) : saved
 
@@ -78,7 +80,9 @@ function SketchEditor({ unit, onClose }: { unit: Unit; onClose: () => void }) {
   const chosen = picked === null ? undefined : blocks[picked]
   return (
     <Sheet title={`${unit.name || plan.words.unit} 스케치`} className="sketch-sheet" onClose={onClose}>
-      <p className="dim-text">빈 곳을 드래그해 바닥과 발판을 그리세요. 화면 하나 크기입니다. 어느 도형이 발판이고 장식인지는 Workbench에서 정합니다.</p>
+      <p className="dim-text">{side
+        ? '빈 곳을 드래그해 바닥과 발판을 그리세요. 화면 하나 크기입니다. 어느 도형이 발판이고 장식인지는 Workbench에서 정합니다.'
+        : `빈 곳을 드래그해 도형을 그리세요. 화면 하나 크기입니다. Workbench에서 ${OVERHEAD_SKETCH_USE}.`}</p>
       <svg ref={board} className="sketch-board" viewBox={VIEW_BOX} role="group" aria-label="방 스케치" onPointerDown={draw}>
         <defs><pattern id="sketch-grid" width={4} height={4} patternUnits="userSpaceOnUse"><path d="M4 0H0V4" /></pattern></defs>
         <rect className="grid" width={SKETCH.width} height={SKETCH.height} fill="url(#sketch-grid)" />
@@ -90,7 +94,7 @@ function SketchEditor({ unit, onClose }: { unit: Unit; onClose: () => void }) {
       </svg>
       <footer className="sheet-foot">
         {chosen && picked !== null ? <button className="btn sm" onClick={() => erase(picked)}>고른 도형 지우기</button> : <span className="spec">도형 {saved.length}개</span>}
-        {!saved.length && <button className="btn sm" onClick={() => put(starterBlocks(0).map(([x, y, width, height]) => [x, y, width, height]), '기본 바닥과 발판 넣기')}>기본 바닥과 발판 넣기</button>}
+        {!saved.length && <button className="btn sm" onClick={() => put(starterBlocks(0).map(([x, y, width, height]) => [x, y, width, height]), starterLabel)}>{starterLabel}</button>}
         <button className="btn sm pri" onClick={onClose}>완료</button>
       </footer>
     </Sheet>

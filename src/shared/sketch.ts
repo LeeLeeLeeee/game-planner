@@ -4,6 +4,7 @@ import type { Block, Unit } from './plan'
 // 방 스케치: 96×54 칸에 놓은 네모들. 게임 화면 하나에 해당한다.
 
 export const SKETCH = { width: 96, height: 54 } as const
+export const OVERHEAD_SKETCH_USE = '도형마다 ‘막힌 바닥’과 ‘장식’ 중 하나를 고릅니다'
 
 /** 이어진 방을 처음 늘어놓을 때 앱이 넣는 바닥과 발판. */
 export const starterBlocks = (i: number): Block[] => [[0, 44, 96, 10], [12 + ((i * 17) % 48), 28, 26, 3]]

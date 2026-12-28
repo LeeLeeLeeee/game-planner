@@ -8,7 +8,7 @@ import { activeDoors, forkText, startUnit } from './level'
 import { HUD_LABELS } from './look'
 import { countOf, doneProgress, isSource, SOURCES } from './make'
 import { active, pieceName, type PieceRef } from './pieces'
-import { planSchema, type Action, type Hud, type Item, type ItemSet, type Loop, type Plan, type Unit } from './plan'
+import { planSchema, type Action, type Hud, type Item, type ItemSet, type Loop, type Plan, type Unit, type View } from './plan'
 
 // 기획서와 AI 요약이 같은 칸을 읽는다. 조각을 가리킬 때만 이름과 번호를 달리 쓴다.
 export const noted = (label: string, value: string): string => (value ? `${label}: ${value}` : '')
@@ -92,8 +92,8 @@ export function doorLines(plan: Plan, pieces: Map<string, PieceRef>, refs: (ids:
   })
 }
 
-export function sketchText(sketch?: RoomSketch): string {
-  return sketch ? `방 스케치: 발판 ${sketch.blocks.length}개를 그려 둠` : ''
+export function sketchText(view: View, sketch?: RoomSketch): string {
+  return sketch ? `방 스케치: ${view === 'side' ? '발판' : '도형'} ${sketch.blocks.length}개를 그려 둠` : ''
 }
 
 export function actionText(action: Action): string {

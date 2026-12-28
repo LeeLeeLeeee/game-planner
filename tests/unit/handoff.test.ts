@@ -119,6 +119,27 @@ describe('목표, 스케치, 문 조건', () => {
     }
   })
 
+  it.each(['top', 'angled', 'side'] as const)('%s 시점에서 고를 수 있는 도형의 용도를 기획서와 전송 전에 안내한다', (value) => {
+    const from = { ...plan, look: { ...plan.look, view: value } }
+    const game = reading({ view: { value, isDefault: false } })
+    const built = send(from, ['ruin'], game)
+    if (!built.ok) throw new Error(built.reason)
+    const brief = planBrief(from)
+    const detail = roomsSummary(from, compareGame(from, game), built.request).choose.find(({ what }) => what === '노을 폐허의 스케치')?.detail
+    if (value === 'side') {
+      expect(brief).toContain('방 스케치: 발판 4개를 그려 둠')
+      expect(brief).not.toContain('막힌 바닥')
+      expect(detail).toBe('도형 4개를 방에 겹쳐 보고 발판, 바닥, 장식으로 나눕니다')
+      return
+    }
+    expect(brief).toContain('방 스케치: 도형 4개를 그려 둠')
+    expect(brief).not.toContain('방 스케치: 발판')
+    for (const text of [brief.split('## 방 배치표')[1], detail]) {
+      expect(text).toMatch(/막힌 바닥.*장식/)
+      expect(text).not.toContain('발판')
+    }
+  })
+
   it('스케치는 칸에 맞추고 밖을 잘라 보낸다. 앱이 넣은 그림은 보내지 않는다', () => {
     const rooms = { x: 0, y: 0, blocks: [[0, 44, 96, 10], [29, 28, 26, 3]] as Block[] }
     expect(roomOf(send(unit(plan, { byShape: { rooms } })))).not.toHaveProperty('sketch')

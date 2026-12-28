@@ -9,7 +9,7 @@ import { linkLines } from './links'
 import { keyClashes, musicText } from './look'
 import { active, activePieces, pieceName, type PieceRef } from './pieces'
 import { actionText, amountLines, cellOf, criteria, deckCount, doorLines, hudText, introLines, levelNotes, loopText, sketchText, noted, unitDetails, workGroups, writtenActions, writtenLoops } from './planText'
-import { sketchOf, SKETCH } from './sketch'
+import { OVERHEAD_SKETCH_USE, sketchOf, SKETCH } from './sketch'
 import { planSchema, type LoopPart, type Plan, type Unit } from './plan'
 
 /**
@@ -36,7 +36,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     title, unit.line,
     list([
       noted('긴장도', `${unit.tension}/5 (${tensionLabel(plan, unit.tension)})${unit.boss ? ', 큰 고비' : ''}`), noted('플레이 시간', minutesText(unit.minutes)),
-      ...unitDetails(plan, unit), sketchText(sketches.get(unit)),
+      ...unitDetails(plan, unit), sketchText(look.view, sketches.get(unit)),
       noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(elementsOf(unit).gains)),
       ...elementsOf(unit).learned.map(({ label, ids }) => noted(label, names(ids))),
       noted('필요한 것', names(elementsOf(unit).needs)), noted('목표', goalText(plan, unit))
@@ -149,6 +149,7 @@ function layoutText(plan: Plan, sketches: Map<Unit, RoomSketch | undefined>): st
   return [
     `${SKETCH.width}×${SKETCH.height}칸에서 왼쪽 위가 (0, 0)입니다. 오른쪽으로 x, 아래로 y가 늘어납니다.`,
     '가로로 긴 도형은 `=`, 세로로 긴 도형은 `|`, 정사각형은 `#`입니다. 정확한 크기는 표를 보세요.',
+    ...(plan.look.view === 'side' ? [] : [`Workbench에서 ${OVERHEAD_SKETCH_USE}.`]),
     ...rooms
   ].join('\n\n')
 }
