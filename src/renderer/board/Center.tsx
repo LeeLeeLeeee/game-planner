@@ -38,15 +38,19 @@ export function Minutes({ label, unit, field, scale, step }: { label: string; un
   const put = useIntro()
   const input = useRef<HTMLInputElement>(null)
   const asked = focus.key === `intro:${field}` ? focus.token : 0
+  // 0.25를 적는 동안 앞의 0을 남긴다. 되돌리기로 값이 바뀌면 저장된 값을 따른다.
+  const [draft, setDraft] = useState('')
+  const shown = draft && Number(draft) * scale === plan.intro[field] ? draft : plan.intro[field] / scale || ''
   useLayoutEffect(() => {
     if (asked) input.current?.select()
   }, [asked])
   return (
     <label>
       {label}{' '}
-      <input ref={input} className={nextKey === `intro:${field}` ? 'asked' : ''} type="number" min={0} step={step} value={plan.intro[field] / scale || ''} onChange={(event) => {
+      <input ref={input} className={nextKey === `intro:${field}` ? 'asked' : ''} type="number" min={0} step={step} value={shown} onBlur={() => setDraft('')} onChange={(event) => {
+        setDraft(event.target.value)
         const value = event.target.value ? event.target.valueAsNumber : 0
-        if (value >= 0) put({ [field]: Math.round(value * scale) }, '플레이 시간', field)
+        if (value >= 0) put({ [field]: value * scale }, '플레이 시간', field)
       }} />{' '}
       {unit}
     </label>

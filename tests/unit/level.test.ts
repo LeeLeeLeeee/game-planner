@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chapterPieces, documentLevel } from '../../src/renderer/doc/chapters'
 import { blankPlan } from '../../src/shared/blank'
 import { findings } from '../../src/shared/checks'
-import { activeDoors, floors, goodHomes, levelMinutes, moneyLeft, moveGain, playOrder, reachable, reachableWith, saidMinutes, startsOf, whyStuck } from '../../src/shared/level'
+import { activeDoors, floors, goodHomes, levelMinutes, levelTimeText, moneyLeft, moveGain, playOrder, reachable, reachableWith, saidMinutes, startsOf, whyStuck } from '../../src/shared/level'
 import { addDocumentUnit, addPiece, addUnit, setDoorNeed, setDoorOpens, takeOut, turnDoor } from '../../src/shared/edit'
 import { changeShape } from '../../src/shared/shapes'
 import { example } from './examples'
@@ -194,6 +194,10 @@ describe('시간과 차례', () => {
     const average = floors(plan).reduce((sum, { units }) => sum + units.reduce((all, unit) => all + unit.minutes, 0) / units.length, 0)
     expect(levelMinutes(plan)).toBeCloseTo(average)
     expect(levelMinutes(plan)).toBeLessThan(20)
+    second.units[0].minutes = 0.25
+    expect(levelTimeText(plan)).toMatch(/^약 /)
+    for (const unit of plan.level.units) unit.minutes = 1
+    expect(levelTimeText(plan)).toBe(floors(plan).length + '분')
   })
 
   it('철의 차례대로 남은 돈을 센다', () => {

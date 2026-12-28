@@ -21,6 +21,8 @@ export function StopRuler({ name, stops, value, text, mark, unit, asked, focusTo
   const line = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [held, setHeld] = useState<number | null>(null)
+  // 0.25를 적는 동안 앞의 0을 남긴다. 끌거나 되돌려 값이 바뀌면 그 값을 따른다.
+  const [draft, setDraft] = useState('')
   useLayoutEffect(() => {
     if (focusToken) input.current?.select()
   }, [focusToken])
@@ -52,13 +54,14 @@ export function StopRuler({ name, stops, value, text, mark, unit, asked, focusTo
           <i className="ruler-fill" style={{ width: `${placeOnStops(stops, shown) * 100}%` }} />
           {stops.map((stop, i) => <span key={stop.value} className={`ruler-stop ${stop.value <= shown ? 'in' : ''}`} style={{ left: `${(i / (stops.length - 1)) * 100}%` }}>{stop.label && <small>{stop.label}</small>}</span>)}
           {mark && <span className="ruler-mark" style={{ left: `${placeOnStops(stops, mark.value) * 100}%` }}><small>{mark.label}</small></span>}
-          <button className={`ruler-knob ${asked ? 'asked' : ''}`} role="slider" aria-label={name} aria-valuemin={stops[0].value} aria-valuemax={stops[stops.length - 1].value} aria-valuenow={value} aria-valuetext={text} style={{ left: `${placeOnStops(stops, shown) * 100}%` }} onKeyDown={step} onClick={(event) => event.stopPropagation()} />
+          <button className={`ruler-knob ${asked ? 'asked' : ''}`} role="slider" aria-label={name} aria-valuemin={Math.min(value, stops[0].value)} aria-valuemax={Math.max(value, stops[stops.length - 1].value)} aria-valuenow={value} aria-valuetext={text} style={{ left: `${placeOnStops(stops, shown) * 100}%` }} onKeyDown={step} onClick={(event) => event.stopPropagation()} />
         </div>
       </div>
       <label className="ruler-value">
-        <input ref={input} type="number" min={0} step={unit.minutes === 1 ? 1 : 0.5} aria-label={`${name} 직접 입력`} value={shown / unit.minutes || ''} onKeyDown={(event) => event.stopPropagation()} onChange={(event) => {
+        <input ref={input} type="number" min={0} step={unit.minutes === 1 ? 1 : 0.5} aria-label={`${name} 직접 입력`} value={draft && Number(draft) * unit.minutes === shown ? draft : shown / unit.minutes || ''} onKeyDown={(event) => event.stopPropagation()} onBlur={() => setDraft('')} onChange={(event) => {
+          setDraft(event.target.value)
           const next = event.target.value ? event.target.valueAsNumber : 0
-          if (next >= 0) onChange(Math.round(next * unit.minutes))
+          if (next >= 0) onChange(next * unit.minutes)
         }} />
         {unit.name}
       </label>

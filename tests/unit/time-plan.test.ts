@@ -19,7 +19,7 @@ it('20분에서 15분으로 줄이면 승리 조건과 어긋난 성장 시점 �
   const before = structuredClone(plan)
   expect(times(plan).map(({ screen, piece }) => [screen, piece])).toEqual([['rules', 'y6'], ['rules', 'g2'], ['rules', 'g3']])
   expect(times(plan)[0].why).toMatch(/15분.*20분/)
-  expect(growthLine(plan).columns.flatMap(({ gains }) => gains.map((gain) => gain.outside).filter(Boolean))).toEqual(['3~5분', '7.5~9.5분'])
+  expect(growthLine(plan).columns.flatMap(({ gains }) => gains.map((gain) => gain.outside).filter(Boolean))).toEqual(['3~5분', '7분 30초~9분 30초'])
   expect(plan).toEqual(before)
   plan.rules.systems[5].line = '15분을 버티면 이긴다'
   plan.rules.steps[1].at = '4분'

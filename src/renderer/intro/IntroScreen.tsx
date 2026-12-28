@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { joinCell, SESSION_STOPS, swapCells, TOTAL_STOPS, type LoopCell } from '../../shared/intro'
 import { minutesText, quoted } from '../../shared/korean'
-import { compareSession, levelMinutes, saidMinutes } from '../../shared/level'
+import { compareSession, levelMinutes, levelTimeText, saidMinutes } from '../../shared/level'
 import { active, findPiece, pieceName, updatePiece } from '../../shared/pieces'
 import type { Similar, Work } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
@@ -76,13 +76,14 @@ function Times() {
   const { sessionMinutes, totalMinutes } = plan.intro
   const made = levelMinutes(plan)
   const isRun = compareSession(plan)
-  const mark = made ? { value: made, label: `레벨 합계 ${minutesText(made)}` } : null
+  const mark = made ? { value: made, label: `레벨 합계 ${levelTimeText(plan, made)}` } : null
   const times = sessionMinutes && totalMinutes ? Math.max(1, Math.round(totalMinutes / sessionMinutes)) : 0
+  const rounded = Math.abs(times * sessionMinutes - totalMinutes) > 1e-8
   const said = saidMinutes(plan)
   const isOff = said > 0 && made > 0 && Math.abs(said - made) / said > 0.2
   return (
     <section className={`times ${isOff ? 'off' : ''}`} onClick={(event) => event.stopPropagation()}>
-      <header className="zone-head"><h2>플레이 시간</h2>{times > 0 && <span className="spec">{minutesText(sessionMinutes)}씩 {times}번 플레이</span>}</header>
+      <header className="zone-head"><h2>플레이 시간</h2>{times > 0 && <span className="spec">{minutesText(sessionMinutes)}씩 {rounded && '약 '}{times}번 플레이</span>}</header>
       <StopRuler name="1회 플레이" stops={SESSION_STOPS} value={sessionMinutes} text={minutesText(sessionMinutes)} mark={isRun ? mark : null} unit={{ name: '분', minutes: 1 }} onChange={(value) => put({ sessionMinutes: value }, '1회 플레이 시간', 'sessionMinutes')} />
       <StopRuler name="총 플레이" stops={TOTAL_STOPS} value={totalMinutes} text={totalMinutes ? minutesText(totalMinutes) : '미정'} mark={isRun ? null : mark} unit={{ name: '시간', minutes: 60 }} asked={nextKey === 'intro:totalMinutes'} focusToken={focus.key === 'intro:totalMinutes' ? focus.token : 0} onChange={(value) => put({ totalMinutes: value }, '총 플레이 시간', 'totalMinutes')} />
     </section>

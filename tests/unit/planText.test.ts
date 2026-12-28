@@ -202,3 +202,18 @@ it('예전 방의 스케치를 읽고 빈 스케치를 따로 저장했으면 �
   plan.level.units[0].byShape = {}
   expect(empty).toBe(planBrief(plan))
 })
+
+it('기획서와 AI 요약에 저장한 구간과 한 판 시간을 초까지 적는다', () => {
+  const plan = planSchema.parse({ format: 1, id: 'track', intro: { sessionMinutes: 3.5, totalMinutes: 61.25 },
+    level: { shapes: ['stages'], units: [
+      { id: 'a', name: '터널', minutes: 0.75 }, { id: 'b', name: '다리', minutes: 1.25 }, { id: 'c', name: '평지', minutes: 1.5 }
+    ] }
+  })
+  const before = JSON.stringify(plan)
+  for (const text of outputs(plan)) {
+    expect(text).toContain('1회 플레이 시간: 3분 30초')
+    expect(text).toContain('총 플레이 시간: 1시간 1분 15초')
+    expect(text).toMatch(/터널.*45초.*다리.*1분 15초.*평지.*1분 30초/s)
+  }
+  expect(JSON.stringify(plan)).toBe(before)
+})

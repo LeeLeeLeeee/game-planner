@@ -41,4 +41,4 @@ export function hardRuns(tensions: number[]): Set<number> {
 }
 
 /** 시간 눈금의 간격(분). */
-export const tickStep = (minutes: number): number => (minutes > 60 ? 60 : minutes > 30 ? 10 : minutes > 6 ? 5 : 1)
+export const tickStep = (minutes: number): number => (minutes > 60 ? 60 * Math.ceil(minutes / 1440) : minutes > 30 ? 10 : minutes > 6 ? 5 : 1)

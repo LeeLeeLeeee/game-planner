@@ -1,7 +1,7 @@
 import { gainPairs } from './gains'
 import { mainGenre, SCENE_KIND_LABELS, tensionLabel } from './genres'
 import { josa, minutesText, quoted } from './korean'
-import { activeDoors, activeUnits, floors, levelMinutes, missedForks, playOrder, reachable, saidMinutes, whyStuck } from './level'
+import { activeDoors, activeUnits, floors, levelMinutes, levelTimeText, missedForks, playOrder, reachable, saidMinutes, whyStuck } from './level'
 import { connections, type Connections } from './links'
 import { keyClashes } from './look'
 import { aboutWhen, dueDate, endDate, lateDays, spanText } from './make'
@@ -91,14 +91,15 @@ function timeGap({ plan, order }: Facts): Finding[] {
   const made = levelMinutes(plan)
   if (!said || !made || order.length < 3 || Math.abs(said - made) / said <= 0.2) return []
   const why = made > said
-    ? `레벨을 ${minutesText(made - said)} 줄이거나, 소개에 적은 시간을 고쳐 주세요`
-    : `${josa(minutesText(said - made), '이', '가')} 부족합니다. ${josa(plan.words.unit, '을', '를')} 추가하거나, 소개에 적은 시간을 고쳐 주세요`
-  return [onLevel({ id: 'time', severe: true, what: `소개에 적은 시간은 ${minutesText(said)}, 레벨 합계는 ${minutesText(made)}`, why, fix: '플레이 시간과 레벨 분량 맞추기' })]
+    ? `레벨을 ${levelTimeText(plan, made - said)} 줄이거나, 소개에 적은 시간을 고쳐 주세요`
+    : `${josa(levelTimeText(plan, said - made), '이', '가')} 부족합니다. ${josa(plan.words.unit, '을', '를')} 추가하거나, 소개에 적은 시간을 고쳐 주세요`
+  return [onLevel({ id: 'time', severe: true, what: `소개에 적은 시간은 ${minutesText(said)}, 레벨 합계는 ${levelTimeText(plan, made)}`, why, fix: '플레이 시간과 레벨 분량 맞추기' })]
 }
 
 function timeRules(plan: Plan): Finding[] {
   if (plan.level.shapes[0] !== 'time') return []
-  const total = +levelMinutes(plan).toFixed(6)
+  const duration = levelMinutes(plan)
+  const total = +duration.toFixed(6)
   if (!total) return []
   const found: Finding[] = []
   for (const rule of active(plan.rules.systems)) {
@@ -107,9 +108,10 @@ function timeRules(plan: Plan): Finding[] {
     const times = `${rule.name} ${rule.line}`.matchAll(/(\d+(?:\.\d+)?)\s*분(?!\s*마다)((?:을|간|\s*동안)?\s*(?:버티|생존|살아남))?/g)
     const mismatch = Array.from(times).find(([, value, survival]) => Number(value) > total || (survival && Number(value) !== total))
     if (!mismatch) continue
+    const written = mismatch[1].includes('.') ? minutesText(Number(mismatch[1])) : `${mismatch[1]}분`
     found.push(onHome('system', {
       id: `win-time:${rule.id}`, piece: rule.id, what: `승리 조건 「${rule.name || '이름 없음'}」의 시간 확인`,
-      why: `한 판은 ${minutesText(total)}인데 승리 조건에 ${mismatch[1]}분이 적혀 있습니다`, fix: '승리 조건의 시간 확인하기'
+      why: `한 판은 ${minutesText(duration)}인데 승리 조건에 ${josa(written, '이', '가')} 적혀 있습니다`, fix: '승리 조건의 시간 확인하기'
     }))
   }
   for (const { unit, gains } of growthLine(plan).columns) {

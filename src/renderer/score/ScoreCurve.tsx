@@ -9,7 +9,7 @@ import { Glyph } from '../art/Glyph'
 import { Mark, PieceText } from '../plan/parts'
 import { MadeTag } from '../game/GameArt'
 import { usePlan } from '../plan/context'
-import { Num } from '../amount/Num'
+import { UnitMinutes } from './UnitMinutes'
 import { beginDrag } from '../ui/drag'
 import { Grip } from '../ui/Grip'
 import { columnsOf, hardRuns, tensionAt, tensionY, tickStep, type CurveBox } from './layout'
@@ -170,11 +170,11 @@ function Curve({ width, height, shape, order, stuck, lit }: { width: number; hei
         const flip = edge > width - 120
         return (
           <div key={unit.id}>
-            <Grip className={`minutes-grip ${isOn || isHeld ? '' : 'idle'}`} label={`${unit.name || plan.words.unit} 플레이 시간`} value={minutes} text={minutesText(minutes)} min={0.5} step={minuteStep} style={{ left: edge }}
+            <Grip className={`minutes-grip ${isOn || isHeld ? '' : 'idle'}`} label={`${unit.name || plan.words.unit} 플레이 시간`} value={minutes} text={minutesText(minutes)} min={Math.min(0.5, unit.minutes)} step={minuteStep} style={{ left: edge }}
               valueAt={({ dx }) => minutesAt(unit, dx)}
               onHold={(value) => setStretch(value === null ? null : { id: unit.id, minutes: value, dx: ((value - unit.minutes) / minuteStep) * MINUTE_PX })}
               onPut={(value, isKey) => set('unit', unit.id, { minutes: value }, isKey ? `minutes:${unit.id}` : undefined)} />
-            {isOn && !isHeld && <span className="minutes-now" style={{ left: edge }}><Num value={unit.minutes} label="플레이 시간" min={0.5} step={minuteStep} onChange={(value) => set('unit', unit.id, { minutes: value }, `minutes:${unit.id}`)} />분</span>}
+            {isOn && !isHeld && <span className="minutes-now" style={{ left: edge }}><UnitMinutes value={unit.minutes} step={minuteStep} onChange={(value) => set('unit', unit.id, { minutes: value }, `minutes:${unit.id}`)} />분</span>}
             {isHeld && <span className={`minutes-now held ${flip ? 'flip' : ''}`} style={{ left: edge }}>{minutesText(unit.minutes)} → {minutesText(minutes)}</span>}
           </div>
         )

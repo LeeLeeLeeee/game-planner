@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addShape, changeShape, keepShape } from '../../shared/shapes'
 import { mainGenre, SHAPE_INFO } from '../../shared/genres'
 import { josa, minutesText } from '../../shared/korean'
-import { activeUnits, levelMinutes, reachableWith, saidMinutes } from '../../shared/level'
+import { activeUnits, levelMinutes, levelTimeText, reachableWith, saidMinutes } from '../../shared/level'
 import { active, findPiece } from '../../shared/pieces'
 import { SHAPES, type Shape } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
@@ -49,7 +49,7 @@ export function LevelScreen() {
         <Popover className="shape-menu" buttonClass="btn sm" label="구조 바꾸기">{(close) => <ShapeMenu close={close} />}</Popover>
         <button className="btn sm" onClick={() => addUnit(selectedRef?.kind === 'unit' ? selected : null)}>{plan.words.unit} 추가</button>
         <AiButton target={{ do: 'add', kind: 'unit', after: selectedRef?.kind === 'unit' ? selected : null, shape }} name={plan.words.unit} />
-        <p className={isOff ? 'bad-text' : 'spec'}>{said ? `소개에 적은 시간 ${minutesText(said)}, 현재 ${minutesText(made)}` : `${plan.words.unit} ${units.length}개, ${minutesText(made)}`}</p>
+        <p className={isOff ? 'bad-text' : 'spec'}>{said ? `소개에 적은 시간 ${minutesText(said)}, 현재 ${levelTimeText(plan, made)}` : `${plan.words.unit} ${units.length}개, ${levelTimeText(plan, made)}`}</p>
       </header>
       <AiDock at="level" />
       <div className="level-body" onClick={() => select(null)}>

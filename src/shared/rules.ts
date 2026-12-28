@@ -159,18 +159,18 @@ export function growthLine(plan: Plan): { columns: GrowthColumn[]; loose: Gain[]
   const columns = rows.flatMap((row, i) => row.map((unit): GrowthColumn => {
     const floor = `${i + 1}층${row.length > 1 ? ` · ${row.length}곳 중 하나` : ''}`
     const when = stuck.includes(unit) ? '아직 갈 수 없음' : fork ? floor : at ? `${minutesText(at)}쯤` : '시작'
-    const start = +at.toFixed(6)
+    const start = at
     at += unit.minutes
     const { first, missing, only } = progress.get(unit)!
     const gains = cards(find(fork ? first : unit.gains), fork)
     if (plan.level.shapes[0] === 'time') {
-      const end = +at.toFixed(6)
       for (const gain of gains) {
         if (gain.ref.kind !== 'step') continue
         const match = /^(\d+(?:\.\d+)?)\s*분$/.exec(gain.ref.piece.at.trim())
         if (!match) continue
         const minute = Number(match[1])
-        if (minute < start || minute > end) gain.outside = `${start}~${end}분`
+        if (minute >= +start.toFixed(6) && minute <= +at.toFixed(6)) continue
+        gain.outside = Number.isInteger(start) && Number.isInteger(at) ? `${start}~${at}분` : `${minutesText(start)}~${minutesText(at)}`
       }
     }
     return only ? { unit, when, gains, missing, only } : { unit, when, gains, missing }

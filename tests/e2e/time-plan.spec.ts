@@ -33,7 +33,7 @@ test('한 판을 줄여 구간 밖이 된 시점과 승리 조건을 검토하�
     await expect(page.locator('.review', { hasText: '승리 조건' })).toContainText('한 판은 15분')
     await page.screenshot({ path: info.outputPath('review.png') })
     await page.locator('.review', { hasText: '도구끼리 맞물림' }).click()
-    await expect(page.locator('.gain-card .bad-text')).toHaveText(['실제 구간 3~5분', '실제 구간 7.5~9.5분'])
+    await expect(page.locator('.gain-card .bad-text')).toHaveText(['실제 구간 3~5분', '실제 구간 7분 30초~9분 30초'])
     await page.screenshot({ path: info.outputPath('growth.png') })
     const correct = async (field: string, value: string) => {
       const box = page.locator(`[data-field="${field}"]`).first()

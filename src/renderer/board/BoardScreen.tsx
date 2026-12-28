@@ -3,8 +3,8 @@ import { SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, VIEW_LABELS } from '
 import { movePiece } from '../../shared/edit'
 import { renameSet } from '../../shared/grid'
 import type { AddableKind, IdeaTarget } from '../../shared/ideas'
-import { josa, minutesText } from '../../shared/korean'
-import { activeUnits, levelMinutes } from '../../shared/level'
+import { josa } from '../../shared/korean'
+import { activeUnits, levelTimeText } from '../../shared/level'
 import { active, activePieces, type PieceKind, type PieceTypes } from '../../shared/pieces'
 import { VIEWS, type ItemSet } from '../../shared/plan'
 import { AiButton } from '../ai/AiButton'
@@ -57,7 +57,7 @@ export function BoardScreen() {
           <section className="flow-band">
             <header className="zone-head">
               <ZoneLink to="level">레벨과 난이도</ZoneLink>
-              <span className="spec">{shapes.map((one) => SHAPE_INFO[one].label).join(' + ')}{units.length > 0 && `, ${plan.words.unit} ${units.length}개, ${minutesText(levelMinutes(plan))}`}</span>
+              <span className="spec">{shapes.map((one) => SHAPE_INFO[one].label).join(' + ')}{units.length > 0 && `, ${plan.words.unit} ${units.length}개, ${levelTimeText(plan)}`}</span>
               {units.length > 0 && <><Plus label={plan.words.unit} onClick={() => addUnit(null)} /><AiButton target={{ do: 'add', kind: 'unit', after: null, shape: shapes[0] ?? shape }} name={plan.words.unit} /></>}
             </header>
             {branches ? <ForkCurve columns={branches} /> : <ScoreCurve shape={shapes[0] ?? shape} />}

@@ -1,5 +1,5 @@
 import { gainPairs } from './gains'
-import { josa } from './korean'
+import { josa, minutesText } from './korean'
 import { active, activePieces, pieceName } from './pieces'
 import type { Door, Plan, Shape, Unit } from './plan'
 
@@ -73,6 +73,11 @@ export function levelMinutes(plan: Plan): number {
     const weight = units.reduce((all, unit) => all + oddsOf(unit), 0)
     return sum + units.reduce((all, unit) => all + unit.minutes * oddsOf(unit), 0) / weight
   }, 0)
+}
+
+export function levelTimeText(plan: Plan, minutes = levelMinutes(plan)): string {
+  const estimate = plan.level.shapes[0] === 'fork' && floors(plan).some(({ units }) => units.some((unit) => unit.minutes !== units[0].minutes))
+  return estimate ? `약 ${minutesText(Math.round(minutes * 60) / 60)}` : minutesText(minutes)
 }
 
 export const oddsOf = (unit: Unit): number => unit.byShape.fork?.odds ?? 30

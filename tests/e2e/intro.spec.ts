@@ -55,6 +55,12 @@ test('시간의 눈금을 끌고, 비슷한 게임을 적고, 안 만들 것을 
   await page.keyboard.press('Tab')
   await knob.press('ArrowRight')
   await expect(knob).toHaveAttribute('aria-valuenow', '90')
+  const session = page.getByLabel('1회 플레이 직접 입력')
+  await session.fill('3.5')
+  await expect(knob).toHaveAttribute('aria-valuetext', '3분 30초')
+  await session.selectText()
+  await session.pressSequentially('0.25')
+  await expect(knob).toHaveAttribute('aria-valuetext', '15초')
 
   await page.getByRole('button', { name: '비슷한 게임 추가' }).click()
   await page.keyboard.type('Celeste')

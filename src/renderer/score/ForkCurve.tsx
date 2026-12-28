@@ -4,7 +4,7 @@ import { josa, minutesText } from '../../shared/korean'
 import { firstGains, type floors } from '../../shared/level'
 import { active, activePieces, pieceName } from '../../shared/pieces'
 import type { Scene, Unit } from '../../shared/plan'
-import { Num } from '../amount/Num'
+import { UnitMinutes } from './UnitMinutes'
 import { MadeTag } from '../game/GameArt'
 import { ForkShape } from '../level/ForkShape'
 import { usePlan } from '../plan/context'
@@ -187,9 +187,9 @@ function Minutes({ unit }: { unit: Unit }) {
   const [held, hold] = useState<number | null>(null)
   const put = (minutes: number, key: boolean) => set('unit', unit.id, { minutes }, key ? `minutes:${unit.id}` : undefined)
   return <>
-    <Grip className="fork-grip" label={`${unit.name || plan.words.unit} 플레이 시간`} value={unit.minutes} text={minutesText(held ?? unit.minutes)} min={0.5} step={5}
+    <Grip className="fork-grip" label={`${unit.name || plan.words.unit} 플레이 시간`} value={unit.minutes} text={minutesText(held ?? unit.minutes)} min={Math.min(0.5, unit.minutes)} step={5}
       valueAt={({ dx }) => Math.max(5, Math.round((unit.minutes + dx * 5 / 8) / 5) * 5)} onHold={hold} onPut={put} />
     {(held !== null || selected === unit.id) && <span className="fork-minutes">{held !== null ? minutesText(held) :
-      <><Num label="플레이 시간" value={unit.minutes} min={0.5} step={5} onChange={(value) => put(value, true)} />분</>}</span>}
+      <><UnitMinutes value={unit.minutes} step={5} onChange={(value) => put(value, true)} />분</>}</span>}
   </>
 }

@@ -82,7 +82,7 @@ export function TimeShape() {
               <PieceBox key={unit.id} id={unit.id} className={`segment t${unit.tension} ${unit.boss ? 'big' : ''} ${className}`} style={at(unit)} {...drag}>
                 <PieceText kind="unit" piece={unit} field="name" placeholder={plan.words.unit} />
                 <small>{minutesText(unit.minutes)}</small>
-                <Grip className="stretch" label={`${unit.name || plan.words.unit} 길이`} value={unit.minutes} text={minutesText(unit.minutes)} min={0.5} step={0.5}
+                <Grip className="stretch" label={`${unit.name || plan.words.unit} 길이`} value={unit.minutes} text={minutesText(unit.minutes)} min={Math.min(0.5, unit.minutes)} step={0.5}
                   valueAt={({ dx }) => Math.round(((saved.find((one) => one.id === unit.id)?.minutes ?? unit.minutes) + dx * perPixel()) * 2) / 2}
                   onHold={(minutes) => setStretch(minutes === null ? null : { id: unit.id, minutes })}
                   onPut={(minutes, isKey) => set('unit', unit.id, { minutes }, isKey ? `minutes:${unit.id}` : undefined)} />

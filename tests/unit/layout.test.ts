@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { besideSpot } from '../../src/renderer/detail/besideSpot'
 import { fitView, gapLine } from '../../src/renderer/level/view'
-import { columnsOf, hardRuns, tensionAt, tensionY } from '../../src/renderer/score/layout'
+import { columnsOf, hardRuns, tensionAt, tensionY, tickStep } from '../../src/renderer/score/layout'
 import { dropBefore } from '../../src/renderer/ui/useReorder'
 
 const box = { left: 100, right: 500, top: 20, bottom: 120 }
@@ -14,6 +14,10 @@ describe('화면의 자리 계산', () => {
   })
   it('시간이 있으면 그 비율로 칸을 나눈다', () => {
     expect(columnsOf(['a', 'b'], box, [1, 3]).map(({ x, width }) => [x, width])).toEqual([[100, 100], [200, 300]])
+  })
+  it('아주 긴 게임도 한 시간마다 눈금을 그리지 않는다', () => {
+    expect(tickStep(120)).toBe(60)
+    expect(6000000 / tickStep(6000000)).toBeLessThanOrEqual(24)
   })
   it('어려운 곳이 셋 이어질 때만 알린다', () => {
     expect([...hardRuns([4, 5, 3, 4, 4, 5])]).toEqual([3, 4, 5])
