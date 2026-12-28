@@ -1,5 +1,6 @@
 import { FIRST_KEY, LOOP_TAGS, START_DAYS } from './blank'
 import type { RoomSketch } from './game'
+import { inDeckGenre } from './gains'
 import { VIEW_LABELS } from './genres'
 import { doorText } from './goal'
 import { DAYS_EACH, hasInitialAxes } from './grid'
@@ -35,9 +36,6 @@ export function loopText(loop: Loop): string {
     : [noted('행동', loop.act), noted('얻는 것', loop.gain), noted('달라지는 것', loop.change)].filter(Boolean).join(', ')
   return [noted('반복 주기', loop.tag), steps, noted('또 하고 싶은 이유', loop.why)].filter(Boolean).join('. ')
 }
-
-export const inDeckGenre = (plan: Plan, role: ItemSet['role']): boolean =>
-  role === 'item' && plan.genres.includes('deckbuilder')
 
 export function deckSummary(plan: Plan, set: ItemSet): string {
   if (!inDeckGenre(plan, set.role)) return ''

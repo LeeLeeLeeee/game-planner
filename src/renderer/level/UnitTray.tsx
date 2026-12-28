@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { gainPairs } from '../../shared/gains'
+import { gainPairs, gainVerb } from '../../shared/gains'
 import { moveGain } from '../../shared/level'
 import { pieceName, updatePiece, type PieceRef } from '../../shared/pieces'
 import { josa } from '../../shared/korean'
@@ -74,7 +74,7 @@ export function UnitTray() {
       <h2>끌어 놓을 것</h2>
       <p className="dim-text">카드에 놓으면 들어갑니다. 카드를 고른 뒤 눌러도 됩니다.</p>
       {foes.length > 0 && <><h3>{plan.sets.find((one) => one.role === 'foe')?.name || plan.words.foe}</h3><div className="tray-chips">{foes.map(chip)}</div></>}
-      {gains.length > 0 && <><h3>처음 얻는 것</h3><div className="tray-chips">{gains.map(chip)}</div></>}
+      {gains.length > 0 && <><h3>{gainVerb(plan)} 것</h3><div className="tray-chips">{gains.map(chip)}</div></>}
       {carry.ghost}
     </aside>
   )

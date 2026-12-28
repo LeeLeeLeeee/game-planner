@@ -1,4 +1,4 @@
-import { gainPairs } from './gains'
+import { gainPairs, startingDeck } from './gains'
 import { josa, minutesText } from './korean'
 import { active, activePieces, itemsOf, pieceName } from './pieces'
 import type { Door, Item, Plan, Shape, Unit } from './plan'
@@ -128,6 +128,7 @@ export function moneyLeft(plan: Plan): Map<string, number> {
 function roomPaths(plan: Plan) {
   const pieces = activePieces(plan)
   const { idOf } = gainPairs(plan, pieces)
+  const deck = startingDeck(plan)
   const edges = new Map<string, { to: string; need: string | null }[]>()
   const add = (from: string, to: string, need: string | null): void => {
     const row = edges.get(from) ?? []
@@ -135,7 +136,7 @@ function roomPaths(plan: Plan) {
     edges.set(from, row)
   }
   for (const { a, b, need, opens } of activeDoors(plan)) {
-    const key = need ? idOf(need) : null
+    const key = need && !deck.has(idOf(need)) ? idOf(need) : null
     add(a, b, key)
     add(b, a, opens ? null : key)
   }
@@ -327,6 +328,7 @@ export function firstGains(plan: Plan, { twins, idOf } = gainPairs(plan)): (unit
 }
 
 interface StageElements {
+  gainLabel: string
   gains: string[]
   needs: string[]
   fresh: string[]
@@ -336,6 +338,7 @@ interface StageElements {
 /** 필수 도구는 앞에서 얻었을 때만 배운 요소다. 필요하다고 적는 것만으로는 배우지 않는다. */
 export function stageElements(plan: Plan, pieces = activePieces(plan)) {
   const pairs = gainPairs(plan, pieces)
+  const deck = startingDeck(plan)
   const gainsOf = firstGains(plan, pairs)
   const { order, stuck } = playOrder(plan)
   const fork = plan.level.shapes[0] === 'fork'
@@ -344,12 +347,17 @@ export function stageElements(plan: Plan, pieces = activePieces(plan)) {
   const elements = (unit: Unit) => [...gainsOf(unit), ...unit.foes].filter((id) => pieces.has(id))
   const record = (unit: Unit, here: ReadonlySet<string>, have: ReadonlySet<string>, seen: ReadonlySet<string>) => {
     const needs = [...new Set(unit.needs.map(pairs.idOf))]
+    const gains = gainsOf(unit)
+    const gainLabel = gains.some((id) => deck.has(id)) ? '얻는 것' : '처음 얻는 것'
     const used = [...new Set([...here, ...needs])]
+    const other = used.filter((id) => !deck.has(id))
     const learned = [
-      { label: fork ? '모든 길에서 배운 요소' : '앞에서 배운 요소', ids: used.filter((id) => have.has(id)) },
-      { label: '일부 길에서만 배운 요소', ids: used.filter((id) => seen.has(id) && !have.has(id)) }
+      { label: '처음부터 가진 카드', ids: used.filter((id) => deck.has(id)) },
+      { label: fork ? '모든 길에서 배운 요소' : '앞에서 배운 요소', ids: other.filter((id) => have.has(id)) },
+      { label: '일부 길에서만 배운 요소', ids: other.filter((id) => seen.has(id) && !have.has(id)) }
     ].filter(({ ids }) => ids.length)
-    stages.set(unit, { gains: gainsOf(unit), needs, fresh: [...here].filter((id) => !seen.has(id)), learned })
+    const fresh = [...here].filter((id) => !deck.has(id) && !seen.has(id))
+    stages.set(unit, { gainLabel, gains, needs, fresh, learned })
   }
   visitElements(rows, elements, record)
   if (stuck.length) visitElements([stuck], elements, record)

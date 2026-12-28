@@ -1,5 +1,5 @@
 import type { Item, ItemSet } from '../../shared/plan'
-import { inDeckGenre } from '../../shared/planText'
+import { inDeckGenre } from '../../shared/gains'
 import { DoneNum } from '../amount/Num'
 import { usePlan } from '../plan/context'
 

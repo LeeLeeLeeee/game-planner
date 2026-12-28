@@ -1,5 +1,23 @@
-import { activePieces, pieceName, type PieceRef } from './pieces'
-import type { Plan } from './plan'
+import { activePieces, itemsOf, pieceName, type PieceRef } from './pieces'
+import type { ItemSet, Plan } from './plan'
+
+export const inDeckGenre = (plan: Plan, role: ItemSet['role']): boolean =>
+  role === 'item' && plan.genres.includes('deckbuilder')
+
+// 시작 카드는 어느 길로 가도 있다. 방에서 더 받는 보상은 별도로 남긴다.
+export function startingDeck(plan: Plan): Map<string, number> {
+  const deck = new Map<string, number>()
+  if (!inDeckGenre(plan, 'item')) return deck
+  for (const item of itemsOf(plan, 'item')) {
+    if (item.startCopies) deck.set(item.id, item.startCopies)
+  }
+  return deck
+}
+
+export function gainVerb(plan: Plan, id?: string): string {
+  const deck = startingDeck(plan)
+  return (id ? deck.has(id) : deck.size > 0) ? '얻는' : '처음 얻는'
+}
 
 const plainName = (ref: PieceRef): string => pieceName(ref).replaceAll(/\s/g, '')
 

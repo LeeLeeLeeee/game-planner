@@ -1,3 +1,4 @@
+import { gainVerb } from '../../shared/gains'
 import { firstHome, gridAxes, homesOf, pairsOf, setPlace, setTested, toggleHome, togglePair, unitsInOrder } from '../../shared/grid'
 import { moveGain } from '../../shared/level'
 import { active, activePieces, type PieceRef } from '../../shared/pieces'
@@ -51,7 +52,7 @@ export function ItemMore({ kind, item, set }: { kind: ItemSet['role']; item: Ite
         )}
         <p><small>{kind === 'item' ? '대신 잃는 것' : '대처법'}</small> <PieceText kind={kind} piece={item} field="lose" placeholder={kind === 'item' ? '얻는 대신 무엇을 잃나요?' : '어떻게 대처하나요?'} /></p>
         <ChipPick label="어울리는 조합" options={refs(active(set.items).filter((other) => other.id !== item.id))} on={pairsOf(set, item.id, connections).map((one) => one.id)} onToggle={(id) => edit((before) => togglePair(before, item.id, id), '어울리는 조합 바꾸기')} />
-        <ChipPick label={kind === 'item' ? `처음 얻는 ${plan.words.unit}` : '등장 위치'} empty="미정" drop={drop} options={refs(unitsInOrder(plan))} on={homes.map((one) => one.id)} onToggle={(id) => edit((before) => putHome(before, kind, item.id, id), `「${nameOf(item)}」 ${kind === 'item' ? '처음 얻는 곳' : '등장 위치'} 바꾸기`)} />
+        <ChipPick label={kind === 'item' ? `${gainVerb(plan, item.id)} ${plan.words.unit}` : '등장 위치'} empty="미정" drop={drop} options={refs(unitsInOrder(plan))} on={homes.map((one) => one.id)} onToggle={(id) => edit((before) => putHome(before, kind, item.id, id), `「${nameOf(item)}」 ${kind === 'item' ? `${gainVerb(plan, item.id)} 곳` : '등장 위치'} 바꾸기`)} />
         {kind === 'foe' && <ChipPick label="요구하는 행동" empty="미정" drop={drop} options={refs(actions)} on={item.tests ? [item.tests] : []} onToggle={(id) => edit((before) => setTested(before, item.id, id === item.tests ? null : id), `「${nameOf(item)}」 요구하는 행동 바꾸기`)} />}
         {set.axes.filter((axis) => !shown.includes(axis.id) && !isTestAxis(axis)).map((axis) => (
           <div key={axis.id} className="unit-refs" role="group" aria-label={axis.name || '기준'}>

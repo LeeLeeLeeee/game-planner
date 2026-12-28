@@ -1,5 +1,6 @@
 import type { HTMLAttributes, PointerEvent as ReactPointerEvent } from 'react'
 import { movePiece } from '../../shared/edit'
+import { gainVerb } from '../../shared/gains'
 import { josa } from '../../shared/korean'
 import { pieceName } from '../../shared/pieces'
 import { growthLine, joinSame, maybeSame, type Gain } from '../../shared/rules'
@@ -29,7 +30,7 @@ export function Growth({ carry }: { carry: Carry }) {
   return (
     <section className="openings">
       <header className="zone-head"><h2>성장과 해금 순서</h2><AiButton target={{ do: 'add', kind: 'step' }} name="성장" /><Plus label="성장" onClick={() => add('step')} />
-        <span className="spec">{columns.length > 0 && `카드를 끌어 처음 얻는 ${josa(plan.words.unit, '을', '를')} 바꾸세요`}</span>
+        <span className="spec">{columns.length > 0 && `카드를 끌어 ${gainVerb(plan)} ${josa(plan.words.unit, '을', '를')} 바꾸세요`}</span>
         <ZoneLink to="level">레벨과 난이도</ZoneLink>
       </header>
       <AiDock at="growth" />
@@ -41,9 +42,10 @@ export function Growth({ carry }: { carry: Carry }) {
       )}
       {columns.length > 0 && (
         <div className="growth-line">
-          {columns.map(({ unit, when, gains, missing, only }) => (
+          {columns.map(({ unit, when, gains, fromDeck, missing, only }) => (
             <div key={unit.id} className={`growth-column ${carry.isOver('column', unit.id) ? 'drop-here' : ''}`} data-drop="column" data-drop-id={unit.id}>
               <button className="growth-unit" onClick={(event) => { event.stopPropagation(); go('level', unit.id) }}><small>{when}</small><b>{unit.name || '이름 없음'}</b></button>
+              {fromDeck.map(({ ref, count }) => <small key={ref.piece.id} className="dim-text">{pieceName(ref)} · 시작 덱 {count}장</small>)}
               {missing.map((ref) => {
                 const source = only?.get(ref.piece.id)
                 return <p key={ref.piece.id} className="bad-text">{source

@@ -37,7 +37,7 @@ export function planBrief(plan: Plan, linked?: { game: GameReading; view: GameVi
     list([
       noted('긴장도', `${unit.tension}/5 (${tensionLabel(plan, unit.tension)})${unit.boss ? ', 큰 고비' : ''}`), noted('플레이 시간', minutesText(unit.minutes)),
       ...unitDetails(plan, unit), sketchText(look.view, sketches.get(unit)),
-      noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted('처음 얻는 것', names(elementsOf(unit).gains)),
+      noted('장소', names([unit.place])), noted(words.foe, names(unit.foes)), noted(elementsOf(unit).gainLabel, names(elementsOf(unit).gains)),
       ...elementsOf(unit).learned.map(({ label, ids }) => noted(label, names(ids))),
       noted('필요한 것', names(elementsOf(unit).needs)), noted('목표', goalText(plan, unit))
     ])

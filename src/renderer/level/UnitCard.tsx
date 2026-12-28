@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { gainPairs } from '../../shared/gains'
+import { gainPairs, gainVerb } from '../../shared/gains'
 import { firstGains, moveGain } from '../../shared/level'
 import { newId } from '../../shared/id'
 import { active, activePieces, itemsOf, type PieceRef } from '../../shared/pieces'
@@ -54,7 +54,7 @@ export function UnitMore({ unit, line = false }: { unit: Unit; line?: boolean })
   const needs = unit.needs.map(idOf)
   const toggleGain = (id: string): void => {
     if (!pairs.twins.has(id)) return set('unit', unit.id, { gains: toggled(unit.gains, id) })
-    edit((before) => moveGain(before, id, here.includes(id) ? null : unit.id), '처음 얻는 곳 바꾸기')
+    edit((before) => moveGain(before, id, here.includes(id) ? null : unit.id), `${gainVerb(plan, id)} 곳 바꾸기`)
   }
   const toggleNeed = (id: string): void => {
     const next = needs.includes(id) ? unit.needs.filter((one) => idOf(one) !== id) : [...unit.needs, id]
@@ -69,7 +69,7 @@ export function UnitMore({ unit, line = false }: { unit: Unit; line?: boolean })
       {shape === 'regions' && <Todos unit={unit} />}
       {(isRoom || unit.goal) && <GoalLine unit={unit} />}
       <ChipPick drop={{ kind: 'unit', id: unit.id }} label={plan.sets.find((one) => one.role === 'foe')?.name || plan.words.foe} options={foes} on={unit.foes} onToggle={(id) => set('unit', unit.id, { foes: toggled(unit.foes, id) })} />
-      <ChipPick drop={{ kind: 'unit', id: unit.id }} onGrab={begin} label="처음 얻는 것" options={gains} on={here} onToggle={toggleGain} />
+      <ChipPick drop={{ kind: 'unit', id: unit.id }} onGrab={begin} label={`${gainVerb(plan)} 것`} options={gains} on={here} onToggle={toggleGain} />
       <ChipPick drop={{ kind: 'need', id: unit.id }} label="꼭 필요한 것" options={gains} on={needs} onToggle={toggleNeed} />
       <Looks unit={unit} isRoom={isRoom} />
     </div>
