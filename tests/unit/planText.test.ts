@@ -53,6 +53,26 @@ it('하루와 계절이 첫째 모양이면 두 문서의 시작을 계절순 �
   for (const text of outputs(plan)) expect(text).not.toContain('시작:')
 })
 
+it('시작 자금은 하루와 계절을 쓸 때만 한 번 적고, 매출에 더하지 않는다', () => {
+  const plan = planSchema.parse({ format: 1, id: 'photo', level: {
+    shapes: ['days'], seasons: [{ id: 'first', name: '개장 준비' }],
+    units: [{ id: 'repair', name: '암실 수리', byShape: { days: { season: 'first', spend: 360 } } }]
+  } })
+  expect(plan.level).not.toHaveProperty('startingMoney')
+  const before = outputs(plan)
+  plan.level.startingMoney = 0
+  expect(outputs(plan)).toEqual(before)
+  plan.level.startingMoney = 500
+  for (const text of outputs(planSchema.parse(plan))) {
+    expect(text.match(/시작 자금: 500/g)).toHaveLength(1)
+    expect(text).toContain('번 돈 0, 쓴 돈 360')
+  }
+  plan.level.shapes = ['time', 'days']
+  for (const text of outputs(plan)) expect(text).toContain('시작 자금: 500')
+  plan.level.shapes = ['time']
+  for (const text of outputs(plan)) expect(text).not.toContain('시작 자금')
+})
+
 it('철과 하루, 시간 구간의 선택 횟수는 두 모양에서 모두 읽는다', () => {
   const plan = planSchema.parse({ format: 1, id: 'rain', level: {
     shapes: ['days', 'time'], seasons: [{ id: 'wet', name: '장마철' }, { id: 'dry', name: '건기' }],

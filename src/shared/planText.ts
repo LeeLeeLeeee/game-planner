@@ -84,13 +84,14 @@ export function unitDetails({ level }: Plan, unit: Unit): string[] {
 }
 
 export function levelNotes(plan: Plan, order: Unit[], refs: (ids: string[]) => string): string[] {
-  const { shapes, seasons } = plan.level
+  const { shapes, seasons, startingMoney } = plan.level
   const start = shapes[0] === 'days' ? order[0] : startUnit(plan)
   const first = shapes[0] !== 'fork' && start ? refs([start.id]) : ''
   const names = shapes.includes('days') ? seasons.map((season) => season.name).filter(Boolean) : []
   // 둘째 모양은 본문의 진행 순서를 바꾸지 않고 갈래와 확률만 따로 적는다.
   const branches = shapes[1] === 'fork' ? forkText(plan, (_, title, branch) => branch ? '' : title, '').filter(Boolean) : []
-  return [noted('시작', first), noted('계절 순서', names.join(' → ')), ...branches].filter(Boolean)
+  const money = shapes.includes('days') && startingMoney ? noted('시작 자금', String(startingMoney)) : ''
+  return [noted('시작', first), noted('계절 순서', names.join(' → ')), money, ...branches].filter(Boolean)
 }
 
 export function doorLines(plan: Plan, pieces: Map<string, PieceRef>, refs: (ids: string[]) => string): string[] {

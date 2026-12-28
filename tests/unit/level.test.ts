@@ -201,9 +201,12 @@ describe('시간과 차례', () => {
   })
 
   it('철의 차례대로 남은 돈을 센다', () => {
-    const left = [...moneyLeft(example('shop')).values()]
+    const plan = example('shop')
+    const left = [...moneyLeft(plan).values()]
     expect(left.slice(0, 3)).toEqual([6, 22, 14])
     expect(left).toHaveLength(9)
+    plan.level.startingMoney = 500
+    expect([...moneyLeft(plan).values()]).toEqual(left.map((balance) => balance + 500))
   })
 })
 

@@ -265,6 +265,7 @@ const levelSchema = z.looseObject({
   doors: z.array(doorSchema).default([]),
   start: nullableId,
   seasons: z.array(seasonSchema).default([]),
+  startingMoney: amount.optional(),
   day: z.array(dayPartSchema).default([])
 })
 

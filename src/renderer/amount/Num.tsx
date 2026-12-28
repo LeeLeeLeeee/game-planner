@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 /** 10을 적는 중에 1로 줄였다가 완료 표시가 다른 도구로 옮겨가지 않게 한다. */
-export function DoneNum({ value, label, max, onChange }: { value: number; label: string; max?: number; onChange: (value: number) => void }) {
+export function DoneNum({ value, label, max, emptyAsZero, onChange }: { value: number; label: string; max?: number; emptyAsZero?: boolean; onChange: (value: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
     <input className="num" type="number" min={0} max={max} value={draft ?? value} aria-label={label}
@@ -11,7 +11,7 @@ export function DoneNum({ value, label, max, onChange }: { value: number; label:
       onBlur={(event) => {
         if (draft === null) return
         setDraft(null)
-        const next = event.currentTarget.valueAsNumber
+        const next = emptyAsZero && !draft && !event.currentTarget.validity.badInput ? 0 : event.currentTarget.valueAsNumber
         if (next !== value && next >= 0 && (max === undefined || next <= max)) onChange(next)
       }} />
   )

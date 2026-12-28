@@ -178,6 +178,39 @@ test('오른쪽 칸에서 짝 없는 설비를 더하면 두 주 모두에 남�
   }
 })
 
+test('돈을 쓸 때 시작 자금이 나타나고, 부족한 첫 철과 잔액을 함께 되돌린다', async () => {
+  const opened = await openLevel('마지막 사전')
+  const { page } = opened
+  try {
+    await change(page, /^하루와/)
+    const start = page.getByLabel('시작 자금')
+    const warning = page.locator('.starting-money .bad-text')
+    await expect(start).toHaveCount(0)
+    const unit = page.locator('.day-unit').first()
+    await unit.click({ position: { x: 5, y: 5 } })
+    await unit.getByLabel('쓴 돈 적기').fill('360')
+    await expect(warning).toHaveText('처음부터 돈이 모자랍니다')
+    await start.selectText()
+    await start.pressSequentially('500')
+    await start.press('Enter')
+    await expect(unit).toContainText('남은 돈 140')
+    await expect(warning).toHaveCount(0)
+    await page.getByRole('button', { name: '되돌리기' }).click()
+    await expect(start).toHaveValue('0')
+    await expect(unit).toContainText('남은 돈 -360')
+    await expect(warning).toHaveText('처음부터 돈이 모자랍니다')
+    await start.fill('360')
+    await start.press('Enter')
+    await expect(warning).toHaveCount(0)
+    await unit.getByLabel('쓴 돈 적기').fill('0')
+    await start.clear()
+    await start.press('Enter')
+    await expect(start).toHaveCount(0)
+  } finally {
+    await finish(opened)
+  }
+})
+
 test('번 돈은 막대 끝을 끌거나 적고, 계절은 방향키로 옮긴다', async () => {
   const opened = await openLevel('마지막 사전')
   const { page, root } = opened

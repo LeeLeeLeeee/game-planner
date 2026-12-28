@@ -528,6 +528,9 @@ input::-webkit-inner-spin-button { display: none; }
 .day-part.d2, .day-part.d2.lit { background-color: #d98f6c; }
 .day-part.d3, .day-part.d3.lit { background-color: #2d3152; color: #e6e6f0; }
 .day-part.sel { box-shadow: 0 0 0 2px #fff; }
+.starting-money { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+.starting-money .num { width: 76px; }
+.starting-money .bad-text { font-size: 12px; overflow-wrap: anywhere; }
 .year { flex: 1; display: grid; gap: 10px; }
 .season { border-top: 3px solid var(--season); padding-top: 6px; min-width: 0; }
 .season h3 { display: flex; align-items: center; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: var(--season); }

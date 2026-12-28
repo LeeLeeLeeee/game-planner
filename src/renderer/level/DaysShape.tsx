@@ -7,7 +7,7 @@ import { itemSeasonLabel } from '../../shared/planText'
 import { removeSeason } from '../../shared/shapes'
 import { usePlan } from '../plan/context'
 import { ConfDot, Mark, PieceBox, PieceText } from '../plan/parts'
-import { Num } from '../amount/Num'
+import { DoneNum, Num } from '../amount/Num'
 import { beginDrag, dropIdAt } from '../ui/drag'
 import { EditableText } from '../ui/EditableText'
 import { Grip } from '../ui/Grip'
@@ -17,14 +17,20 @@ import { UnitMore } from './UnitCard'
 export function DaysShape() {
   const { plan, edit, set, add, selected } = usePlan()
   const [drag, setDrag] = useState<{ id: string; over: string | null } | null>(null)
-  const { seasons } = plan.level
+  const { seasons, startingMoney } = plan.level
   const units = activeUnits(plan)
   const items = seasonalItems(plan)
   const empty = plan.genres.includes('farming') ? '심을 것 없음' : '쓸 것 없음'
   const left = moneyLeft(plan)
+  // 잔액은 카드 목록과 달리 철의 순서대로 들어 있다.
+  const shortId = [...left].find(([, balance]) => balance < 0)?.[0]
+  const short = units.find((unit) => unit.id === shortId)
+  const firstShort = short ? seasonIndex(plan, short) : -1
   const pieces = activePieces(plan)
   const gainsOf = firstGains(plan)
-  const most = Math.max(10, ...units.flatMap((unit) => [unit.byShape.days?.income ?? 0, unit.byShape.days?.spend ?? 0]))
+  const amounts = units.flatMap((unit) => [unit.byShape.days?.income ?? 0, unit.byShape.days?.spend ?? 0])
+  const showMoney = !!startingMoney || amounts.some(Boolean)
+  const most = Math.max(10, ...amounts)
   const putSeasons = (next: typeof seasons, label: string): void => edit((before) => ({ ...before, level: { ...before.level, seasons: next } }), label)
 
   const move = (unit: Unit) => (event: React.PointerEvent): void => beginDrag(event, {
@@ -62,6 +68,13 @@ export function DaysShape() {
         ))}
         <button className="plus" aria-label="시간대 추가" title="시간대 추가" onClick={(event) => { event.stopPropagation(); add('day') }}>+</button>
       </section>
+      {showMoney && (
+        <div className="starting-money">
+          <label>시작 자금 <DoneNum value={startingMoney ?? 0} label="시작 자금" emptyAsZero
+            onChange={(value) => edit((before) => ({ ...before, level: { ...before.level, startingMoney: value || undefined } }), '시작 자금')} /></label>
+          {firstShort >= 0 && <span className="bad-text">{seasons[firstShort]?.name || `${firstShort + 1}번째 철`}부터 돈이 모자랍니다</span>}
+        </div>
+      )}
       <section className="year" style={{ gridTemplateColumns: `repeat(${Math.max(1, seasons.length)}, minmax(210px, 1fr)) 34px` }}>
         {seasons.map((season, index) => {
           const picked = items.filter((item) => item.seasonIds?.includes(season.id))

@@ -114,7 +114,7 @@ export const saidMinutes = (plan: Plan, shape = plan.level.shapes[0]): number =>
 /** 하루와 계절: 단위를 지난 뒤에 남은 돈. */
 export function moneyLeft(plan: Plan): Map<string, number> {
   const left = new Map<string, number>()
-  let money = 0
+  let money = plan.level.startingMoney ?? 0
   for (const unit of playOrder(plan, 'days').order) {
     money += (unit.byShape.days?.income ?? 0) - (unit.byShape.days?.spend ?? 0)
     left.set(unit.id, money)
