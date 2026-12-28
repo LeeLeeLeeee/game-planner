@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { blankPlan } from '../../src/shared/blank'
 import { addDoor, addPiece, addUnit, discard, movePiece, placeUnit, putBack, takeOut } from '../../src/shared/edit'
 import { changeGenre, toggleMixedGenre } from '../../src/shared/genre'
-import { GENRE_INFO } from '../../src/shared/genres'
+import { GENRE_INFO, genreInfo } from '../../src/shared/genres'
+import { addSet, renameSet } from '../../src/shared/grid'
+import { updateAmount } from '../../src/shared/make'
 import { activeUnits, floorOf, playOrder } from '../../src/shared/level'
 import { addLink, connections, litBy, removeLink } from '../../src/shared/links'
 import { drawer, findPiece, pieceName, updatePiece } from '../../src/shared/pieces'
@@ -77,6 +79,49 @@ describe('장르 바꾸기', () => {
     expect(plan.level.shapes).toEqual(start.level.shapes)
     expect(plan.sets.map((set) => set.name)).toEqual(start.sets.map((set) => set.name))
     expect({ words: plan.words, folded: plan.folded, center: plan.intro.center }).toEqual({ words: start.words, folded: start.folded, center: start.intro.center })
+  })
+
+  const market = () => blankPlan({ first: 'play', text: '', genres: ['management'] }, NOW)
+
+  it('모든 장르를 두 바퀴 돌아도 단위와 두 목록을 세는 행의 이름만 바뀐다', () => {
+    const start = market()
+    const unit = start.make.amounts.find((row) => row.counts === 'units')!
+    const initial = updateAmount(start, unit.id, { count: 8, done: 3, doneIds: [], doneUnnamed: 3 })
+    let plan = initial
+    for (const genre of [...GENRES, null, ...GENRES, 'management'] as const) {
+      plan = changeGenre(plan, genre)
+      const words = genreInfo(genre).words
+      const rows = initial.make.amounts.map((row) => {
+        const role = row.counts === 'units' ? 'unit' : start.sets.find((set) => set.id === row.counts)?.role
+        return role ? { ...row, name: words[role] } : row
+      })
+      expect(plan.make).toEqual({ ...initial.make, amounts: rows })
+      expect(plan.sets.map((set) => set.name)).toEqual(plan.sets.map((set) => words[set.role]))
+    }
+  })
+
+  it('직접 적은 기본 이름도 보존하고, 새 이름과 겹치는 행은 합치지 않는다', () => {
+    const start = market()
+    const item = start.sets.find((set) => set.role === 'item')!
+    const named = renameSet(start, item.id, '설비')
+    const extra = addSet(named, 'foe', '적').plan
+    const unit = extra.make.amounts.find((row) => row.counts === 'units')!
+    const plan = changeGenre(updateAmount(extra, unit.id, { name: '계절' }), 'metroidvania')
+    expect(plan.make.amounts.map((row) => row.name)).toEqual(['주인공', '적', '설비', '계절', '배경과 소품', '소리', '적'])
+    expect(plan.make.amounts.map((row) => row.counts)).toEqual(extra.make.amounts.map((row) => row.counts))
+    expect(plan.sets.find((set) => set.id === item.id)?.name).toBe('설비')
+    expect(changeGenre(plan, 'management').make.amounts).toEqual(updateAmount(extra, unit.id, { name: '계절' }).make.amounts)
+  })
+
+  it('이전 장르로 돌아갈 때도 직접 고친 목록과 옛 파일의 별도 이름을 지킨다', () => {
+    const start = market()
+    const item = start.sets.find((set) => set.role === 'item')!
+    start.make.amounts.find((row) => row.counts === 'units')!.name = '방'
+    start.make.amounts.find((row) => row.counts === null)!.name = '손님'
+    const changed = renameSet(changeGenre(start, 'metroidvania'), item.id, '온실')
+    const back = changeGenre(changed, 'management')
+    expect(back.sets.find((set) => set.id === item.id)?.name).toBe('온실')
+    expect(back.make.amounts.map((row) => row.name)).toEqual(['주인공', '손님', '온실', '방', '손님', '소리'])
   })
 
   it('이미 적은 이야기가 있으면 접지 않는다', () => {

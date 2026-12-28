@@ -208,7 +208,7 @@ export const DAYS_EACH: Record<ItemSet['role'], number> = { item: 1, foe: 3 }
 
 /** 기준 없이 이름만 있는 목록을 더한다. 만들 양에서도 센다. */
 export function addSet(plan: Plan, role: ItemSet['role'], name: string): { plan: Plan; id: string } {
-  const set = setSchema.parse({ id: newId('set'), name, role })
+  const set = setSchema.parse({ id: newId('set'), name, role, customName: true })
   const amount = amountSchema.parse({ id: newId('amount'), name, daysEach: DAYS_EACH[role], counts: set.id })
   return { plan: { ...plan, sets: [...plan.sets, set], make: { ...plan.make, amounts: [...plan.make.amounts, amount] } }, id: set.id }
 }
@@ -216,8 +216,8 @@ export function addSet(plan: Plan, role: ItemSet['role'], name: string): { plan:
 /** 만들 양에서 같은 이름으로 세던 것도 함께 바꾼다. 거기서 따로 지은 이름은 그대로다. */
 export function renameSet(plan: Plan, id: string, name: string): Plan {
   const old = plan.sets.find((set) => set.id === id)?.name
-  const amounts = plan.make.amounts.map((amount) => (amount.counts === id && amount.name === old ? { ...amount, name } : amount))
-  return changeSet({ ...plan, make: { ...plan.make, amounts } }, id, (set) => ({ ...set, name }))
+  const amounts = plan.make.amounts.map((amount) => (amount.counts === id && !amount.customName && amount.name === old ? { ...amount, name } : amount))
+  return changeSet({ ...plan, make: { ...plan.make, amounts } }, id, (set) => ({ ...set, name, customName: true }))
 }
 
 /** 빈 목록만 없앤다. 서랍에 든 것이 남아 있으면 되살릴 자리가 필요하므로 그대로 둔다. */

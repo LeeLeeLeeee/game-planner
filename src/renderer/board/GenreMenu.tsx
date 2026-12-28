@@ -20,7 +20,13 @@ export function GenreMenu() {
     edit((before) => changeGenre(before, genre), '장르 바꾸기')
     setShapeAt(0)
     const count = activeUnits(next).length
-    if (count) say(`레벨을 「${SHAPE_INFO[next.level.shapes[0]].label}」 구조로 바꿨습니다. ${josa(next.words.unit, '은', '는')} ${count}개 그대로입니다`)
+    const renamed = next.make.amounts.flatMap((row, index) => {
+      const old = plan.make.amounts[index].name
+      return old === row.name ? [] : [`${old} → ${row.name}`]
+    })
+    const level = count ? `레벨을 「${SHAPE_INFO[next.level.shapes[0]].label}」 구조로 바꿨습니다. ${josa(next.words.unit, '은', '는')} ${count}개 그대로입니다.` : ''
+    const amounts = renamed.length ? `제작 분량  ${renamed.join(' · ')}` : ''
+    if (level || amounts) say([level, amounts].filter(Boolean).join(' '))
   }
 
   return (

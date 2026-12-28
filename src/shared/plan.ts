@@ -184,6 +184,8 @@ export const axisSchema = z.looseObject({
 export const setSchema = z.looseObject({
   id: z.string().min(1),
   name: text,
+  /** 직접 지은 이름은 장르의 기본 이름과 같아도 유지한다. */
+  customName: z.boolean().optional(),
   /** 얻는 것(item)인지 마주치는 것(foe)인지. */
   role: z.enum(['item', 'foe']).default('item'),
   axes: z.array(axisSchema).default([]),
@@ -325,6 +327,8 @@ const lookSchema = z.looseObject({
 export const amountSchema = z.looseObject({
   id: z.string().min(1),
   name: text,
+  /** 직접 지은 이름은 장르의 기본 이름과 같아도 유지한다. */
+  customName: z.boolean().optional(),
   /** 하나 만드는 날수와, 그 날수가 실제 기록에서 왔는지. */
   daysEach: amount.default(1),
   recorded: flag,

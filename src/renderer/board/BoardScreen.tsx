@@ -1,6 +1,7 @@
 import { useContext, useState, type MouseEvent, type ReactNode } from 'react'
 import { SCENE_KIND_LABELS, SHAPE_INFO, SYSTEM_KIND_LABELS, VIEW_LABELS } from '../../shared/genres'
 import { movePiece } from '../../shared/edit'
+import { renameSet } from '../../shared/grid'
 import type { AddableKind, IdeaTarget } from '../../shared/ideas'
 import { josa, minutesText } from '../../shared/korean'
 import { activeUnits, levelMinutes } from '../../shared/level'
@@ -286,10 +287,10 @@ function Tray({ itemSet }: { itemSet: ItemSet }) {
   const { edit, add, go, setOpenSet } = usePlan()
   const items = active(itemSet.items)
   const reorder = useReorder(itemSet.id, items.map((item) => item.id), (id, before) => edit((plan) => movePiece(plan, id, before), '순서 바꾸기'))
-  const rename = (name: string): void => edit((plan) => ({ ...plan, sets: plan.sets.map((set) => (set.id === itemSet.id ? { ...set, name } : set)) }), `목록 이름을 ${josa(name || '빈 글', '으로', '로')} 바꾸기`)
+  const rename = (name: string): void => edit((plan) => renameSet(plan, itemSet.id, name), `목록 이름을 ${josa(name || '빈 글', '으로', '로')} 바꾸기`)
   return (
     <section className="tray">
-      <div className="tray-name"><EditableText value={itemSet.name} placeholder="목록 이름" onCommit={rename} /><button title={`${itemSet.name} 자세히 짜기`} aria-label={`${itemSet.name} 자세히 짜기`} onClick={(event) => { event.stopPropagation(); setOpenSet(itemSet.id); go('items') }}>{items.length} ›</button></div>
+      <div className="tray-name"><EditableText value={itemSet.name} placeholder="목록 이름" commitRetyped onCommit={rename} /><button title={`${itemSet.name} 자세히 짜기`} aria-label={`${itemSet.name} 자세히 짜기`} onClick={(event) => { event.stopPropagation(); setOpenSet(itemSet.id); go('items') }}>{items.length} ›</button></div>
       {items.length > 0 && <div className="tray-items">
         {items.map((item) => {
           const { className, ...drag } = reorder(item.id)

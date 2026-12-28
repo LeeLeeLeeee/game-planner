@@ -211,6 +211,7 @@ export function updateAmount(plan: Plan, id: string, values: Partial<Amount>, vi
   const amounts = plan.make.amounts.map((amount) => {
     if (amount.id !== id) return amount
     let next = { ...amount, ...values }
+    if (values.name !== undefined) next.customName = true
     if (values.done !== undefined) {
       next.done = Math.min(countOf(plan, next), values.done)
       next = next.doneIds ? assignDone(plan, next, view) : recordUnnamed(plan, next)

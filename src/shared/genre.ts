@@ -4,6 +4,13 @@ import { active } from './pieces'
 import type { Genre, Plan } from './plan'
 import { SEASONS_OF_YEAR, setShapes } from './shapes'
 
+// 옛 파일에서 따로 지은 이름이 다음 장르의 기본 이름과 겹치면, 그다음 전환을 위해 표시한다.
+function renameDefault<T extends { name: string; customName?: boolean }>(row: T, from: string, to: string): T {
+  if (row.customName || from === to) return row
+  if (row.name === from) return { ...row, name: to }
+  return row.name === to ? { ...row, customName: true } : row
+}
+
 /**
  * 주된 장르를 바꾼다. 레벨의 모양, 부르는 이름, 접어 둔 영역이 바뀌고 적은 내용은 그대로다.
  * 전에 쓰던 장르로 돌아가면 그때의 모양과 이름을 되살린다. null은 「아직 모름」.
@@ -25,22 +32,33 @@ export function changeGenre(plan: Plan, genre: Genre | null): Plan {
   }
   const genres = genre ? [genre, ...plan.genres.filter((other) => other !== genre && other !== old)] : []
   const before = plan.genreMemory[genre ?? 'none']
-  const regenred = plan.sets.map((set) => regenreAxes(set, old, genre))
-  if (before) {
-    const sets = regenred.map((set) => ({ ...set, name: before.setNames[set.id] ?? set.name }))
-    const { words, folded, tensionWords, center } = before
-    return setShapes({ ...plan, genres, genreMemory, sets, words, folded, tensionWords, intro: { ...plan.intro, center } }, before.shapes)
-  }
+  const previous = genreInfo(old).words
+  const words = before?.words ?? { ...info.words }
+  const changes = new Map([['units', { from: previous.unit, to: words.unit }]])
   const firstOf = { item: plan.sets.find((set) => set.role === 'item'), foe: plan.sets.find((set) => set.role === 'foe') }
+  const sets = plan.sets.map((original) => {
+    const set = regenreAxes(original, old, genre)
+    const { role, id } = set
+    if (set.customName || firstOf[role]?.id !== id) return set
+    const from = previous[role]
+    const to = before?.setNames[id] ?? words[role]
+    changes.set(id, { from, to })
+    return renameDefault(set, from, to)
+  })
+  const amounts = plan.make.amounts.map((row) => {
+    const change = row.counts && changes.get(row.counts)
+    return change ? renameDefault(row, change.from, change.to) : row
+  })
+  const base = { ...plan, genres, genreMemory, words, sets, make: { ...plan.make, amounts } }
+  if (before) {
+    const { folded, tensionWords, center } = before
+    return setShapes({ ...base, folded, tensionWords, intro: { ...plan.intro, center } }, before.shapes)
+  }
   const changed: Plan = {
-    ...plan,
-    genres,
-    genreMemory,
-    words: { ...info.words },
+    ...base,
     tensionWords: info.tensionWords,
     folded: foldedFor(plan, genre),
-    intro: { ...plan.intro, center: info.center },
-    sets: regenred.map((set) => (set.id === firstOf[set.role]?.id ? { ...set, name: info.words[set.role] } : set))
+    intro: { ...plan.intro, center: info.center }
   }
   return setShapes(changed, [info.shape], SEASONS_OF_YEAR)
 }

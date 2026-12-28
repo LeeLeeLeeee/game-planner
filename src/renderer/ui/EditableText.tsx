@@ -5,6 +5,8 @@ interface Props {
   placeholder: string
   onCommit: (value: string) => void
   className?: string
+  /** 같은 이름을 다시 적어도 직접 지은 이름으로 기록한다. */
+  commitRetyped?: boolean
   /** 0이 아닌 새 값이 오면 바로 적을 수 있게 커서를 둔다. */
   focusToken?: number
   /** Enter로 끝냈을 때. 이름을 이어서 적는 곳에서 쓴다. */
@@ -16,8 +18,9 @@ interface Props {
 }
 
 /** 문장 속에서 바로 고치는 글. 적는 동안은 화면이 다시 그려져도 글과 커서를 건드리지 않는다. */
-export function EditableText({ value, placeholder, onCommit, className = '', focusToken = 0, onEnter, onEscape, name }: Props) {
+export function EditableText({ value, placeholder, onCommit, commitRetyped, className = '', focusToken = 0, onEnter, onEscape, name }: Props) {
   const ref = useRef<HTMLSpanElement>(null)
+  const dirty = useRef(false)
   const skipCommit = useRef(false)
 
   useLayoutEffect(() => {
@@ -44,7 +47,7 @@ export function EditableText({ value, placeholder, onCommit, className = '', foc
     }
     const next = typed()
     if (ref.current && ref.current.textContent !== next) ref.current.textContent = next
-    if (next !== value) onCommit(next)
+    if (next !== value || (commitRetyped && dirty.current)) onCommit(next)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLSpanElement>): void => {
@@ -78,6 +81,8 @@ export function EditableText({ value, placeholder, onCommit, className = '', foc
       data-field={name}
       spellCheck={false}
       tabIndex={0}
+      onFocus={() => { dirty.current = false }}
+      onInput={() => { dirty.current = true }}
       onBlur={commit}
       onKeyDown={onKeyDown}
     />

@@ -22,7 +22,7 @@ export function SetHead({ set, grid }: { set: ItemSet; grid: Grid | null }) {
         {plan.sets.map((one) => <button key={one.id} className={one === set ? 'on' : ''} aria-pressed={one === set} onClick={() => open(one.id)}><span>{one.name || '이름 없는 목록'}</span> {deckSummary(plan, one) || active(one.items).length}</button>)}
       </div>
       <AddSet label="+" current={set} />
-      <span className="axis-menu"><small>이름</small><EditableText key={set.id} className="axis-name" value={set.name} placeholder="목록 이름" onCommit={(name) => edit((before) => renameSet(before, set.id, name), '목록 이름 고치기')} /></span>
+      <span className="axis-menu"><small>이름</small><EditableText key={set.id} className="axis-name" value={set.name} placeholder="목록 이름" commitRetyped onCommit={(name) => edit((before) => renameSet(before, set.id, name), '목록 이름 고치기')} /></span>
       {grid && <><AxisMenu set={set} side="x" /><AxisMenu set={set} side="y" /></>}
       <span className="items-tools">
         {grid && <small className="spec">{empty ? `빈칸 ${empty}곳` : '빈칸 없음'}</small>}
