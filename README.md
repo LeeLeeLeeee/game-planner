@@ -1,35 +1,42 @@
 # 게임 기획판
 
-어떤 장르든, 떠올린 게임을 세계관부터 레벨과 만들 양까지 한곳에서 기획하고 서로 어긋난 곳을 바로 보는 데스크톱 앱.
+**떠올린 게임을 세계관부터 레벨과 만들 양까지 한곳에서 기획하는 데스크톱 앱입니다.**
 
-## 돌리기
+<img src="docs/preview.webp" width="100%" alt="「마지막 등불」이라는 게임의 기획 전체를 한 화면에서 봅니다. 아래는 왼쪽부터 지역을 이은 레벨 지도, 장면과 인물 관계, 화면 비율과 조작 키입니다.">
+
+## 왜 만들었나
+
+게임 기획을 문서 여러 개에 나눠 쓰면 규칙 하나를 바꿨을 때 어디가 어긋나는지 놓치기 쉽습니다. 게임 기획판은 재미, 규칙, 인물, 레벨을 서로 이어 두고, 맞지 않는 곳을 바로 보여 줍니다.
+
+## 할 수 있는 일
+
+- **한 화면에 보는 기획**: 핵심 재미와 규칙, 적, 난이도, 제작 분량을 한눈에 봅니다.
+- **레벨과 난이도**: 지역을 이어 지도를 만들고 배울 요소가 언제 나오는지 곡선과 함께 맞춥니다.
+- **어긋난 곳 찾기**: 서로 맞지 않거나 빠진 항목을 검토할 목록으로 모읍니다.
+- **AI 후보**: 버튼을 눌렀을 때만 Claude에게 후보를 받고, 고른 것만 기획에 넣습니다.
+- **제작으로 넘기기**: 기획한 캐릭터와 방을 aixel과 game-workbench로 넘깁니다.
+
+## 함께 쓰는 앱
+
+혼자서도 게임을 끝까지 만들 수 있도록 하는 일마다 앱을 나눴습니다. 앱끼리는 서로의 코드를 불러오지 않고, 정해 둔 형식의 파일로 결과를 주고받습니다.
+
+| 앱 | 하는 일 |
+|---|---|
+| **game-planner** (이 앱) | 세계관부터 레벨까지 게임을 기획합니다 |
+| [aixel](https://github.com/LeeLeeLeeee/aixel) | 픽셀아트 캐릭터, 타일, 이펙트를 만듭니다 |
+| [aixel-paint](https://github.com/LeeLeeLeeee/aixel-paint) | 매끈한 2D 캐릭터, 소품, 배경을 그립니다 |
+| [aixel-3d](https://github.com/LeeLeeLeeee/aixel-3d) | 3D 모델을 움직여 2D 게임용 그림으로 뽑습니다 |
+| [game-workbench](https://github.com/LeeLeeLeeee/game-workbench) | 그림을 받아 방과 스킬을 만들고 Godot에서 실행합니다 |
+| [video-workbench](https://github.com/LeeLeeLeeee/video-workbench) | 게임 그림으로 짧은 영상을 만듭니다 |
+
+## 실행
+
+사용한 기술: Electron, React, TypeScript, Claude Code CLI
+
 ```sh
 npm ci
-npx install-electron   # Electron 45는 npm ci 때 실행 파일을 받지 않는다
-npm start                # 고치면서 볼 때는 npm run dev
+npx install-electron
+npm start
 ```
-확인: `npm run typecheck`, `npm test`, `npm run test:e2e`(창은 보이지 않게 뜬다).
 
-## 기획 파일
-- 기획 하나는 `~/agent-lab/game-plans/<폴더>/plan.json`이다. 다른 곳을 쓰려면 환경 변수 `GAME_PLANS_ROOT`로 바꾼다. 폴더 이름은 만들 때 정해지고 제목을 바꿔도 그대로다.
-- 형식은 `src/shared/plan.ts`에 있다. 앱이 모르는 칸은 지우지 않는다.
-- AI 에이전트가 파일을 직접 고쳐도 된다. 열린 화면이 다시 읽고, 화면에 저장하지 않은 것이 있으면 덮지 않고 알린다.
-- 되돌리기 기록은 폴더 안 `.history/`에 200개까지 쌓인다. 손으로 고치지 않는다.
-
-## AI 후보
-- 이 컴퓨터의 `claude`(Claude Code)를 한 번씩 불러 후보를 받는다. 사람이 눌렀을 때만 부르고, 로그인한 구독의 한도를 쓴다. 도구를 모두 빼서 파일을 읽거나 고치지 못한다.
-- 환경 변수: `GAME_PLANNER_CLAUDE`(실행 파일), `GAME_PLANNER_MODEL`, `GAME_PLANNER_EFFORT`.
-- 시험은 `tests/fake-claude.mjs`를 쓴다. 진짜 AI를 부르지 않는다.
-
-## 이은 게임
-- 게임 폴더와 aixel 라이브러리는 읽기만 한다. 고치는 일은 aixel과 Workbench를 열어 넘기고, 사용자가 그 앱에서 확인해야 만들어진다. 요청의 모양은 `src/shared/game.ts`에 있다.
-- 방의 목표, 스케치, 문 조건은 「빈 방 만들기」와 「기획 다시 보내기」로 함께 넘어간다. 바뀐 것을 가리고 적용하는 일은 Workbench가 한다. 앱이 처음 넣은 방 그림은 사람이 그린 것이 아니므로 보내지 않는다(`src/shared/sketch.ts`).
-- 짝은 만들 때 남은 표시(에셋 `meta.json`의 `plannedAs`, 게임의 `.workbench/planned.json`)나 사람이 고른 것으로만 정한다. 이름이 같으면 권하기만 한다.
-- 두 앱은 이 저장소 옆이나 `~/agent-lab`에서 찾는다. 다른 곳에 있으면 환경 변수 `GAME_PLANNER_AIXEL`, `GAME_PLANNER_WORKBENCH`로 앱 폴더를 알린다.
-- 게임 목록은 Workbench의 설정에서 읽는다. `WB_USER_DATA`가 있으면 그 폴더의 것을 읽는다.
-
-## 구성
-- `src/shared`: 형식, 계산(순수 함수), 화면과 주 프로세스가 주고받는 모양(`api.ts`)
-- `src/main`: 파일 저장, 되돌리기 기록, 밖에서 바뀐 것 보기, 다른 앱 열기. `src/main/game`은 게임과 라이브러리 읽기
-- `src/renderer`: 화면. 파일에는 `window.planner`로만 닿는다
-- `resources/examples`: 「보기로 열어 보기」의 원본. 열면 사본이 만들어진다
+시험 방법과 저장 형식 같은 자세한 내용은 [개발 문서](docs/development.md)에 있습니다.
